@@ -1,0 +1,40 @@
+/* 공통 키프레임 */
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes modal-in { from { opacity: 0; transform: translateY(12px) scale(.96); } }
+@keyframes modal-out { to { opacity: 0; transform: translateY(6px) scale(.98); } }
+@keyframes toast-in { from { opacity: 0; transform: translateX(30px) scale(.95); } }
+@keyframes toast-out { to { opacity: 0; transform: translateX(30px); height: 0; padding-top: 0; padding-bottom: 0; margin: 0; } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(6px) scale(.97); } }
+@keyframes grow-x { from { transform: scaleX(0); } }
+@keyframes flash { 0% { box-shadow: 0 0 0 0 var(--pri-ring); background-color: #eeeefe; } 100% { box-shadow: 0 0 0 10px transparent; } }
+@keyframes drop { 0% { transform: scale(1.04) rotate(-1deg); box-shadow: var(--sh-3); } 60% { transform: scale(.99); } 100% { transform: none; } }
+@keyframes slide-down { from { opacity: 0; transform: translateY(-6px); clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes fresh { from { opacity: 0; transform: translateY(10px); background: #f0f0ff; } 60% { background: #f3f3ff; } }
+@keyframes done-pop { 40% { transform: scale(1.02); background: #e9f9ef; } }
+@keyframes swap { from { opacity: 0; } }
+@keyframes swap-next { from { opacity: 0; transform: translateX(24px); } }
+@keyframes swap-prev { from { opacity: 0; transform: translateX(-24px); } }
+@keyframes ring { 0%, 100% { transform: rotate(0); } 15% { transform: rotate(14deg); } 30% { transform: rotate(-12deg); } 45% { transform: rotate(9deg); } 60% { transform: rotate(-6deg); } 75% { transform: rotate(3deg); } }
+
+/* 화면 진입: 카드가 순서대로 떠오름 */
+.page-enter > * { animation: rise .32s var(--ease) both; }
+.page-enter .stats > *, .page-enter .grid-2 > *, .page-enter .proj-grid > *, .page-enter .board > .col { animation: rise .4s var(--ease) both; }
+.page-enter .stats > :nth-child(2), .page-enter .grid-2 > :nth-child(2), .page-enter .board > .col:nth-child(2), .page-enter .proj-grid > :nth-child(2) { animation-delay: .04s; }
+.page-enter .stats > :nth-child(3), .page-enter .grid-2 > :nth-child(3), .page-enter .board > .col:nth-child(3) { animation-delay: .08s; }
+.page-enter .stats > :nth-child(4), .page-enter .grid-2 > :nth-child(4), .page-enter .board > .col:nth-child(4) { animation-delay: .12s; }
+.page-enter .board > .col:nth-child(n+5) { animation-delay: .16s; }
+.page-enter .pbar i, .page-enter .day-line i { animation: grow-x .7s var(--ease) .15s both; }
+.page-enter .g-bar { animation: grow-x .5s var(--ease) both; transform-origin: left; }
+
+/* 방금 바뀐 요소 (NX.motion.mark) */
+.flash { animation: flash .9s ease-out; }
+.drop { animation: drop .45s var(--spring); }
+.slide { animation: slide-down .28s var(--ease); }
+.fresh { animation: fresh .5s var(--ease); }
+.done-pop { animation: done-pop .4s var(--ease); }
+.swap { animation: swap .25s ease; } .swap-next { animation: swap-next .3s var(--ease); } .swap-prev { animation: swap-prev .3s var(--ease); }
+.pop-in { animation: pop-in .18s var(--ease); }
+.ring .i { animation: ring .8s ease; transform-origin: 50% 2px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }

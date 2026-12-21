@@ -1,0 +1,105 @@
+// 미리보기 패널: 화면을 떠나지 않고 티켓/Todo 상세를 오른쪽에서 보여준다 (채팅·칸반·캘린더·홈 공용)
+NX.peek = {
+  id: null, kind: 'ticket',
+  open(id, kind = 'ticket') { const was = !!NX.peek.id; NX.peek.id = id; NX.peek.kind = kind; NX.peek.render(!was); },
+  close() {
+    NX.peek.id = null;
+    const root = NX.$('#peek-root');
+    NX.$$('.peek, .peek-bg', root).forEach((el) => el.classList.add('closing'));
+    setTimeout(() => { if (!NX.peek.id) root.innerHTML = ''; }, 200);
+  },
+  render(anim) {
+    if (!NX.peek.id) return;
+    const root = NX.$('#peek-root'), body = NX.peek[NX.peek.kind](NX.peek.id);
+    if (!body) { NX.peek.close(); return; }
+    const old = root.querySelector('.peek-body'), scroll = old ? old.scrollTop : 0;
+    root.innerHTML = `<div class="peek-bg ${anim ? 'enter' : ''}" data-act="peek-close"></div><aside class="peek ${anim ? 'enter' : ''}">${body}</aside>`;
+    const b = root.querySelector('.peek-body');
+    if (b && !anim) b.scrollTop = scroll;
+  },
+};
+NX.peek.head = (path, actions) => `<div class="peek-head"><div class="peek-path">${path}</div><span class="grow"></span>${actions}
+  <button class="icon-btn" data-act="peek-close" title="닫기 (Esc)">${NX.icon('x', 18)}</button></div>`;
+// 대표 티켓부터 전체 가족 트리를 그리고 현재 티켓을 강조 → 어디에 연결된 티켓인지 한눈에
+NX.peek.lineage = (t) => {
+  const root = NX.ancestors(t.id)[0] || t;
+  const row = (x, d) => `<button class="pk-row ${x.id === t.id ? 'cur' : ''}" data-act="peek" data-id="${x.id}" style="padding-left:${10 + d * 18}px">
+    ${d ? NX.icon('sub', 12, 'pk-sub') : NX.icon('layers', 12, 'pk-sub')}<i class="dot" style="background:${NX.ui.stColor(x)}"></i><b class="tid">${x.id}</b>
+    <span class="grow ellipsis">${NX.esc(x.title)}</span>${NX.children(x.id).length ? NX.ui.progressBar(NX.progress(x.id)) : NX.ui.statusBadge(x)}${NX.ui.avatar(x.assignee, 18)}</button>`
+    + NX.children(x.id).map((c) => row(c, d + 1)).join('');
+  return row(root, 0);
+};
+NX.peek.meta = (rows) => `<div class="peek-meta">${rows.map(([icon, label, html]) => `<div class="pm-l">${NX.icon(icon, 14)}${label}</div><div class="pm-v">${html}</div>`).join('')}</div>`;
+NX.peek.ticket = (id) => {
+  const t = NX.ticket(id);
+  if (!t) return '';
+  const p = NX.project(t.project), sp = NX.sprintOf(t), chats = t.activity.filter((a) => a.type === 'chat');
+  const opt = (list, cur) => list.map(([v, l]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${l}</option>`).join('');
+  const path = `<span class="tag">${p.key}</span>${NX.ancestors(t.id).map((a) => `<button class="crumb-b" data-act="peek" data-id="${a.id}">${a.id}</button>${NX.icon('chevR', 12)}`).join('')}<b class="tid">${t.id}</b>`;
+  return `${NX.peek.head(path, `<button class="icon-btn" data-act="peek-full" data-id="${t.id}" title="전체 화면으로 열기">${NX.icon('expand', 16)}</button>`)}
+  <div class="peek-body"><h2 class="peek-title">${NX.esc(t.title)}</h2>
+    ${NX.peek.meta([
+      ['zap', '상태', `<select class="pill-sel" data-act="tk-status" data-id="${t.id}" style="--c:${NX.ui.stColor(t)}">${opt(p.statuses.map((s) => [s.id, s.name]), t.status)}</select>`],
+      ['user', '담당자', `${NX.ui.avatar(t.assignee, 22)}<select class="bare-sel" data-act="tk-field" data-f="assignee" data-label="담당자" data-id="${t.id}">${opt(p.members.map((u) => [u, NX.user(u).name]), t.assignee)}</select>`],
+      ['flag', '우선순위', `<select class="bare-sel" data-act="tk-field" data-f="priority" data-label="우선순위" data-id="${t.id}">${opt(['높음', '보통', '낮음'].map((x) => [x, x]), t.priority)}</select>`],
+      ['calendar', '기간', t.due ? `${t.start ? `${NX.fmt(t.start)} → ` : ''}${NX.ui.due(t)}` : '<span class="muted">일정 없음</span>'],
+      ['gantt', '스프린트', sp ? `<span class="tag pri">${sp.name}</span>` : '<span class="muted">백로그</span>'],
+    ])}
+    ${t.desc ? `<p class="peek-desc">${NX.esc(t.desc)}</p>` : ''}
+    <div class="peek-sec">${NX.icon('layers', 14)}연결 구조<span class="grow"></span><button class="icon-btn sm" data-act="add-sub-of" data-id="${t.id}" title="하위 티켓 추가">${NX.icon('plus', 14)}</button></div>
+    <div class="peek-tree">${NX.peek.lineage(t)}</div>
+    <div class="peek-sec">${NX.icon('chat', 14)}연결된 대화<span class="col-cnt">${chats.length}</span><span class="grow"></span><button class="btn sm ghost" data-act="open-thread" data-id="${t.id}">${NX.icon('thread', 13)}스레드</button></div>
+    ${chats.map((a) => { const ch = NX.data.channels.find((c) => c.id === a.channel);
+      return `<button class="peek-chat" data-act="jump-chat" data-ch="${a.channel}" data-msg="${a.msg}">${NX.ui.avatar(a.user, 24)}<div class="grow">
+        <div class="small"><b>${NX.user(a.user).name}</b> <span class="muted">· ${ch ? NX.esc(NX.chName(ch)) : ''} · ${a.time}</span> <span class="tag pri">${a.how}</span></div>
+        <div class="peek-chat-t">${NX.md(a.text, { plain: true })}</div></div>${NX.icon('arrowR', 14, 'go')}</button>`; }).join('') || NX.ui.empty('chat', '아직 연결된 대화가 없습니다')}
+    <div class="peek-sec">${NX.icon('clock', 14)}최근 활동</div>
+    <div class="activity">${t.activity.filter((a) => a.type !== 'chat').slice(-5).reverse().map(NX.views.ticket.act).join('')}</div>
+    <div class="comment-box"><input placeholder="댓글 입력 후 Enter" data-act="comment" data-id="${t.id}"></div>
+  </div>`;
+};
+NX.peek.todo = (id) => {
+  const t = NX.data.todos.find((x) => x.id === id);
+  if (!t) return '';
+  return `${NX.peek.head(`<span class="tag ok">${NX.icon('todo', 11)}Todo</span>`, `<button class="icon-btn" data-act="todo-del" data-id="${t.id}" title="삭제">${NX.icon('trash', 16)}</button>`)}
+  <div class="peek-body"><label class="todo-big ${t.done ? 'done' : ''}"><input type="checkbox" class="cb" data-act="todo-toggle" data-id="${t.id}" ${t.done ? 'checked' : ''}>
+      <input class="title-in" value="${NX.esc(t.title)}" data-act="todo-edit" data-f="title" data-id="${t.id}"></label>
+    ${NX.peek.meta([
+      ['calendar', '날짜', `<input type="date" value="${t.date}" data-act="todo-edit" data-f="date" data-id="${t.id}">`],
+      ['ticket', '연결 티켓', `<select data-act="todo-edit" data-f="ticket" data-id="${t.id}"><option value="">연결 안 함</option>${NX.ui.ticketOptions(t.ticket)}</select>`],
+    ])}
+    ${t.ticket && NX.ticket(t.ticket) ? `<div class="peek-sec">${NX.icon('link', 14)}연결된 티켓</div>${NX.ui.ticketChip(t.ticket)}` : ''}
+  </div>`;
+};
+// 티켓 링크는 화면 이동 대신 미리보기로 연다 (Ctrl/Cmd+클릭은 원래대로 이동)
+NX.on('click', 'a[href^="#/ticket/"]', (e, el) => {
+  if (e.ctrlKey || e.metaKey || e.shiftKey || el.closest('.ticket-page .crumb')) return;
+  e.preventDefault();
+  NX.peek.open(el.getAttribute('href').split('/')[2]);
+});
+NX.on('click', '[data-act=peek]', (e, el) => { e.preventDefault(); NX.peek.open(el.dataset.id); });
+NX.on('click', '[data-act=peek-todo]', (e, el) => { if (e.target.closest('input, a, button')) return; NX.peek.open(el.dataset.id, 'todo'); });
+NX.on('click', '[data-act=peek-close]', () => NX.peek.close());
+NX.on('click', '[data-act=peek-full]', (e, el) => {
+  const labels = { chat: '채팅', kanban: '칸반', calendar: '캘린더', schedule: '일정관리', dashboard: '홈' };
+  NX.state.backTo = { hash: location.hash || '#/dashboard', label: labels[NX.state.route] || '이전 화면' };
+  NX.peek.close();
+  location.hash = `#/ticket/${el.dataset.id}`;
+});
+NX.on('click', '[data-act=jump-chat]', (e, el) => {
+  const ch = NX.data.channels.find((c) => c.id === el.dataset.ch);
+  if (ch) NX.state.project = ch.project;
+  Object.assign(NX.state.chat, { highlight: el.dataset.msg, search: '' });
+  NX.peek.close();
+  const h = `#/chat/${el.dataset.ch}`;
+  if (location.hash === h) NX.render(); else location.hash = h;
+});
+NX.on('change', '[data-act=todo-edit]', (e, el) => {
+  const t = NX.data.todos.find((x) => x.id === el.dataset.id);
+  t[el.dataset.f] = el.value || (el.dataset.f === 'ticket' ? null : t[el.dataset.f]);
+  NX.render();
+});
+NX.on('click', '[data-act=todo-del]', (e, el) => {
+  NX.data.todos = NX.data.todos.filter((x) => x.id !== el.dataset.id);
+  NX.peek.close(); NX.ui.toast('Todo를 삭제했습니다'); NX.render();
+});

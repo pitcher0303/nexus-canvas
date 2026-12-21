@@ -1,0 +1,63 @@
+// Store 헬퍼: 조회, 트리, 진행률 합산, 재오픈 규칙, 스프린트 매핑
+NX.state.project = 'p1';
+NX.state.open = { 'NX-101': true };   // 칸반·간트가 공유하는 펼침 상태
+NX.state.closed = {};                 // 티켓 상세 트리의 접힘 상태
+NX.user = (id) => NX.data.users.find((u) => u.id === id) || { id, name: '시스템', color: '#9ca3af', role: '' };
+NX.me = () => NX.user(NX.data.me);
+NX.project = (id = NX.state.project) => NX.data.projects.find((p) => p.id === id);
+NX.ticket = (id) => NX.data.tickets.find((t) => t.id === id);
+NX.children = (id) => NX.data.tickets.filter((t) => t.parent === id);
+NX.roots = (pid = NX.state.project) => NX.data.tickets.filter((t) => t.project === pid && !t.parent);
+NX.descendants = (id) => NX.children(id).flatMap((c) => [c, ...NX.descendants(c.id)]);
+NX.treeOrder = (pid = NX.state.project) => NX.roots(pid).flatMap((r) => [r, ...NX.descendants(r.id)]);
+NX.ancestors = (id) => { const out = []; let t = NX.ticket(id); while (t && t.parent) { t = NX.ticket(t.parent); out.unshift(t); } return out; };
+NX.status = (t) => NX.project(t.project).statuses.find((s) => s.id === t.status) || { name: t.status };
+NX.isDone = (t) => !!NX.status(t).done;
+// 대표 티켓 진행률: 모든 하위(손자 포함) 중 완료 비율
+NX.progress = (id) => { const d = NX.descendants(id); return d.length ? Math.round((d.filter(NX.isDone).length / d.length) * 100) : null; };
+// 스프린트는 별도 저장하지 않고 티켓 시작일로 결정 → 간트와 스프린트 보드가 같은 데이터를 본다
+NX.sprintOf = (t) => (!t.start ? null : NX.data.sprints.find((s) => s.project === t.project && t.start >= s.start && t.start <= s.end) || null);
+NX.sprints = (pid = NX.state.project) => NX.data.sprints.filter((s) => s.project === pid);
+NX.log = (t, text) => t.activity.push({ type: 'system', user: NX.data.me, time: NX.now(), text });
+NX.threadFor = (tid) => {
+  let ch = NX.data.channels.find((c) => c.ticket === tid);
+  if (!ch) { ch = { id: `th-${tid}`, project: NX.ticket(tid).project, type: 'ticket', ticket: tid }; NX.data.channels.push(ch); }
+  return ch;
+};
+NX.notifyThread = (t, text) => {
+  const ch = NX.data.channels.find((c) => c.ticket === t.id);
+  if (ch) NX.data.messages.push({ id: NX.uid('m'), channel: ch.id, user: 'system', time: NX.now(), text, files: [], readBy: 0 });
+};
+
+// GitHub 방식 재오픈: 하위가 열린 상태가 되면 완료된 상위 체인을 다시 연다
+NX.reopenTo = (proj) => (proj.statuses.find((s, i) => i > 0 && !s.done) || proj.statuses[0]).id;
+NX.reopenAncestors = (t) => NX.ancestors(t.id).filter(NX.isDone).map((a) => {
+  a.status = NX.reopenTo(NX.project(a.project));
+  NX.log(a, `하위 티켓 ${t.id} 때문에 다시 열렸습니다 (Reopened)`);
+  NX.notifyThread(a, `#${a.id} 이(가) 다시 열렸습니다`);
+  return a;
+});
+NX.setStatus = (t, statusId) => {
+  if (t.status === statusId) return [];
+  const st = NX.project(t.project).statuses.find((s) => s.id === statusId);
+  t.status = statusId;
+  NX.log(t, `상태를 '${st.name}'(으)로 변경했습니다`);
+  NX.notifyThread(t, `#${t.id} 상태가 '${st.name}'(으)로 변경되었습니다`);
+  return st.done ? [] : NX.reopenAncestors(t);
+};
+NX.newId = (pid) => `${NX.project(pid).key}-${NX.data.seq[pid]++}`;
+NX.addChild = (parentId, title, assignee) => {
+  const p = NX.ticket(parentId), proj = NX.project(p.project);
+  const t = NX.T(NX.newId(p.project), p.project, title, parentId, proj.statuses[0].id, assignee || NX.data.me, p.start, p.due, '보통');
+  NX.data.tickets.push(t);
+  NX.log(t, '티켓을 생성했습니다');
+  NX.log(p, `하위 티켓 ${t.id}를 추가했습니다`);
+  return { ticket: t, reopened: NX.reopenAncestors(t) };
+};
+NX.createTicket = (pid, title, assignee) => {
+  const t = NX.T(NX.newId(pid), pid, title, null, NX.project(pid).statuses[0].id, assignee || NX.data.me, null, null, '보통');
+  NX.data.tickets.push(t);
+  NX.log(t, '티켓을 생성했습니다');
+  return t;
+};
+NX.addTodo = (title, date, ticket) => NX.data.todos.push({ id: NX.uid('t'), title, date, done: false, ticket: ticket && NX.ticket(ticket) ? ticket : null });

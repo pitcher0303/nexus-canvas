@@ -1,0 +1,43 @@
+/* 로그인 */
+.login-wrap { min-height: 100vh; display: grid; grid-template-columns: 1.1fr 1fr; background: #fff; }
+.login-art { position: relative; overflow: hidden; padding: 48px 56px; color: #fff; display: flex; flex-direction: column; justify-content: center; gap: 28px;
+  background: radial-gradient(600px 400px at 20% 10%, rgba(139, 92, 246, .55), transparent 60%), radial-gradient(500px 400px at 90% 90%, rgba(91, 91, 240, .6), transparent 60%), #10122a; }
+.login-art .logo { padding: 0; font-size: 20px; position: absolute; top: 40px; left: 56px; }
+.login-art h2 { font-size: 34px; line-height: 1.35; margin: 0; letter-spacing: -.03em; animation: rise .6s var(--ease) both; }
+.login-feat { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 14px; }
+.login-feat li { display: flex; gap: 14px; align-items: center; padding: 14px 16px; border-radius: 12px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .1); backdrop-filter: blur(6px); color: #cfd1ea; animation: rise .6s var(--ease) both; }
+.login-feat li:nth-child(2) { animation-delay: .08s; } .login-feat li:nth-child(3) { animation-delay: .16s; }
+.login-feat li .i { color: #b3b4fb; } .login-feat b { color: #fff; margin-right: 6px; }
+.login-side { display: grid; place-items: center; padding: 40px; }
+.login-card { width: 380px; animation: rise .5s var(--ease) both; }
+.login-card h1 { font-size: 26px; margin-bottom: 6px; }
+.login-card label { display: block; font-size: 13px; font-weight: 550; color: var(--text-2); margin: 16px 0 0; }
+.login-card label input { display: block; width: 100%; margin-top: 6px; padding: 10px 12px; }
+.login-card form .btn.primary { margin-top: 22px; }
+.divider { text-align: center; margin: 24px 0 18px; border-top: 1px solid var(--line); height: 0; }
+.divider span { position: relative; top: -10px; background: #fff; padding: 0 12px; font-size: 12px; color: var(--muted); }
+.oauth { margin-bottom: 10px; padding: 10px; gap: 10px; }
+.oauth .gl { color: #e2432a; } .oauth .kc { color: #2563eb; }
+/* 대시보드 */
+.big-progress .pbar { width: 100%; height: 10px; }
+/* 프로젝트 */
+.proj-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.proj { cursor: pointer; margin: 0; transition: transform .2s var(--ease), box-shadow .2s, border-color .2s; }
+.proj:hover { transform: translateY(-2px); box-shadow: var(--sh-2); }
+.proj.sel { border-color: var(--pri); box-shadow: 0 0 0 3px var(--pri-ring); }
+.proj-key { display: inline-block; font-family: 'JetBrains Mono', Consolas, monospace; font-weight: 700; color: var(--pri); background: var(--pri-soft); padding: 2px 8px; border-radius: 6px; font-size: 12px; }
+.proj h3 { margin: 10px 0 12px; }
+.proj .avatars { margin-bottom: 12px; }
+/* 알림 */
+.noti-list { padding: 6px; }
+.noti { position: relative; display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 10px; color: inherit; transition: background .15s; }
+.noti:hover { background: #f5f6fb; }
+.noti.unread .grow { font-weight: 600; }
+.unread-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--pri); flex-shrink: 0; }
+.noti-ic { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; flex-shrink: 0; color: var(--c); background: color-mix(in srgb, var(--c) 12%, white); }
+.bell-pop .noti { padding: 10px 16px; border-radius: 0; margin: 0; }
+.bell-pop-foot { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 10px; font-size: 13px; font-weight: 600; border-top: 1px solid var(--line-2); }
+.pref { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line-2); cursor: pointer; }
+.pref b { display: block; font-weight: 600; margin-bottom: 2px; }
+.pref-ic { width: 34px; height: 34px; border-radius: 9px; background: #f1f2f7; color: var(--text-2); display: grid; place-items: center; }
+.notice { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; background: #fff8e8; border-radius: 8px; color: #8a5a0c; line-height: 1.55; }

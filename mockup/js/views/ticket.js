@@ -1,0 +1,91 @@
+// 티켓 상세: 하위 트리 + 진행률, 재오픈, 채팅이 쌓이는 활동 기록, 연결된 Todo
+NX.views.ticket = {
+  render(id) {
+    const t = NX.ticket(id);
+    if (!t) return '<p>티켓을 찾을 수 없습니다</p>';
+    NX.state.project = t.project;
+    const p = NX.project(t.project), sp = NX.sprintOf(t), pr = NX.progress(t.id), F = NX.views.ticket.field;
+    const todos = NX.data.todos.filter((x) => x.ticket === t.id);
+    const sel = (f, opts) => `<select data-act="tk-field" data-f="${f}" data-id="${t.id}">${opts}</select>`;
+    const back = NX.state.backTo;
+    return `<div class="crumb">${back ? `<a class="back-btn" href="${back.hash}">${NX.icon('back', 14)}${back.label}(으)로 돌아가기</a><span class="crumb-sep"></span>` : ''}<a href="#/kanban">${p.key} 칸반</a>${NX.ancestors(t.id).map((a) => ` / <a href="#/ticket/${a.id}">${a.id}</a>`).join('')} / <b>${t.id}</b></div>
+    <div class="ticket-page"><div class="tk-main">
+      <h1 class="tk-title"><span class="tid">${t.id}</span> ${NX.esc(t.title)} ${NX.ui.statusBadge(t)}</h1>
+      <p class="tk-desc">${NX.esc(t.desc) || '<span class="muted">설명이 없습니다</span>'}</p>
+      <div class="card"><div class="card-head"><h3>하위 티켓 ${pr !== null ? NX.ui.progressBar(pr) : ''}</h3><span class="muted small">깊이 제한 없이 추가할 수 있습니다</span></div>
+        <div class="tree">${NX.views.ticket.tree(t.id, 0)}</div>
+        <div class="add-sub"><input id="sub-title" placeholder="+ 하위 티켓 제목 입력 후 Enter${NX.isDone(t) ? '  (완료된 티켓이라 추가하면 다시 열립니다)' : ''}" data-act="add-sub" data-id="${t.id}"></div></div>
+      <div class="card"><div class="card-head"><h3>활동 · 대화 기록</h3><button class="btn sm ghost" data-act="open-thread" data-id="${t.id}">${NX.icon('thread', 14)}티켓 스레드 열기</button></div>
+        <div class="activity">${t.activity.slice().reverse().map(NX.views.ticket.act).join('')}</div>
+        <div class="comment-box"><input placeholder="댓글 입력 후 Enter" data-act="comment" data-id="${t.id}"></div></div>
+    </div><aside class="tk-side card">
+      ${F('상태', `<select data-act="tk-status" data-id="${t.id}">${p.statuses.map((s) => `<option value="${s.id}" ${s.id === t.status ? 'selected' : ''}>${s.name}</option>`).join('')}</select>`)}
+      ${F('담당자', sel('assignee', p.members.map((u) => `<option value="${u}" ${u === t.assignee ? 'selected' : ''}>${NX.user(u).name}</option>`).join('')))}
+      ${F('우선순위', sel('priority', ['높음', '보통', '낮음'].map((x) => `<option ${x === t.priority ? 'selected' : ''}>${x}</option>`).join('')))}
+      ${F('시작일', `<input type="date" value="${t.start || ''}" data-act="tk-field" data-f="start" data-id="${t.id}">`)}
+      ${F('마감일', `<input type="date" value="${t.due || ''}" data-act="tk-field" data-f="due" data-id="${t.id}">`)}
+      ${F('스프린트', sp ? `${sp.name} <span class="muted small">(시작일 기준 자동)</span>` : '<span class="muted">백로그</span>')}
+      ${F('상위 티켓', t.parent ? NX.ui.ticketChip(t.parent) : '<span class="muted">없음 (대표 티켓)</span>')}
+      ${F('연결된 Todo', todos.map(NX.ui.todoRow).join('') || '<span class="muted small">없음</span>')}
+      <button class="btn sm block ghost" data-act="tk-todo" data-id="${t.id}">${NX.icon('todo', 14)}오늘 내 Todo에 추가</button>
+    </aside></div>`;
+  },
+  field: (label, html) => `<div class="field"><label>${label}</label><div>${html}</div></div>`,
+};
+NX.views.ticket.tree = (id, depth) => NX.children(id).map((c) => {
+  const kids = NX.children(c.id).length, open = !NX.state.closed[c.id];
+  return `<div class="tree-row" data-flash="${c.id}" style="padding-left:${depth * 22 + 4}px">
+    ${kids ? NX.ui.tog(c.id, open, 'toggle-tree') : '<span class="tog"></span>'}
+    <input type="checkbox" class="cb" data-act="tk-done" data-id="${c.id}" ${NX.isDone(c) ? 'checked' : ''} title="완료 처리">
+    <a href="#/ticket/${c.id}" class="tid">${c.id}</a><span class="grow ${NX.isDone(c) ? 'strike' : ''}">${NX.esc(c.title)}</span>
+    ${kids ? NX.ui.progressBar(NX.progress(c.id)) : ''}${NX.ui.statusBadge(c)}${NX.ui.avatar(c.assignee, 20)}
+    <button class="icon-btn sm row-act" data-act="add-sub-of" data-id="${c.id}" title="이 티켓에 하위 추가">${NX.icon('plus', 14)}</button></div>
+    ${kids && open ? `<div class="tree-kids" data-flash="tree-${c.id}">${NX.views.ticket.tree(c.id, depth + 1)}</div>` : ''}`;
+}).join('') || (depth === 0 ? '<p class="muted small">하위 티켓이 없습니다</p>' : '');
+NX.views.ticket.act = (a) => {
+  const u = NX.user(a.user);
+  if (a.type === 'chat') {
+    const ch = NX.data.channels.find((c) => c.id === a.channel);
+    return `<div class="act chat">${NX.ui.avatar(a.user, 26)}<div class="grow"><div class="small"><b>${u.name}</b> · ${a.time} · <span class="tag pri">${NX.icon('chat', 11)}${a.how}</span>
+      <button class="link-btn" data-act="jump-chat" data-ch="${a.channel}" data-msg="${a.msg}">${ch ? NX.esc(NX.chName(ch)) : ''}에서 원글 보기 ${NX.icon('arrowR', 12)}</button></div><div class="bubble">${NX.ui.richText(a.text)}</div></div></div>`;
+  }
+  if (a.type === 'comment') return `<div class="act">${NX.ui.avatar(a.user, 26)}<div class="grow"><div class="small"><b>${u.name}</b> · ${a.time}</div><div class="bubble">${NX.esc(a.text)}</div></div></div>`;
+  return `<div class="act sys"><span class="dot-s"></span><span class="small"><b>${u.name}</b> ${NX.esc(a.text)} <span class="muted">${a.time}</span></span></div>`;
+};
+const enter = (e, el) => e.key === 'Enter' && !e.isComposing && el.value.trim();
+NX.on('keydown', '[data-act=add-sub]', (e, el) => {
+  if (!enter(e, el)) return;
+  const r = NX.addChild(el.dataset.id, el.value.trim());
+  NX.ui.toastReopen(r.reopened);
+  NX.ui.toast(`${r.ticket.id} 하위 티켓이 추가되었습니다`, 'ok');
+  NX.motion.mark(r.ticket.id);
+  NX.render(); NX.$('#sub-title').focus();
+});
+NX.on('click', '[data-act=add-sub-of]', (e, el) => NX.ui.openCreateTicket('', () => {}, el.dataset.id));
+NX.on('keydown', '[data-act=comment]', (e, el) => {
+  if (!enter(e, el)) return;
+  NX.ticket(el.dataset.id).activity.push({ type: 'comment', user: NX.data.me, time: NX.now(), text: el.value.trim() });
+  NX.render();
+});
+NX.on('change', '[data-act=tk-status]', (e, el) => { NX.ui.toastReopen(NX.setStatus(NX.ticket(el.dataset.id), el.value)); NX.render(); });
+NX.on('change', '[data-act=tk-done]', (e, el) => {
+  const t = NX.ticket(el.dataset.id), sts = NX.project(t.project).statuses;
+  NX.ui.toastReopen(NX.setStatus(t, el.checked ? (sts.find((s) => s.done) || sts[sts.length - 1]).id : sts[0].id));
+  NX.motion.mark(t.id);
+  NX.render();
+});
+NX.on('change', '[data-act=tk-field]', (e, el) => {
+  const t = NX.ticket(el.dataset.id);
+  t[el.dataset.f] = el.value || null;
+  const field = el.closest('.field');
+  NX.log(t, `${el.dataset.label || (field ? field.querySelector('label').textContent : '값')} 값을 변경했습니다`);
+  NX.render();
+});
+NX.on('click', '[data-act=toggle-tree]', (e, el) => {
+  const id = el.dataset.id;
+  NX.state.closed[id] = !NX.state.closed[id];
+  if (!NX.state.closed[id]) NX.motion.mark(`tree-${id}`, 'slide');
+  NX.render();
+});
+NX.on('click', '[data-act=open-thread]', (e, el) => { location.hash = `#/chat/${NX.threadFor(el.dataset.id).id}`; });
+NX.on('click', '[data-act=tk-todo]', (e, el) => { const t = NX.ticket(el.dataset.id); NX.addTodo(t.title, NX.d(0), t.id); NX.ui.toast('오늘 Todo에 추가되었습니다', 'ok', '#/calendar'); NX.render(); });
