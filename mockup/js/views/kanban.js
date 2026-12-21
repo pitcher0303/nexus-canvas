@@ -1,4 +1,4 @@
-// 칸반: 다중 필터, 담당자·대표 티켓별 스윔레인, 대표-하위 연결 표시(가족 색 + hover 강조), 카드 클릭 시 미리보기
+// 칸반: 다중 필터, 담당자·대표 노드별 스윔레인, 대표-하위 연결 표시(가족 색 + hover 강조), 카드 클릭 시 미리보기
 NX.state.kanban = { mode: 'root', group: 'none', collapsed: {}, f: { who: [], prio: '', due: '', sprint: '', root: '', q: '' } };
 NX.rootOf = (t) => NX.ancestors(t.id)[0] || t;
 NX.famColor = (t) => { const r = NX.rootOf(t), i = NX.roots(r.project).indexOf(r); return ['#6366f1', '#0ea5e9', '#f59e0b', '#ec4899', '#10b981', '#8b5cf6'][Math.max(i, 0) % 6]; };
@@ -26,21 +26,22 @@ NX.views.kanban = {
       : k.group === 'family' ? NX.roots(p.id).map((r) => ({ key: r.id, head: `<i class="fam-dot" style="--f:${NX.famColor(r)}"></i><b class="tid">${r.id}</b><b>${NX.esc(r.title)}</b>${NX.ui.progressBar(NX.progress(r.id))}`, test: (t) => NX.rootOf(t).id === r.id }))
         : [{ key: '', test: () => true }];
     return `<div class="page-head"><h1>${NX.esc(p.name)} 칸반</h1>
-      ${NX.ui.seg([['root', '대표 티켓만'], ['all', '전체 티켓']], all ? 'all' : 'root', 'kb-mode')}
-      <span class="seg-label">묶어 보기</span>${NX.ui.seg([['none', '상태'], ['assignee', '담당자별'], ['family', '대표 티켓별']], k.group, 'kb-group')}
-      <span class="grow"></span><button class="btn sm ghost" data-act="kb-cols">${NX.icon('sliders', 14)}컬럼 관리</button><button class="btn sm primary" data-act="quick-ticket">${NX.icon('plus', 14)}새 티켓</button></div>
+      ${NX.ui.seg([['root', '대표 노드만'], ['all', '전체 노드']], all ? 'all' : 'root', 'kb-mode')}
+      <span class="seg-label">묶어 보기</span>${NX.ui.seg([['none', '상태'], ['assignee', '담당자별'], ['family', '대표 노드별']], k.group, 'kb-group')}
+      <span class="grow"></span><button class="btn sm ghost" data-act="kb-cols">${NX.icon('sliders', 14)}컬럼 관리</button><button class="btn sm primary" data-act="quick-ticket">${NX.icon('plus', 14)}새 노드</button></div>
     <div class="filterbar">${NX.icon('filter', 14)}
       <div class="fsearch">${NX.icon('search', 13)}<input placeholder="번호·제목" value="${NX.esc(f.q)}" data-act="kb-q"></div>
       <div class="who" title="담당자 (여러 명 선택)">${p.members.map((u) => `<button class="who-btn ${f.who.includes(u) ? 'on' : ''}" data-act="kb-who" data-v="${u}">${NX.ui.avatar(u, 26)}</button>`).join('')}</div>
       ${fsel('prio', '우선순위', [['높음', '높음'], ['보통', '보통'], ['낮음', '낮음']])}
       ${fsel('due', '마감', [['late', '지남'], ['week', '7일 이내'], ['none', '일정 없음']])}
       ${fsel('sprint', '스프린트', [...NX.sprints(p.id).map((s) => [s.id, s.name]), ['backlog', '백로그']])}
-      ${fsel('root', '대표 티켓', NX.roots(p.id).map((r) => [r.id, `${r.id} ${r.title}`]))}
+      ${fsel('root', '대표 노드', NX.roots(p.id).map((r) => [r.id, `${r.id} ${r.title}`]))}
       ${NX.kbFilterCount() ? `<button class="btn sm ghost" data-act="kb-reset">${NX.icon('x', 13)}필터 ${NX.kbFilterCount()}개 지우기</button>` : ''}
-      <span class="grow"></span>${all ? `<span class="muted small">${NX.icon('link', 12)} 카드에 마우스를 올리면 같은 대표 티켓의 카드가 강조됩니다</span>` : ''}</div>
+      <span class="grow"></span>${all ? (k.focus && NX.ticket(k.focus) ? `<span class="focus-chip" style="--f:${NX.famColor(NX.ticket(k.focus))}">${NX.icon('pin', 12)}<b>${k.focus}</b> ${NX.esc(NX.ticket(k.focus).title)} 연결 강조 중<button class="icon-btn sm" data-act="fam-focus" data-id="${k.focus}" title="강조 해제">${NX.icon('x', 12)}</button></span>`
+        : `<span class="muted small">${NX.icon('link', 12)} 카드 위쪽의 연결 표시를 누르면 같은 대표 노드의 카드가 계속 강조됩니다</span>`) : ''}</div>
     ${NX.views.kanban.board(p, pool, vis, lanes, all)}`;
   },
-  // 스윔레인: 담당자별 / 대표 티켓별 행 × 상태 열. 그룹이 없으면 일반 칸반
+  // 스윔레인: 담당자별 / 대표 노드별 행 × 상태 열. 그룹이 없으면 일반 칸반
   board(p, pool, vis, lanes, all) {
     const k = NX.state.kanban, grouped = !!lanes[0].key;
     const color = (s, i) => (s.done ? '#16a34a' : NX.ui.palette[i % NX.ui.palette.length]);
@@ -50,8 +51,9 @@ NX.views.kanban = {
       return `<div class="col ${withHead ? '' : 'cell'}" data-drop="${s.id}" data-lane="${lane.key}" style="--c:${color(s, i)}">${withHead ? head(s, cards.length) : ''}
         <div class="col-body">${cards.map((t) => NX.views.kanban.card(t, !all)).join('') || '<div class="col-empty">여기로 끌어 놓기</div>'}</div></div>`;
     };
-    if (!grouped) return `<div class="board-wrap"><div class="board">${p.statuses.map((s, i) => cell(s, i, lanes[0], true)).join('')}</div></div>`;
-    return `<div class="board-wrap lanes"><div class="lane-cols">${p.statuses.map((s, i) => `<div class="col-h" style="--c:${color(s, i)}">${head(s, pool.filter((t) => t.status === s.id && vis(t)).length)}</div>`).join('')}</div>
+    const hl = k.focus && all ? 'fam-hl' : '';
+    if (!grouped) return `<div class="board-wrap ${hl}"><div class="board">${p.statuses.map((s, i) => cell(s, i, lanes[0], true)).join('')}</div></div>`;
+    return `<div class="board-wrap lanes ${hl}"><div class="lane-cols">${p.statuses.map((s, i) => `<div class="col-h" style="--c:${color(s, i)}">${head(s, pool.filter((t) => t.status === s.id && vis(t)).length)}</div>`).join('')}</div>
       ${lanes.map((l) => {
         const n = pool.filter((t) => l.test(t) && vis(t)).length, closed = k.collapsed[l.key];
         return `<div class="lane ${closed ? 'closed' : ''}" data-flash="lane-${l.key}"><button class="lane-h" data-act="lane-tog" data-k="${l.key}">${NX.icon('chevR', 14, 'lane-chev')}${l.head}<span class="col-cnt">${n}</span></button>
@@ -61,8 +63,9 @@ NX.views.kanban = {
   card(t, expandable) {
     const kids = NX.children(t.id), open = expandable && NX.state.open[t.id], root = NX.rootOf(t), fam = NX.famColor(t);
     const path = t.parent ? [...NX.ancestors(t.id).map((a) => a.id)].join(' › ') : '';
-    return `<div class="kcard ${NX.isDone(t) ? 'is-done' : ''} ${expandable ? '' : 'fam'}" draggable="true" data-drag="${t.id}" data-flash="${t.id}" data-fam="${root.id}" style="--c:${NX.ui.stColor(t)};--f:${fam}">
-      ${!expandable ? `<div class="fam-tag">${t.parent ? `${NX.icon('sub', 12)}<span class="ellipsis">${path}</span><span class="ellipsis muted">${NX.esc(NX.ticket(t.parent).title)}</span>` : `${NX.icon('layers', 12)}<b>대표 티켓</b><span class="muted">하위 ${NX.descendants(t.id).length}개</span>`}</div>` : ''}
+    const focus = NX.state.kanban.focus;
+    return `<div class="kcard ${NX.isDone(t) ? 'is-done' : ''} ${expandable ? '' : 'fam'} ${focus && focus === root.id ? 'in-fam' : ''}" draggable="true" data-drag="${t.id}" data-flash="${t.id}" data-fam="${root.id}" style="--c:${NX.ui.stColor(t)};--f:${fam}">
+      ${!expandable ? `<button class="fam-tag" data-act="fam-focus" data-id="${root.id}" title="이 대표 노드의 연결을 계속 강조 (다시 누르면 해제)">${t.parent ? `${NX.icon('sub', 12)}<span class="ellipsis">${path}</span><span class="ellipsis muted">${NX.esc(NX.ticket(t.parent).title)}</span>` : `${NX.icon('layers', 12)}<b>대표 노드</b><span class="muted">하위 ${NX.descendants(t.id).length}개</span>`}${NX.icon('pin', 11, 'fam-pin')}</button>` : ''}
       <div class="kc-top"><a href="#/ticket/${t.id}" class="tid">${t.id}</a>${NX.ui.prio(t.priority)}</div>
       <div class="kc-title">${NX.esc(t.title)}</div>
       ${kids.length ? `<div class="kc-prog">${NX.ui.progressBar(NX.progress(t.id))}</div>` : ''}
@@ -112,7 +115,7 @@ NX.on('click', '.kcard, .sub-row', (e, el) => {
   e.stopPropagation();
   NX.peek.open(el.dataset.drag);
 });
-// 같은 대표 티켓(가족) 카드 강조
+// 같은 대표 노드(가족) 카드 강조
 NX.famHl = (fam, board) => {
   if (!board) return;
   board.classList.toggle('fam-hl', !!fam);
@@ -121,7 +124,13 @@ NX.famHl = (fam, board) => {
 NX.on('mouseover', '.kcard.fam', (e, el) => { if (NX.state.kanban.hl !== el.dataset.fam) { NX.state.kanban.hl = el.dataset.fam; NX.famHl(el.dataset.fam, el.closest('.board-wrap')); } });
 NX.on('mouseout', '.kcard.fam', (e, el) => {
   if (e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.kcard') === el) return;
-  NX.state.kanban.hl = null; NX.famHl(null, el.closest('.board-wrap'));
+  NX.state.kanban.hl = null; NX.famHl(NX.state.kanban.focus, el.closest('.board-wrap'));   // 고정된 강조로 복귀
+});
+NX.on('click', '[data-act=fam-focus]', (e, el) => {
+  e.stopPropagation();
+  const k = NX.state.kanban;
+  k.focus = k.focus === el.dataset.id ? null : el.dataset.id;
+  NX.render();
 });
 // 드래그 앤 드롭 (칸반 컬럼 data-drop, 스프린트 컬럼 data-sdrop 공용)
 NX.on('dragstart', '[data-drag]', (e, el) => { e.dataTransfer.setData('text/plain', el.dataset.drag); el.classList.add('dragging'); });
@@ -146,7 +155,7 @@ NX.on('drop', '[data-drop]', (e, el) => {
 // 컬럼 관리: 이름 변경, 추가, 삭제(이름 비우기), 완료 컬럼 지정
 NX.on('click', '[data-act=kb-cols]', () => {
   const p = NX.project();
-  NX.ui.modal('컬럼 관리', `<p class="muted small">이름을 비우면 컬럼이 삭제되고 그 컬럼의 티켓은 첫 컬럼으로 옮겨집니다. 완료 컬럼은 진행률 계산과 재오픈 판단에 쓰입니다.</p>
+  NX.ui.modal('컬럼 관리', `<p class="muted small">이름을 비우면 컬럼이 삭제되고 그 컬럼의 노드는 첫 컬럼으로 옮겨집니다. 완료 컬럼은 진행률 계산과 재오픈 판단에 쓰입니다.</p>
     ${p.statuses.map((s) => `<div class="col-edit"><input class="grow" value="${NX.esc(s.name)}" data-id="${s.id}"><label class="inline"><input type="radio" name="done" value="${s.id}" ${s.done ? 'checked' : ''}>완료</label></div>`).join('')}
     <div class="col-edit"><input class="grow" name="new" placeholder="+ 새 컬럼 이름 (완료 컬럼 앞에 추가)"></div>`, (m) => {
     const next = NX.$$('input[data-id]', m).filter((x) => x.value.trim()).map((x) => ({ id: x.dataset.id, name: x.value.trim() }));

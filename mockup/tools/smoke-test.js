@@ -68,6 +68,51 @@ run('kanban swimlanes + filters', () => {
   k.group = 'none'; k.mode = 'root'; k.f = { who: [], prio: '', due: '', sprint: '', root: '', q: '' }; go('kanban');
 });
 run('home project cards', () => { go('dashboard'); if (!nodes['#app'].innerHTML.includes('pcard')) throw new Error('no cards'); });
+run('unified chat list: DM + group + all projects', () => {
+  go('chat/dm-u2'); const h = nodes['#app'].innerHTML;
+  ['1:1 대화', '그룹 대화', '사내 포털 개편', 'Nexus 플랫폼'].forEach((s) => { if (!h.includes(s)) throw new Error(`missing ${s}`); });
+  go('chat/g-lead');
+});
+run('markdown mode composer + heading', () => {
+  NX.state.chat.md = true; NX.state.chat.draft = '## 제목\n- a'; go('chat/c1');
+  if (!nodes['#app'].innerHTML.includes('md-live')) throw new Error('no live preview');
+  if (!NX.md('## 제목').includes('md-h2')) throw new Error('no heading');
+  NX.state.chat.md = false; NX.state.chat.draft = '';
+});
+run('node create modal has markdown description', () => { NX.ui.openCreateTicket('x'); if (!nodes['#modal-root'].innerHTML.includes('md-ed')) throw new Error('no editor'); });
+run('gantt reorder + reparent', () => {
+  NX.state.project = 'p1';
+  const r1 = NX.moveNode('NX-106', 'NX-102', false);
+  if (!r1 || r1.reparent || NX.children('NX-101')[0].id !== 'NX-106') throw new Error('reorder failed');
+  const r2 = NX.moveNode('NX-113', 'NX-121', true);
+  if (!r2 || !r2.reparent || NX.ticket('NX-113').parent !== 'NX-120') throw new Error('reparent failed');
+  if (NX.moveNode('NX-101', 'NX-104', true)) throw new Error('allowed move into own descendant');
+  NX.state.open['NX-120'] = true; go('schedule');
+  if (!nodes['#app'].innerHTML.includes('g-group')) throw new Error('no group box');
+});
+run('calendar expand week instead of day view', () => {
+  const ws = NX.weekStart(NX.d(0)); NX.state.cal.view = 'month'; NX.state.cal.expanded[ws] = true; go('calendar');
+  if (!nodes['#app'].innerHTML.includes('cweek m open')) throw new Error('not expanded');
+});
+run('notifications inbox paged + settings separate', () => {
+  go('notifications'); let h = nodes['#app'].innerHTML;
+  if (!h.includes('noti-day') || !h.includes('noti-more') || h.includes('switch')) throw new Error('inbox wrong');
+  go('notifications/settings'); h = nodes['#app'].innerHTML;
+  if (!h.includes('switch') || h.includes('noti-day')) throw new Error('settings wrong');
+});
+run('home: favorites first, limited, list view', () => {
+  NX.state.home.view = 'list'; go('dashboard');
+  if (!nodes['#app'].innerHTML.includes('class="prow')) throw new Error('no list view');
+  NX.state.home.view = 'card'; go('dashboard');
+  const h = nodes['#app'].innerHTML;
+  if (!h.includes('home-all')) throw new Error('8 projects should show "more" after 6 cards');
+  if (h.indexOf('pin-btn on') > h.indexOf('pin-btn ')) throw new Error('favorite project is not listed first');
+});
+run('kanban pinned family focus', () => { const k = NX.state.kanban; k.mode = 'all'; k.focus = 'NX-101'; go('kanban'); if (!nodes['#app'].innerHTML.includes('focus-chip')) throw new Error('no focus'); k.focus = null; k.mode = 'root'; });
+run('UI says 노드, not 티켓', () => {
+  const h = ['dashboard', 'chat', 'kanban', 'calendar', 'schedule', 'ticket/NX-101', 'projects', 'notifications'].map((r) => { go(r); return nodes['#app'].innerHTML; }).join('');
+  const m = h.match(/.{0,20}티켓.{0,10}/); if (m) throw new Error(m[0]);
+});
 run('brand renamed', () => { go('dashboard'); if (!nodes['#app'].innerHTML.includes('Canvas')) throw new Error('no Nexus Canvas'); });
 console.log(fail ? `${fail} FAILED` : 'ALL PASSED');
 process.exitCode = fail ? 1 : 0;

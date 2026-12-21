@@ -1,4 +1,4 @@
-// 공통 UI 조각: 아바타, 배지, 티켓 칩, 리치 텍스트, Todo 행
+// 공통 UI 조각: 아바타, 배지, 노드 칩, 리치 텍스트, Todo 행
 NX.ui = {};
 NX.ui.notiIcon = (type) => {
   const m = { mention: ['at', '#4f46e5'], ticket: ['ticket', '#0891b2'], assign: ['user', '#d97706'], due: ['clock', '#dc2626'] }[type] || ['bell', '#64748b'];
@@ -29,7 +29,7 @@ NX.ui.due = (t) => {
   return `<span class="due ${cls}" title="마감 ${t.due}">${NX.icon('calendar', 12)}${NX.fmt(t.due)}${!done && left < 0 ? ` · ${-left}일 지남` : ''}</span>`;
 };
 NX.ui.progressBar = (pct) => (pct === null ? '' : `<span class="pbar"><i style="width:${pct}%"></i></span><span class="pct">${pct}%</span>`);
-// #NX-123 → 티켓 카드, @이름 → 멘션 (plain=true면 링크 없이 강조만)
+// #NX-123 → 노드 카드, @이름 → 멘션 (plain=true면 링크 없이 강조만)
 NX.ui.richText = (text, plain) => (plain ? NX.md(NX.mdPlain(text, 200), { plain: true }) : NX.md(text));
 // Todo 행: 체크박스는 완료 토글, 나머지 영역 클릭은 상세 미리보기
 NX.ui.todoRow = (t) => `<div class="todo-row ${t.done ? 'done' : ''}" data-flash="${t.id}" data-act="peek-todo" data-id="${t.id}">
@@ -92,22 +92,37 @@ NX.ui.refreshBell = () => {
   if (b) { b.textContent = n; b.style.display = n ? '' : 'none'; }
 };
 
-// 티켓 생성 모달 (상단 + 티켓, 채팅 메시지, / 명령, # 메뉴가 함께 사용)
-NX.ui.openCreateTicket = (title, onCreated, parent) => {
+// 마크다운 편집기: 작성/미리보기 탭 + 서식 버튼 (노드 설명, 채팅 마크다운 모드 공용)
+NX.ui.mdEditor = (name, value = '', ph = '', rows = 6) => `<div class="md-ed" data-mode="write">
+  <div class="md-ed-tabs"><button type="button" class="on" data-act="md-tab" data-v="write">작성</button><button type="button" data-act="md-tab" data-v="preview">미리보기</button>
+    <span class="grow"></span>${NX.mdTools.map(([v, icon, tip]) => `<button type="button" class="icon-btn sm" data-act="md-ins" data-v="${NX.esc(v)}" title="${tip}">${NX.icon(icon, 14)}</button>`).join('')}</div>
+  <textarea name="${name}" rows="${rows}" placeholder="${ph}">${NX.esc(value)}</textarea>
+  <div class="md-prev"></div></div>`;
+NX.on('click', '[data-act=md-tab]', (e, el) => {
+  const ed = el.closest('.md-ed'), ta = ed.querySelector('textarea');
+  ed.dataset.mode = el.dataset.v;
+  NX.$$('[data-act=md-tab]', ed).forEach((b) => b.classList.toggle('on', b === el));
+  if (el.dataset.v === 'preview') ed.querySelector('.md-prev').innerHTML = ta.value.trim() ? NX.md(ta.value) : '<span class="muted">미리볼 내용이 없습니다</span>';
+  else ta.focus();
+});
+NX.on('click', '[data-act=md-ins]', (e, el) => NX.mdInsert(el.closest('.md-ed, .composer-box').querySelector('textarea'), el.dataset.v));
+// 노드 생성 모달 (상단 + 노드, 채팅 메시지, / 명령, # 메뉴가 함께 사용)
+NX.ui.openCreateTicket = (title, onCreated, parent, desc) => {
   const p = NX.project();
-  NX.ui.modal('새 티켓', `<label>제목<input name="title" value="${NX.esc(title || '')}"></label>
-    <label>상위 티켓 (선택하면 하위 티켓으로 생성)<select name="parent"><option value="">없음 (대표 티켓)</option>${NX.ui.ticketOptions(parent)}</select></label>
-    <label>담당자<select name="assignee">${p.members.map((u) => `<option value="${u}">${NX.user(u).name}</option>`).join('')}</select></label>
-    <p class="muted small">완료된 티켓을 상위로 고르면 그 티켓은 다시 열립니다.</p>`, (m) => {
+  NX.ui.modal('새 노드', `<label>제목<input name="title" value="${NX.esc(title || '')}" placeholder="무엇을 해야 하나요?"></label>
+    <div class="row-2"><label>상위 노드 (선택하면 하위 노드로 생성)<select name="parent"><option value="">없음 (대표 노드)</option>${NX.ui.ticketOptions(parent)}</select></label>
+    <label>담당자<select name="assignee">${p.members.map((u) => `<option value="${u}">${NX.user(u).name}</option>`).join('')}</select></label></div>
+    <label class="lbl">상세 내용 <span class="muted small">마크다운 지원</span></label>${NX.ui.mdEditor('desc', desc || '', '배경, 완료 조건, 참고 링크 등을 적어 주세요')}
+    <p class="muted small">완료된 노드를 상위로 고르면 그 노드는 다시 열립니다.</p>`, (m) => {
     const v = (n) => m.querySelector(`[name=${n}]`).value.trim();
     if (!v('title')) { NX.ui.toast('제목을 입력하세요', 'warn'); return false; }
     let t;
-    if (v('parent')) { const r = NX.addChild(v('parent'), v('title'), v('assignee')); t = r.ticket; NX.ui.toastReopen(r.reopened); }
-    else t = NX.createTicket(p.id, v('title'), v('assignee'));
-    NX.ui.toast(`${t.id} 티켓이 생성되었습니다`, 'ok', `#/ticket/${t.id}`);
+    if (v('parent')) { const r = NX.addChild(v('parent'), v('title'), v('assignee'), v('desc')); t = r.ticket; NX.ui.toastReopen(r.reopened); }
+    else t = NX.createTicket(p.id, v('title'), v('assignee'), v('desc'));
+    NX.ui.toast(`${t.id} 노드가 생성되었습니다`, 'ok', `#/ticket/${t.id}`);
     if (onCreated) onCreated(t);
   }, '생성');
 };
 NX.ui.pickTicket = (title, body, okLabel, onPick) => NX.ui.modal(title,
-  `${body}<label>티켓<select name="tid">${NX.ui.ticketOptions()}</select></label>`,
+  `${body}<label>노드<select name="tid">${NX.ui.ticketOptions()}</select></label>`,
   (m) => onPick(m.querySelector('[name=tid]').value), okLabel);

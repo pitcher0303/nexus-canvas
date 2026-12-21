@@ -1,5 +1,5 @@
-// Todo + 캘린더: 일/주/월, 여러 날에 걸친 티켓 막대, 필터 칩, 미니 달력, 드래그로 일정 이동
-NX.state.cal = { view: 'month', cur: NX.d(0), todo: true, ticket: true, mine: false, side: true };
+// Todo + 캘린더: 일/주/월, 여러 날에 걸친 노드 막대, 필터 칩, 미니 달력, 드래그로 일정 이동
+NX.state.cal = { view: 'month', cur: NX.d(0), todo: true, ticket: true, mine: false, side: true, expanded: {} };
 NX.weekStart = (s) => NX.addDays(s, -NX.parse(s).getDay());
 NX.DOW = '일월화수목금토';
 NX.calTickets = () => {
@@ -7,7 +7,7 @@ NX.calTickets = () => {
   return !c.ticket ? [] : NX.data.tickets.filter((t) => t.project === NX.state.project && t.due && (!c.mine || t.assignee === NX.data.me));
 };
 NX.calTodos = (d) => (NX.state.cal.todo ? NX.data.todos.filter((t) => t.date === d) : []);
-// 한 주에 걸친 티켓을 줄(레인)에 배치. 겹치지 않으면 같은 줄을 재사용한다
+// 한 주에 걸친 노드를 줄(레인)에 배치. 겹치지 않으면 같은 줄을 재사용한다
 NX.calLanes = (ws) => {
   const we = NX.addDays(ws, 6), lanes = [];
   const items = NX.calTickets().map((t) => ({ t, s: t.start && t.start < t.due ? t.start : t.due, e: t.due }))
@@ -30,9 +30,11 @@ NX.calBar = (x, ws) => {
 };
 NX.calTodo = (t) => `<div class="ctodo ${t.done ? 'done' : ''}" draggable="true" data-cdrag="todo:${t.id}" data-flash="${t.id}" data-act="peek-todo" data-id="${t.id}" title="${NX.esc(t.title)}">
   <input type="checkbox" class="cb sm" data-act="todo-toggle" data-id="${t.id}" ${t.done ? 'checked' : ''}><span class="ellipsis">${NX.esc(t.title)}</span></div>`;
-// 한 주 행: 날짜 칸(배경) + 티켓 막대 레인 + Todo 줄을 하나의 CSS grid에 겹쳐 그린다
+// 한 주 행: 날짜 칸(배경) + 노드 막대 레인 + Todo 줄을 하나의 CSS grid에 겹쳐 그린다
 NX.calWeek = (ws, opt) => {
   const c = NX.state.cal, today = NX.d(0), { items, count } = NX.calLanes(ws);
+  const open = opt.month && c.expanded[ws];   // 더보기로 펼친 주는 줄 수 제한 없이 칸이 늘어난다
+  if (open) { opt = { ...opt, maxLanes: 99, maxTodos: 99 }; }
   const lanes = Math.min(count, opt.maxLanes), month = NX.parse(c.cur).getMonth();
   const cells = Array.from({ length: 7 }, (_, i) => {
     const d = NX.addDays(ws, i), dt = NX.parse(d), todos = NX.calTodos(d);
@@ -42,10 +44,11 @@ NX.calWeek = (ws, opt) => {
     return `<div class="cday ${cls}" style="grid-column:${i + 1}" data-act="cal-pick" data-d="${d}"><span class="dnum">${dt.getDate()}${opt.month && dt.getDate() === 1 ? `<small>${dt.getMonth() + 1}월</small>` : ''}</span>
         <button class="cadd" data-act="cal-add" data-d="${d}" title="이 날짜에 Todo 추가">${NX.icon('plus', 13)}</button></div>
       <div class="ctodos" style="grid-column:${i + 1};grid-row:${lanes + 2}">${todos.slice(0, opt.maxTodos).map(NX.calTodo).join('')}
-      ${more ? `<button class="cmore" data-act="cal-day" data-d="${d}">+${more}개 더보기</button>` : ''}</div>`;
+      ${more ? `<button class="cmore" data-act="cal-expand" data-w="${ws}">${NX.icon('chevD', 11)}${more}개 더보기</button>` : ''}</div>`;
   }).join('');
-  return `<div class="cweek ${opt.month ? 'm' : 'w'}" data-week="${ws}" style="grid-template-rows:${opt.month ? 30 : 8}px ${'24px '.repeat(lanes)}1fr">
-    ${cells}${items.filter((x) => x.lane < lanes).map((x) => NX.calBar(x, ws)).join('')}</div>`;
+  return `<div class="cweek ${opt.month ? 'm' : 'w'} ${open ? 'open' : ''}" data-week="${ws}" data-flash="wk-${ws}" style="grid-template-rows:${opt.month ? 30 : 8}px ${'24px '.repeat(lanes)}1fr">
+    ${cells}${items.filter((x) => x.lane < lanes).map((x) => NX.calBar(x, ws)).join('')}
+    ${open ? `<button class="cfold" data-act="cal-expand" data-w="${ws}" title="이 주 접기">${NX.icon('chevD', 12, 'up')}접기</button>` : ''}</div>`;
 };
 NX.views.calendar = {
   render() {
@@ -59,7 +62,7 @@ NX.views.calendar = {
         <button class="icon-btn bordered" data-act="cal-move" data-v="1" title="다음">${NX.icon('chevR', 16)}</button>
         <h1 class="cal-title">${title}</h1><button class="btn sm ghost" data-act="cal-today">오늘</button></div>
       <span class="grow"></span>
-      <div class="fchips">${chip('todo', 'Todo', 'todo', '#16a34a')}${chip('ticket', '티켓', 'ticket', '#4f46e5')}${chip('mine', '내 티켓만', 'user', '#d97706')}</div>
+      <div class="fchips">${chip('todo', 'Todo', 'todo', '#16a34a')}${chip('ticket', '노드', 'ticket', '#4f46e5')}${chip('mine', '내 노드만', 'user', '#d97706')}</div>
       ${NX.ui.seg([['day', '일'], ['week', '주'], ['month', '월']], c.view, 'cal-view')}
       <button class="icon-btn bordered ${c.side ? 'on' : ''}" data-act="cal-side" title="${c.side ? '오른쪽 패널 숨기기' : '오른쪽 패널 보기'}">${NX.icon('rows', 16)}</button></div>
     <div class="cal-wrap ${c.side ? '' : 'no-side'}"><div class="cal-main" data-flash="cal-view">${NX.views.calendar[c.view]()}</div>${c.side ? NX.views.calendar.side() : ''}</div>`;
@@ -69,7 +72,7 @@ NX.views.calendar = {
     const weeks = [];
     for (let w = NX.weekStart(NX.iso(new Date(cur.getFullYear(), cur.getMonth(), 1))); w <= last; w = NX.addDays(w, 7)) weeks.push(w);
     return `<div class="dow">${NX.DOW.split('').map((d) => `<div>${d}</div>`).join('')}</div>
-      <div class="mbody" style="grid-template-rows:repeat(${weeks.length}, minmax(0, 1fr))">${weeks.map((w) => NX.calWeek(w, { month: true, maxLanes: weeks.length > 5 ? 3 : 4, maxTodos: weeks.length > 5 ? 2 : 3 })).join('')}</div>`;
+      <div class="mbody" style="grid-template-rows:${weeks.map((w) => (NX.state.cal.expanded[w] ? 'auto' : 'minmax(112px, 1fr)')).join(' ')}">${weeks.map((w) => NX.calWeek(w, { month: true, maxLanes: weeks.length > 5 ? 3 : 4, maxTodos: weeks.length > 5 ? 2 : 3 })).join('')}</div>`;
   },
 };
 NX.views.calendar.week = () => {
@@ -118,11 +121,11 @@ NX.views.calendar.side = () => {
       <span class="tag ${d === today ? 'on' : ''}">${d === today ? '오늘' : `${dt.getMonth() + 1}월 ${dt.getDate()}일`}</span></div>
       <div class="ag-sec">${NX.icon('todo', 14)}할 일<span class="grow"></span><span class="muted small">${todos.filter((t) => t.done).length}/${todos.length} 완료</span></div>
       ${todos.map(NX.ui.todoRow).join('') || NX.ui.empty('todo', '할 일이 없습니다')}
-      <div class="todo-add">${NX.icon('plus', 15)}<input placeholder="할 일 추가 후 Enter (#NX-104 로 티켓 연결)" data-act="todo-add"></div>
-      ${due.length ? `<div class="ag-sec">${NX.icon('flag', 14)}이날 마감 티켓</div>${due.map((t) => `<a class="ag-tk" href="#/ticket/${t.id}" style="--c:${NX.ui.stColor(t)}"><b class="tid">${t.id}</b><span class="grow ellipsis">${NX.esc(t.title)}</span>${NX.ui.avatar(t.assignee, 20)}</a>`).join('')}` : ''}
+      <div class="todo-add">${NX.icon('plus', 15)}<input placeholder="할 일 추가 후 Enter (#NX-104 로 노드 연결)" data-act="todo-add"></div>
+      ${due.length ? `<div class="ag-sec">${NX.icon('flag', 14)}이날 마감 노드</div>${due.map((t) => `<a class="ag-tk" href="#/ticket/${t.id}" style="--c:${NX.ui.stColor(t)}"><b class="tid">${t.id}</b><span class="grow ellipsis">${NX.esc(t.title)}</span>${NX.ui.avatar(t.assignee, 20)}</a>`).join('')}` : ''}
       ${overdue.length ? `<div class="ag-sec warn">${NX.icon('alert', 14)}밀린 할 일 ${overdue.length}</div>${overdue.map(NX.ui.todoRow).join('')}` : ''}
     </div>
-    <p class="muted small hint">Todo나 티켓 막대를 다른 날짜로 끌어 놓으면 일정이 이동합니다. 티켓은 하위 티켓과 함께 옮겨지고 칸반·간트·스프린트에 바로 반영됩니다.</p></aside>`;
+    <p class="muted small hint">Todo나 노드 막대를 다른 날짜로 끌어 놓으면 일정이 이동합니다. 노드는 하위 노드와 함께 옮겨지고 칸반·간트·스프린트에 바로 반영됩니다.</p></aside>`;
 };
 NX.on('click', '[data-act=cal-view]', (e, el) => { NX.state.cal.view = el.dataset.v; NX.motion.mark('cal-view', 'swap'); NX.render(); });
 NX.on('click', '[data-act=cal-move]', (e, el) => {
@@ -132,12 +135,18 @@ NX.on('click', '[data-act=cal-move]', (e, el) => {
   NX.motion.mark('cal-view', n > 0 ? 'swap-next' : 'swap-prev');
   NX.render();
 });
+NX.on('click', '[data-act=cal-expand]', (e, el) => {
+  const ex = NX.state.cal.expanded, w = el.dataset.w;
+  ex[w] = !ex[w];
+  if (ex[w]) NX.motion.mark(`wk-${w}`, 'slide');
+  NX.render();
+});
 NX.on('click', '[data-act=cal-side]', () => { NX.state.cal.side = !NX.state.cal.side; NX.render(); });
 NX.on('click', '[data-act=cal-add]', (e, el) => {
   e.stopPropagation();
   const d = el.dataset.d;
   NX.ui.modal(`${NX.fmt(d)} (${NX.DOW[NX.parse(d).getDay()]}) 할 일 추가`, `<label>할 일<input name="title" placeholder="예: 리뷰 반영 #NX-104"></label>
-    <label>연결 티켓 (선택)<select name="tid"><option value="">연결 안 함</option>${NX.ui.ticketOptions()}</select></label>`, (m) => {
+    <label>연결 노드 (선택)<select name="tid"><option value="">연결 안 함</option>${NX.ui.ticketOptions()}</select></label>`, (m) => {
     const title = m.querySelector('[name=title]').value.trim();
     if (!title) { NX.ui.toast('할 일을 입력하세요', 'warn'); return false; }
     NX.addTodo(title.replace(/#[A-Z]+-\d+/g, '').trim() || title, d, m.querySelector('[name=tid]').value || NX.tagsIn(title)[0]);

@@ -19,9 +19,9 @@ NX.shell = (route, content) => {
     <div class="side-foot">${NX.ui.avatar(me.id, 32)}<div class="grow"><b>${me.name}</b><small><i class="online"></i>온라인 · ${me.role}</small></div><a href="#/login" class="logout" title="로그아웃">${NX.icon('logout', 17)}</a></div>
   </aside><div class="main"><header class="topbar">
     <button class="proj-btn" data-act="proj-menu"><span class="pcard-key">${p.key}</span><span class="ellipsis">${NX.esc(p.name)}</span>${NX.icon('chevD', 14)}</button>
-    <div class="search">${NX.icon('search', 16)}<input placeholder="티켓 번호·제목, 메시지 검색" data-act="global-search"><kbd>Enter</kbd></div>
+    <div class="search">${NX.icon('search', 16)}<input placeholder="노드 번호·제목, 메시지 검색" data-act="global-search"><kbd>Enter</kbd></div>
     <span class="grow"></span>
-    <button class="btn primary sm" data-act="quick-ticket">${NX.icon('plus', 15)}새 티켓</button>
+    <button class="btn primary sm" data-act="quick-ticket">${NX.icon('plus', 15)}새 노드</button>
     <button class="bell" id="bell" data-act="toggle-bell" title="알림">${NX.icon('bell', 19)}<span id="bell-count" class="cnt"></span></button>
     <div id="bell-pop" class="bell-pop hidden"></div>
   </header><section class="content r-${route}">${content}</section></div></div>`;

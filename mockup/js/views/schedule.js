@@ -1,7 +1,7 @@
-// 일정관리: 간트 ↔ 스프린트 보드. 둘 다 티켓의 시작/마감일을 보고, 스프린트는 시작일로 결정된다
+// 일정관리: 간트 ↔ 스프린트 보드. 둘 다 노드의 시작/마감일을 보고, 스프린트는 시작일로 결정된다
 NX.state.sch = { tab: 'gantt' };
 NX.G = { W: 28, days: 56, from: () => NX.d(-21) };
-// 상위 티켓을 옮기면 하위 티켓도 같은 만큼 함께 이동
+// 상위 노드를 옮기면 하위 노드도 같은 만큼 함께 이동
 NX.shiftTicket = (t, delta, resizeOnly) => {
   if (!t.start || !delta) return;
   if (resizeOnly) { t.due = NX.addDays(t.due, delta); if (t.due < t.start) t.due = t.start; return; }
@@ -16,7 +16,7 @@ NX.views.schedule = {
     const s = NX.state.sch, p = NX.project();
     return `<div class="page-head"><h1>${NX.esc(p.name)} 일정관리</h1>
       ${NX.ui.seg([['gantt', '간트'], ['sprint', '스프린트']], s.tab, 'sch-tab')}
-      ${s.tab === 'sprint' ? NX.ui.seg([['root', '대표 티켓만'], ['all', '전체 티켓']], NX.state.kanban.mode, 'kb-mode') : ''}
+      ${s.tab === 'sprint' ? NX.ui.seg([['root', '대표 노드만'], ['all', '전체 노드']], NX.state.kanban.mode, 'kb-mode') : ''}
       <span class="muted small">같은 일정 데이터를 두 가지로 봅니다. 한쪽에서 바꾸면 다른 쪽과 칸반·캘린더에 바로 반영됩니다.</span><span class="grow"></span>
       ${s.tab === 'sprint' ? `<button class="btn sm ghost" data-act="sp-add">${NX.icon('plus', 14)}스프린트 추가</button>` : `<button class="btn sm ghost" data-act="g-expand">${NX.icon('layers', 14)}모두 펼치기</button>`}</div>
       ${s.tab === 'gantt' ? NX.views.schedule.gantt() : NX.views.schedule.sprint()}`;
@@ -43,17 +43,28 @@ NX.views.schedule.gantt = () => {
       style="left:${x(t.start)}px;width:${(NX.diffDays(t.start, t.due) + 1) * W - 4}px;--c:${NX.ui.stColor(t)}">
       ${pr !== null ? `<i class="g-prog" style="width:${pr}%"></i>` : ''}<span>${NX.esc(t.title)}${pr !== null ? ` ${pr}%` : ''}</span><b class="g-handle" data-handle="1"></b></div>`;
   };
-  return `<div class="gantt"><div class="g-left"><div class="g-lhead">티켓 · ${NX.roots().length}개 대표</div>
-    ${rows.map(({ t, depth }) => `<div class="g-lrow" style="padding-left:${8 + depth * 16}px">${NX.children(t.id).length ? NX.ui.tog(t.id, NX.state.open[t.id]) : '<span class="tog"></span>'}
-      <a href="#/ticket/${t.id}" class="tid">${t.id}</a><span class="ellipsis grow ${depth ? '' : 'strong'}">${NX.esc(t.title)}</span>${NX.ui.avatar(t.assignee, 20)}</div>`).join('')}</div>
+  // 펼친 상위 노드는 하위 전체를 감싸는 그룹 상자로 표시 (기간 = 하위 포함 최소 시작 ~ 최대 마감)
+  const H = 40, groups = rows.map(({ t, depth }, i) => {
+    if (!NX.state.open[t.id] || !NX.children(t.id).length) return '';
+    let last = i; while (rows[last + 1] && rows[last + 1].depth > depth) last += 1;
+    const dated = [t, ...NX.descendants(t.id)].filter((n) => n.start);
+    if (!dated.length) return '';
+    const s = dated.map((n) => n.start).sort()[0], e = dated.map((n) => n.due).sort().pop();
+    return `<div class="g-group" style="top:${i * H + 3}px;height:${(last - i + 1) * H - 6}px;left:${x(s) - 6}px;width:${(NX.diffDays(s, e) + 1) * W + 8}px;--f:${NX.famColor(t)}"><span>${t.id} 그룹 · ${NX.fmt(s)}~${NX.fmt(e)}</span></div>`;
+  }).join('');
+  const guides = (t, depth) => NX.ancestors(t.id).map((a, i) => `<i class="g-guide" style="left:${18 + i * 18}px;--f:${NX.famColor(a)}"></i>`).join('');
+  return `<div class="gantt"><div class="g-left"><div class="g-lhead">노드 · ${NX.roots().length}개 대표<span class="grow"></span><span class="muted small">${NX.icon('grip', 11)} 끌어서 순서 변경</span></div>
+    ${rows.map(({ t, depth }) => `<div class="g-lrow ${depth ? 'child' : 'root'}" draggable="true" data-grow="${t.id}" data-flash="row-${t.id}" style="padding-left:${10 + depth * 18}px;--f:${NX.famColor(t)}">${guides(t, depth)}
+      <span class="g-drag" title="끌어서 순서 변경">${NX.icon('grip', 12)}</span>${NX.children(t.id).length ? NX.ui.tog(t.id, NX.state.open[t.id]) : '<span class="tog"></span>'}
+      <a href="#/ticket/${t.id}" class="tid">${t.id}</a><span class="ellipsis grow ${depth ? '' : 'strong'}">${NX.esc(t.title)}</span>${NX.children(t.id).length ? `<span class="col-cnt">${NX.descendants(t.id).length}</span>` : ''}${NX.ui.avatar(t.assignee, 20)}</div>`).join('')}</div>
   <div class="g-right"><div class="g-canvas" style="width:${N * W}px">
     <div class="g-sprints">${sprints}</div>
     <div class="g-days">${days.map((d) => `<div class="g-day ${d === today ? 'today' : ''} ${we(d) ? 'we' : ''}" style="width:${W}px">${NX.parse(d).getDate()}</div>`).join('')}</div>
     <div class="g-body">${days.map((d, i) => (we(d) ? `<div class="g-we" style="left:${i * W}px;width:${W}px"></div>` : '')).join('')}
-      <div class="g-today" style="left:${x(today) + W / 2}px"></div>
-      ${rows.map(({ t }) => `<div class="g-row">${bar(t)}</div>`).join('')}</div>
+      <div class="g-today" style="left:${x(today) + W / 2}px"></div>${groups}
+      ${rows.map(({ t, depth }) => `<div class="g-row ${depth ? 'child' : ''}">${bar(t)}</div>`).join('')}</div>
   </div></div></div>
-  <p class="muted small hint">막대를 끌면 일정이 이동하고(하위 포함), 오른쪽 끝을 끌면 마감일이 바뀝니다. 시작일이 다른 스프린트 구간으로 넘어가면 소속 스프린트도 바뀝니다. 막대를 클릭하면 티켓이 열립니다.</p>`;
+  <p class="muted small hint">막대를 끌면 일정이 이동하고(하위 포함), 오른쪽 끝을 끌면 마감일이 바뀝니다. 왼쪽 목록의 행을 위아래로 끌면 우선순위가 바뀌고, 다른 그룹 안으로 놓으면 그 상위 노드 아래로 옮겨집니다. 막대나 노드를 누르면 오른쪽에 상세가 열립니다.</p>`;
 };
 NX.views.schedule.sprint = () => {
   const p = NX.project(), today = NX.d(0), mode = NX.state.kanban.mode;
@@ -81,7 +92,7 @@ NX.on('mousedown', '[data-bar]', (e, el) => {
   };
   const up = () => {
     document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up);
-    if (!delta) { el.classList.remove('dragging'); if (!resize) location.hash = `#/ticket/${t.id}`; return; }
+    if (!delta) { el.classList.remove('dragging'); if (!resize) NX.peek.open(t.id); return; }
     const before = NX.sprintOf(t);
     el.classList.remove('dragging');
     NX.shiftTicket(t, delta, resize);
@@ -93,6 +104,30 @@ NX.on('mousedown', '[data-bar]', (e, el) => {
     NX.render();
   };
   document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
+});
+// 간트 왼쪽 행 위아래 드래그: 형제 사이 순서 변경, 다른 부모의 행 위에 놓으면 그 부모 아래로 이동
+NX.gDrop = (e, el) => { const r = el.getBoundingClientRect(); return e.clientY > r.top + r.height / 2; };
+NX.on('dragstart', '[data-grow]', (e, el) => { NX.gDrag = el.dataset.grow; e.dataTransfer.setData('text/plain', `node:${el.dataset.grow}`); e.dataTransfer.effectAllowed = 'move'; setTimeout(() => el.classList.add('dragging'), 0); });
+NX.on('dragover', '[data-grow]', (e, el) => {
+  if (!NX.gDrag) return;
+  e.preventDefault();
+  const after = NX.gDrop(e, el), bad = NX.gDrag === el.dataset.grow || NX.descendants(NX.gDrag).some((d) => d.id === el.dataset.grow);
+  NX.$$('.g-lrow').forEach((r) => r.classList.remove('drop-before', 'drop-after', 'drop-bad'));
+  el.classList.add(bad ? 'drop-bad' : after ? 'drop-after' : 'drop-before');
+});
+NX.on('dragend', '[data-grow]', () => { NX.gDrag = null; NX.$$('.g-lrow').forEach((r) => r.classList.remove('drop-before', 'drop-after', 'drop-bad', 'dragging')); });
+NX.on('drop', '[data-grow]', (e, el) => {
+  e.preventDefault();
+  const id = NX.gDrag; NX.gDrag = null;
+  if (!id) return;
+  const before = NX.ticket(id).parent, r = NX.moveNode(id, el.dataset.grow, NX.gDrop(e, el));
+  if (!r) { NX.ui.toast('자기 자신이나 하위 노드 안으로는 옮길 수 없습니다', 'warn'); NX.render(); return; }
+  const m = NX.ticket(id);
+  if (r.reparent) { NX.log(m, `상위 노드를 ${m.parent || '없음(대표)'}(으)로 변경했습니다`); NX.ui.toast(`${id} 상위: ${before || '대표'} → ${m.parent || '대표 노드'}`, 'ok'); NX.ui.toastReopen(r.reopened); }
+  else NX.ui.toast(`${id} 우선순위를 변경했습니다`, 'ok');
+  if (m.parent) NX.state.open[m.parent] = true;
+  NX.motion.mark(`row-${id}`, 'drop');
+  NX.render();
 });
 NX.on('dragover', '[data-sdrop]', (e, el) => { e.preventDefault(); NX.highlight(el); });
 NX.on('drop', '[data-sdrop]', (e, el) => {

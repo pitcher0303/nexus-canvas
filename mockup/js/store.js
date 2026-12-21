@@ -1,21 +1,34 @@
 // Store 헬퍼: 조회, 트리, 진행률 합산, 재오픈 규칙, 스프린트 매핑
 NX.state.project = 'p1';
 NX.state.open = { 'NX-101': true };   // 칸반·간트가 공유하는 펼침 상태
-NX.state.closed = {};                 // 티켓 상세 트리의 접힘 상태
+NX.state.closed = {};                 // 노드 상세 트리의 접힘 상태
 NX.user = (id) => NX.data.users.find((u) => u.id === id) || { id, name: '시스템', color: '#9ca3af', role: '' };
 NX.me = () => NX.user(NX.data.me);
 NX.project = (id = NX.state.project) => NX.data.projects.find((p) => p.id === id);
 NX.ticket = (id) => NX.data.tickets.find((t) => t.id === id);
-NX.children = (id) => NX.data.tickets.filter((t) => t.parent === id);
-NX.roots = (pid = NX.state.project) => NX.data.tickets.filter((t) => t.project === pid && !t.parent);
+NX.byOrder = (a, b) => (a.order ?? 0) - (b.order ?? 0);
+NX.children = (id) => NX.data.tickets.filter((t) => t.parent === id).sort(NX.byOrder);
+NX.roots = (pid = NX.state.project) => NX.data.tickets.filter((t) => t.project === pid && !t.parent).sort(NX.byOrder);
+NX.nextOrder = () => NX.data.tickets.reduce((m, t) => Math.max(m, t.order ?? 0), 0) + 1;
+// 순서 변경: moved를 target 앞(before) 또는 뒤로. 부모가 다르면 target의 부모 아래로 옮긴다(상위 변경)
+NX.moveNode = (movedId, targetId, after) => {
+  const m = NX.ticket(movedId), t = NX.ticket(targetId);
+  if (!m || !t || m === t || NX.descendants(m.id).includes(t)) return null;
+  const reparent = m.parent !== t.parent;
+  m.parent = t.parent;
+  const sibs = (t.parent ? NX.children(t.parent) : NX.roots(t.project)).filter((x) => x !== m);
+  sibs.splice(sibs.indexOf(t) + (after ? 1 : 0), 0, m);
+  sibs.forEach((x, i) => { x.order = i; });
+  return { reparent, reopened: reparent && !NX.isDone(m) ? NX.reopenAncestors(m) : [] };
+};
 NX.descendants = (id) => NX.children(id).flatMap((c) => [c, ...NX.descendants(c.id)]);
 NX.treeOrder = (pid = NX.state.project) => NX.roots(pid).flatMap((r) => [r, ...NX.descendants(r.id)]);
 NX.ancestors = (id) => { const out = []; let t = NX.ticket(id); while (t && t.parent) { t = NX.ticket(t.parent); out.unshift(t); } return out; };
 NX.status = (t) => NX.project(t.project).statuses.find((s) => s.id === t.status) || { name: t.status };
 NX.isDone = (t) => !!NX.status(t).done;
-// 대표 티켓 진행률: 모든 하위(손자 포함) 중 완료 비율
+// 대표 노드 진행률: 모든 하위(손자 포함) 중 완료 비율
 NX.progress = (id) => { const d = NX.descendants(id); return d.length ? Math.round((d.filter(NX.isDone).length / d.length) * 100) : null; };
-// 스프린트는 별도 저장하지 않고 티켓 시작일로 결정 → 간트와 스프린트 보드가 같은 데이터를 본다
+// 스프린트는 별도 저장하지 않고 노드 시작일로 결정 → 간트와 스프린트 보드가 같은 데이터를 본다
 NX.sprintOf = (t) => (!t.start ? null : NX.data.sprints.find((s) => s.project === t.project && t.start >= s.start && t.start <= s.end) || null);
 NX.sprints = (pid = NX.state.project) => NX.data.sprints.filter((s) => s.project === pid);
 NX.log = (t, text) => t.activity.push({ type: 'system', user: NX.data.me, time: NX.now(), text });
@@ -33,7 +46,7 @@ NX.notifyThread = (t, text) => {
 NX.reopenTo = (proj) => (proj.statuses.find((s, i) => i > 0 && !s.done) || proj.statuses[0]).id;
 NX.reopenAncestors = (t) => NX.ancestors(t.id).filter(NX.isDone).map((a) => {
   a.status = NX.reopenTo(NX.project(a.project));
-  NX.log(a, `하위 티켓 ${t.id} 때문에 다시 열렸습니다 (Reopened)`);
+  NX.log(a, `하위 노드 ${t.id} 때문에 다시 열렸습니다 (Reopened)`);
   NX.notifyThread(a, `#${a.id} 이(가) 다시 열렸습니다`);
   return a;
 });
@@ -46,18 +59,20 @@ NX.setStatus = (t, statusId) => {
   return st.done ? [] : NX.reopenAncestors(t);
 };
 NX.newId = (pid) => `${NX.project(pid).key}-${NX.data.seq[pid]++}`;
-NX.addChild = (parentId, title, assignee) => {
+NX.addChild = (parentId, title, assignee, desc) => {
   const p = NX.ticket(parentId), proj = NX.project(p.project);
-  const t = NX.T(NX.newId(p.project), p.project, title, parentId, proj.statuses[0].id, assignee || NX.data.me, p.start, p.due, '보통');
+  const t = NX.T(NX.newId(p.project), p.project, title, parentId, proj.statuses[0].id, assignee || NX.data.me, p.start, p.due, '보통', desc);
+  t.order = NX.nextOrder();
   NX.data.tickets.push(t);
-  NX.log(t, '티켓을 생성했습니다');
-  NX.log(p, `하위 티켓 ${t.id}를 추가했습니다`);
+  NX.log(t, '노드를 생성했습니다');
+  NX.log(p, `하위 노드 ${t.id}를 추가했습니다`);
   return { ticket: t, reopened: NX.reopenAncestors(t) };
 };
-NX.createTicket = (pid, title, assignee) => {
-  const t = NX.T(NX.newId(pid), pid, title, null, NX.project(pid).statuses[0].id, assignee || NX.data.me, null, null, '보통');
+NX.createTicket = (pid, title, assignee, desc) => {
+  const t = NX.T(NX.newId(pid), pid, title, null, NX.project(pid).statuses[0].id, assignee || NX.data.me, null, null, '보통', desc);
+  t.order = NX.nextOrder();
   NX.data.tickets.push(t);
-  NX.log(t, '티켓을 생성했습니다');
+  NX.log(t, '노드를 생성했습니다');
   return t;
 };
 NX.addTodo = (title, date, ticket) => NX.data.todos.push({ id: NX.uid('t'), title, date, done: false, ticket: ticket && NX.ticket(ticket) ? ticket : null });

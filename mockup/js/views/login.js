@@ -3,10 +3,10 @@ NX.views.login = {
   bare: true,
   render: () => `<div class="login-wrap"><div class="login-art">
       ${NX.logo(true)}
-      <h2>대화에서 시작해<br>티켓과 일정으로 이어지는 협업 공간</h2>
+      <h2>대화에서 시작해<br>노드와 일정으로 이어지는 협업 공간</h2>
       <ul class="login-feat">
-        <li>${NX.icon('chat', 18)}<span><b>채팅 중심</b> 대화 속에서 바로 티켓을 만들고 공유합니다</span></li>
-        <li>${NX.icon('layers', 18)}<span><b>무제한 하위 티켓</b> 대표 티켓 아래로 단계를 계속 나눕니다</span></li>
+        <li>${NX.icon('chat', 18)}<span><b>채팅 중심</b> 대화 속에서 바로 노드를 만들고 공유합니다</span></li>
+        <li>${NX.icon('layers', 18)}<span><b>무제한 하위 노드</b> 대표 노드 아래로 단계를 계속 나눕니다</span></li>
         <li>${NX.icon('gantt', 18)}<span><b>간트 ↔ 스프린트</b> 같은 일정을 두 가지로 보고 바로 옮깁니다</span></li>
       </ul>
     </div><div class="login-side"><div class="login-card">

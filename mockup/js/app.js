@@ -20,7 +20,7 @@ NX.simIncoming = () => {
   NX.data.messages.push(m);
   NX.motion.mark(m.id, 'fresh');
   NX.linkMessage('NX-105', m, '언급');
-  NX.data.notifications.unshift({ id: NX.uid('n'), type: 'mention', text: '이서연님이 #nexus-frontend에서 회원님을 멘션했습니다', time: '방금', read: false, link: '#/chat/c2' });
+  NX.data.notifications.unshift({ id: NX.uid('n'), type: 'mention', text: '이서연님이 #nexus-frontend에서 회원님을 멘션했습니다', time: '방금', day: 0, read: false, link: '#/chat/c2' });
   NX.ui.push('이서연 · #nexus-frontend', m.text, '#/chat/c2');
   const viewing = NX.state.route === 'chat' && NX.state.chat.channel === 'c2';
   if (viewing) { NX.render(); return; }
