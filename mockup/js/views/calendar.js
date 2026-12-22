@@ -6,11 +6,14 @@ NX.calTickets = () => {
   const c = NX.state.cal;
   return !c.ticket ? [] : NX.data.tickets.filter((t) => t.project === NX.state.project && t.due && (!c.mine || t.assignee === NX.data.me));
 };
-NX.calTodos = (d) => (NX.state.cal.todo ? NX.data.todos.filter((t) => t.date === d) : []);
-// 한 주에 걸친 노드를 줄(레인)에 배치. 겹치지 않으면 같은 줄을 재사용한다
+// 하루짜리 Todo는 날짜 칸에, 기간 Todo는 노드처럼 막대로 그린다
+NX.calTodos = (d) => (NX.state.cal.todo ? NX.data.todos.filter((t) => t.date === d && !NX.isRange(t)) : []);
+NX.todosOn = (d) => (NX.state.cal.todo ? NX.data.todos.filter((t) => NX.todoOn(t, d)) : []);
+// 한 주에 걸친 노드·기간 Todo를 줄(레인)에 배치. 겹치지 않으면 같은 줄을 재사용한다
 NX.calLanes = (ws) => {
   const we = NX.addDays(ws, 6), lanes = [];
-  const items = NX.calTickets().map((t) => ({ t, s: t.start && t.start < t.due ? t.start : t.due, e: t.due }))
+  const items = [...NX.calTickets().map((t) => ({ t, s: t.start && t.start < t.due ? t.start : t.due, e: t.due })),
+    ...(NX.state.cal.todo ? NX.data.todos.filter(NX.isRange).map((t) => ({ t, s: t.date, e: t.end, todo: true })) : [])]
     .filter((x) => x.s <= we && x.e >= ws)
     .sort((a, b) => a.s.localeCompare(b.s) || NX.diffDays(b.s, b.e) - NX.diffDays(a.s, a.e));
   items.forEach((x) => {
@@ -23,6 +26,12 @@ NX.calLanes = (ws) => {
 };
 NX.calBar = (x, ws) => {
   const t = x.t, contL = x.s < ws, contR = x.e > NX.addDays(ws, 6);
+  if (x.todo) {
+    return `<div class="cbar todo-bar ${contL ? 'cont-l' : ''} ${contR ? 'cont-r' : ''} ${t.done ? 'done' : ''}" draggable="true" data-cdrag="todo:${t.id}" data-flash="${t.id}" data-act="peek-todo" data-id="${t.id}"
+      style="grid-column:${x.c0 + 1} / ${x.c1 + 2};grid-row:${x.lane + 2};--c:#16a34a" title="${NX.esc(t.title)} · ${NX.fmt(t.date)} ~ ${NX.fmt(t.end)}">
+      <input type="checkbox" class="cb sm" data-act="todo-toggle" data-id="${t.id}" ${t.done ? 'checked' : ''}><span class="ellipsis grow">${NX.esc(t.title)}</span>
+      ${NX.todoLinks(t).length ? `<span class="tbadge">${NX.icon('link', 10)}${NX.todoLinks(t).length}</span>` : ''}</div>`;
+  }
   const tip = `${t.id} ${NX.esc(t.title)} · ${t.start ? `${NX.fmt(t.start)} ~ ` : ''}${NX.fmt(t.due)} 마감`;
   return `<a class="cbar ${contL ? 'cont-l' : ''} ${contR ? 'cont-r' : ''} ${NX.isDone(t) ? 'done' : ''}" href="#/ticket/${t.id}" draggable="true" data-cdrag="tk:${t.id}" data-flash="cal-${t.id}"
     style="grid-column:${x.c0 + 1} / ${x.c1 + 2};grid-row:${x.lane + 2};--c:${NX.ui.stColor(t)}" title="${tip}">
@@ -83,7 +92,7 @@ NX.views.calendar.week = () => {
     ${NX.calWeek(ws, { maxLanes: 99, maxTodos: 99 })}`;
 };
 NX.views.calendar.day = () => {
-  const d = NX.state.cal.cur, tks = NX.calTickets(), todos = NX.calTodos(d);
+  const d = NX.state.cal.cur, tks = NX.calTickets(), todos = NX.todosOn(d);
   const due = tks.filter((t) => t.due === d), span = tks.filter((t) => t.start && t.start <= d && d < t.due);
   const card = (t, isDue) => {
     const s = t.start || t.due, total = NX.diffDays(s, t.due) + 1, nth = NX.diffDays(s, d) + 1;
@@ -108,20 +117,21 @@ NX.views.calendar.mini = () => {
       <button class="icon-btn sm" data-act="cal-move" data-v="1" data-unit="month">${NX.icon('chevR', 14)}</button></div>
     <div class="mini-g">${NX.DOW.split('').map((d) => `<span class="mini-dow">${d}</span>`).join('')}
     ${days.map((d) => {
-      const dt = NX.parse(d), has = NX.calTodos(d).length || tks.some((t) => t.due === d);
+      const dt = NX.parse(d), has = NX.todosOn(d).length || tks.some((t) => t.due === d);
       return `<button class="mini-d ${dt.getMonth() !== cur.getMonth() ? 'out' : ''} ${d === today ? 'today' : ''} ${d === c.cur ? 'sel' : ''}" data-act="cal-pick" data-d="${d}">${dt.getDate()}${has ? '<i></i>' : ''}</button>`;
     }).join('')}</div></div>`;
 };
 NX.views.calendar.side = () => {
   const d = NX.state.cal.cur, dt = NX.parse(d), today = NX.d(0);
-  const todos = NX.data.todos.filter((t) => t.date === d), due = NX.calTickets().filter((t) => t.due === d);
-  const overdue = NX.data.todos.filter((t) => !t.done && t.date < today);
+  const todos = NX.data.todos.filter((t) => NX.todoOn(t, d)), due = NX.calTickets().filter((t) => t.due === d);
+  const overdue = NX.data.todos.filter((t) => !t.done && NX.todoEnd(t) < today);
   return `<aside class="cal-side">${NX.views.calendar.mini()}
     <div class="card agenda"><div class="agenda-h"><div class="agenda-date"><b>${dt.getDate()}</b><span>${NX.DOW[dt.getDay()]}요일</span></div>
       <span class="tag ${d === today ? 'on' : ''}">${d === today ? '오늘' : `${dt.getMonth() + 1}월 ${dt.getDate()}일`}</span></div>
       <div class="ag-sec">${NX.icon('todo', 14)}할 일<span class="grow"></span><span class="muted small">${todos.filter((t) => t.done).length}/${todos.length} 완료</span></div>
       ${todos.map(NX.ui.todoRow).join('') || NX.ui.empty('todo', '할 일이 없습니다')}
-      <div class="todo-add">${NX.icon('plus', 15)}<input placeholder="할 일 추가 후 Enter (#NX-104 로 노드 연결)" data-act="todo-add"></div>
+      <div class="todo-add">${NX.icon('plus', 15)}<input placeholder="할 일 추가 후 Enter (#NX-104 #NX-105 로 노드 여러 개 연결)" data-act="todo-add">
+        <button class="icon-btn sm" data-act="cal-add" data-d="${d}" title="기간·노드를 지정해 추가">${NX.icon('sliders', 13)}</button></div>
       ${due.length ? `<div class="ag-sec">${NX.icon('flag', 14)}이날 마감 노드</div>${due.map((t) => `<a class="ag-tk" href="#/ticket/${t.id}" style="--c:${NX.ui.stColor(t)}"><b class="tid">${t.id}</b><span class="grow ellipsis">${NX.esc(t.title)}</span>${NX.ui.avatar(t.assignee, 20)}</a>`).join('')}` : ''}
       ${overdue.length ? `<div class="ag-sec warn">${NX.icon('alert', 14)}밀린 할 일 ${overdue.length}</div>${overdue.map(NX.ui.todoRow).join('')}` : ''}
     </div>
@@ -145,13 +155,15 @@ NX.on('click', '[data-act=cal-side]', () => { NX.state.cal.side = !NX.state.cal.
 NX.on('click', '[data-act=cal-add]', (e, el) => {
   e.stopPropagation();
   const d = el.dataset.d;
-  NX.ui.modal(`${NX.fmt(d)} (${NX.DOW[NX.parse(d).getDay()]}) 할 일 추가`, `<label>할 일<input name="title" placeholder="예: 리뷰 반영 #NX-104"></label>
-    <label>연결 노드 (선택)<select name="tid"><option value="">연결 안 함</option>${NX.ui.ticketOptions()}</select></label>`, (m) => {
-    const title = m.querySelector('[name=title]').value.trim();
-    if (!title) { NX.ui.toast('할 일을 입력하세요', 'warn'); return false; }
-    NX.addTodo(title.replace(/#[A-Z]+-\d+/g, '').trim() || title, d, m.querySelector('[name=tid]').value || NX.tagsIn(title)[0]);
-    NX.motion.mark(NX.data.todos[NX.data.todos.length - 1].id);
-    NX.state.cal.cur = d;
+  NX.ui.modal('할 일 추가', `<label>할 일<input name="title" placeholder="예: 리뷰 반영 #NX-104"></label>
+    <div class="row-2 even"><label>시작일<input type="date" name="from" value="${d}"></label><label>종료일 (비우면 하루)<input type="date" name="to"></label></div>
+    <label class="lbl">연결 노드 <span class="muted small">여러 개 선택 가능</span></label>${NX.ui.nodePicker('pick', [])}`, (m) => {
+    const title = m.querySelector('[name=title]').value.trim(), from = m.querySelector('[name=from]').value, to = m.querySelector('[name=to]').value;
+    if (!title || !from) { NX.ui.toast('할 일과 시작일을 입력하세요', 'warn'); return false; }
+    if (to && to < from) { NX.ui.toast('종료일이 시작일보다 빠릅니다', 'warn'); return false; }
+    const r = NX.addTodo(title.replace(/#[A-Z]+-\d+/g, '').trim() || title, from, [...NX.ui.pickedNodes(m), ...NX.tagsIn(title)], to);
+    if (!r.dup) NX.motion.mark(r.todo.id);
+    NX.state.cal.cur = from;
   }, '추가');
 });
 NX.on('click', '[data-act=cal-today]', () => { NX.state.cal.cur = NX.d(0); NX.motion.mark('cal-view', 'swap'); NX.render(); });
@@ -163,11 +175,14 @@ NX.on('change', '[data-act=todo-toggle]', (e, el) => {
   if (el.checked) NX.motion.mark(el.dataset.id, 'done-pop');
   NX.render();
 });
+// Enter 한 번 = Todo 한 개: 한글 조합 중 Enter·키 반복은 무시하고, 입력값은 바로 비운다 (같은 Todo는 addTodo가 다시 막는다)
 NX.on('keydown', '[data-act=todo-add]', (e, el) => {
-  if (e.key !== 'Enter' || e.isComposing || !el.value.trim()) return;
-  NX.addTodo(el.value.replace(/#[A-Z]+-\d+/g, '').trim() || el.value.trim(), NX.state.cal.cur, NX.tagsIn(el.value)[0]);
-  NX.motion.mark(NX.data.todos[NX.data.todos.length - 1].id);
-  NX.render(); NX.$('[data-act=todo-add]').focus();
+  if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229 || e.repeat || !el.value.trim()) return;
+  e.preventDefault();
+  const v = el.value.trim(); el.value = '';
+  const r = NX.addTodo(v.replace(/#[A-Z]+-\d+/g, '').trim() || v, NX.state.cal.cur, NX.tagsIn(v));
+  if (!r.dup) NX.motion.mark(r.todo.id);
+  NX.render(); const inp = NX.$('[data-act=todo-add]'); if (inp) inp.focus();
 });
 // 드래그: 주 행 안의 마우스 x 위치로 날짜를 계산 (막대가 여러 칸에 걸쳐 있어도 정확히 계산)
 NX.calDateAt = (e) => {
@@ -191,8 +206,9 @@ NX.on('drop', '[data-week], [data-cdrop]', (e) => {
   const g = NX.calDrag, d = NX.calDateAt(e);
   NX.calDrag = null; NX.calHover(null);
   if (!g || !d) return;
-  if (g.kind === 'todo') {
-    NX.data.todos.find((x) => x.id === g.id).date = d;
+  if (g.kind === 'todo') {   // 기간 Todo는 기간을 유지한 채 이동
+    const t = NX.data.todos.find((x) => x.id === g.id), delta = NX.diffDays(g.from || t.date, d);
+    t.date = NX.addDays(t.date, delta); if (t.end) t.end = NX.addDays(t.end, delta);
     NX.motion.mark(g.id, 'drop');
   } else {
     const t = NX.ticket(g.id), delta = NX.diffDays(g.from || t.due, d);

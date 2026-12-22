@@ -84,4 +84,20 @@ NX.createTicket = (pid, title, assignee, desc) => {
   NX.log(t, '노드를 생성했습니다');
   return t;
 };
-NX.addTodo = (title, date, ticket) => NX.data.todos.push({ id: NX.uid('t'), title, date, done: false, ticket: ticket && NX.ticket(ticket) ? ticket : null });
+// Todo: 노드 여러 개 연결(tickets[]), 기간(date ~ end). 같은 날 같은 제목의 미완료 Todo는 다시 만들지 않는다
+NX.todoLinks = (t) => t.tickets || [];
+NX.todoEnd = (t) => t.end || t.date;
+NX.todoOn = (t, d) => d >= t.date && d <= NX.todoEnd(t);
+NX.isRange = (t) => !!t.end && t.end > t.date;
+NX.addTodo = (title, date, tickets, end) => {
+  const links = [...new Set([].concat(tickets || []).filter((x) => x && NX.ticket(x)))];
+  const dup = NX.data.todos.find((t) => !t.done && t.title === title && t.date === date);
+  if (dup) {
+    links.forEach((x) => { if (!dup.tickets.includes(x)) dup.tickets.push(x); });
+    NX.ui.toast(`이미 있는 Todo입니다: ${NX.esc(title)}`, 'warn');
+    return { todo: dup, dup: true };
+  }
+  const todo = { id: NX.uid('t'), title, date, end: end && end > date ? end : null, done: false, tickets: links };
+  NX.data.todos.push(todo);
+  return { todo, dup: false };
+};

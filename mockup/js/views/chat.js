@@ -64,8 +64,7 @@ NX.views.chat = {
   side(linked) {
     return `<aside class="ch-side"><h4>이 대화의 노드 · 스레드</h4>
       ${linked.map((id) => { const t = NX.ticket(id), th = NX.data.channels.find((c) => c.ticket === id), n = NX.thMsgs(id).length;
-        return `<div class="side-ticket" data-act="open-th" data-id="${id}"><div><b class="tid">${id}</b>${NX.ui.statusBadge(t)}<span class="grow"></span>
-          <button class="icon-btn sm" data-act="peek" data-id="${id}" title="노드 상세">${NX.icon('expand', 13)}</button></div><div class="small">${NX.esc(t.title)}</div>
+        return `<div class="side-ticket" data-act="side-node" data-id="${id}" title="눌러서 스레드 열기 또는 노드 상세"><div><b class="tid">${id}</b>${NX.ui.statusBadge(t)}<span class="grow"></span>${NX.icon('more', 14, 'muted')}</div><div class="small">${NX.esc(t.title)}</div>
           <div class="th-meta">${NX.icon('thread', 12)}${n ? `답글 ${n}개` : '스레드 시작하기'}${th && th.closed ? '<span class="tag">종료됨</span>' : ''}${th && th.unread ? `<span class="cnt">${th.unread}</span>` : ''}</div></div>`; }).join('') || '<p class="muted small">언급된 노드가 없습니다. 메시지에 <kbd>#</kbd>로 노드를 붙이면 여기에 스레드 입구가 생깁니다.</p>'}
       <div class="tips"><div class="tips-h">스레드는 이렇게 씁니다</div>
         <div class="muted small">채널은 여러 주제가 섞이는 곳이고, <b>스레드는 노드 하나에 대한 대화만</b> 모이는 곳입니다. 스레드의 답글은 노드 활동 기록에 그대로 남고, 노드가 완료되면 스레드도 자동으로 종료됩니다.</div>
@@ -202,8 +201,7 @@ NX.msgAct = {
     });
   },
   todo(m) {
-    NX.addTodo(NX.stripTags(NX.mdPlain(m.text, 80)) || '채팅에서 추가한 할 일', NX.d(0), NX.tagsIn(m.text)[0]);
-    NX.ui.toast('오늘 Todo에 추가되었습니다', 'ok', '#/calendar');
+    NX.ui.todoAdded(NX.addTodo(NX.stripTags(NX.mdPlain(m.text, 80)) || '채팅에서 추가한 할 일', NX.d(0), NX.tagsIn(m.text)));
   },
   copy(m) { try { navigator.clipboard.writeText(m.text); } catch (e) { /* 목업 */ } NX.ui.toast('메시지를 복사했습니다'); },
   del(m) { NX.data.messages = NX.data.messages.filter((x) => x !== m); NX.ui.toast('메시지를 삭제했습니다'); NX.render(); },

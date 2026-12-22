@@ -134,29 +134,52 @@ NX.on('mouseout', '.kcard.fam', (e, el) => {
   if (e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.kcard') === el) return;
   NX.state.kanban.hl = null; NX.famHl(null, el.closest('.board-wrap'));   // 고정된 강조로 복귀
 });
-// 상위 → 하위 연결선 (전체 노드 보기에서). 실험 기능: 필터 바의 '연결선'으로 끄고 켠다
+// 상위 → 하위 연결선 (전체 노드 보기). 카드 위를 지나지 않도록 컬럼 사이 틈과 보드 위쪽 통로로만 꺾어서 잇는다.
+// 상위 쪽은 점, 하위 쪽은 화살표. 점선이 상위→하위 방향으로 흐르고, 완료된 하위로 가는 선은 회색
+NX.orthoPath = (pts, r = 6) => pts.map((p, i) => {
+  if (i === 0) return `M${p[0]},${p[1]}`;
+  const n = pts[i + 1];
+  if (!n) return `L${p[0]},${p[1]}`;
+  const q = pts[i - 1], d1 = Math.min(r, Math.hypot(p[0] - q[0], p[1] - q[1]) / 2), d2 = Math.min(r, Math.hypot(n[0] - p[0], n[1] - p[1]) / 2);
+  const u = (a, b, d) => [b[0] + Math.sign(a[0] - b[0]) * d, b[1] + Math.sign(a[1] - b[1]) * d];
+  const s = u(q, p, d1), e = u(n, p, d2);
+  return `L${s[0]},${s[1]} Q${p[0]},${p[1]} ${e[0]},${e[1]}`;
+}).join(' ');
 NX.kbLines = () => {
   const wrap = NX.$('.board-wrap'), k = NX.state.kanban;
   if (!wrap || !wrap.getBoundingClientRect) return;
   const old = wrap.querySelector('.kb-lines'); if (old) old.remove();
-  const cards = NX.$$('.kcard.fam', wrap);
-  if (!k.lines || !cards.length) return;
-  const wr = wrap.getBoundingClientRect(), pos = {};
-  cards.forEach((c) => { const r = c.getBoundingClientRect(); pos[c.dataset.drag] = { l: r.left - wr.left + wrap.scrollLeft, r: r.right - wr.left + wrap.scrollLeft, y: r.top - wr.top + wrap.scrollTop + 16 }; });
+  const cards = NX.$$('.kcard.fam', wrap), on = k.lines && cards.length;
+  wrap.classList.toggle('with-lines', !!on);
+  if (!on) return;
+  const wr = wrap.getBoundingClientRect(), loc = (r) => ({ l: r.left - wr.left + wrap.scrollLeft, r: r.right - wr.left + wrap.scrollLeft, t: r.top - wr.top + wrap.scrollTop });
+  const pos = {};
+  cards.forEach((c) => { pos[c.dataset.drag] = { ...loc(c.getBoundingClientRect()), col: loc(c.closest('.col').getBoundingClientRect()), colEl: c.closest('.col') }; });
+  const colors = new Set(['#b8bccb']);
   const paths = cards.map((c) => {
     const t = NX.ticket(c.dataset.drag), a = t.parent && pos[t.parent], b = pos[t.id];
     if (!a) return '';
-    let d;
-    if (b.l > a.r) { const m = (b.l - a.r) / 2; d = `M${a.r},${a.y} C${a.r + m},${a.y} ${b.l - m},${b.y} ${b.l},${b.y}`; }
-    else if (b.r < a.l) { const m = (a.l - b.r) / 2; d = `M${a.l},${a.y} C${a.l - m},${a.y} ${b.r + m},${b.y} ${b.r},${b.y}`; }
-    else d = `M${a.l},${a.y} C${a.l - 26},${a.y} ${b.l - 26},${b.y} ${b.l},${b.y}`;   // 같은 컬럼: 왼쪽으로 돌아 연결
-    const cls = k.focus === NX.rootOf(t).id ? 'on' : '';
-    return `<path d="${d}" data-fam="${NX.rootOf(t).id}" class="${cls}" style="--f:${NX.famColor(t)}"/>`;
+    const root = NX.rootOf(t), fi = NX.roots(root.project).indexOf(root), off = (fi % 4) * 3;
+    const ay = a.t + 16 + off / 2, by = b.t + 16;
+    let pts;
+    if (a.colEl === b.colEl) { const g = Math.max(a.col.l - 7 + off / 3, 3); pts = [[a.l, ay], [g, ay], [g, by], [b.l - 1, by]]; }
+    else {
+      const right = b.col.l > a.col.l, g1 = right ? a.col.r + 7 + off / 3 - 1 : a.col.l - 7 - off / 3 + 1, g2 = right ? b.col.l - 7 + off / 3 - 1 : b.col.r + 7 - off / 3 + 1;
+      const x0 = right ? a.r : a.l, x1 = right ? b.l - 1 : b.r + 1;
+      if (Math.abs(g2 - g1) < 20) pts = [[x0, ay], [g1, ay], [g1, by], [x1, by]];
+      else { const bus = Math.min(a.col.t, b.col.t) - 10 - off * 1.6; pts = [[x0, ay], [g1, ay], [g1, bus], [g2, bus], [g2, by], [x1, by]]; }
+    }
+    const done = NX.isDone(t), col = done ? '#b8bccb' : NX.famColor(t), id = col.slice(1);
+    colors.add(col);
+    return `<path d="${NX.orthoPath(pts)}" data-fam="${root.id}" class="${k.focus === root.id ? 'on' : ''} ${done ? 'done' : ''}" style="--f:${col}" marker-start="url(#kd-${id})" marker-end="url(#ka-${id})"/>`;
   }).join('');
-  wrap.insertAdjacentHTML('afterbegin', `<svg class="kb-lines" width="${wrap.scrollWidth}" height="${wrap.scrollHeight}">${paths}</svg>`);
+  const defs = [...colors].map((c) => { const id = c.slice(1);
+    return `<marker id="ka-${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>
+      <marker id="kd-${id}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6"><circle cx="5" cy="5" r="4" fill="#fff" stroke="${c}" stroke-width="2.5"/></marker>`; }).join('');
+  wrap.insertAdjacentHTML('afterbegin', `<svg class="kb-lines" width="${wrap.scrollWidth}" height="${wrap.scrollHeight}"><defs>${defs}</defs>${paths}</svg>`);
 };
 NX.views.kanban.after = () => NX.kbLines();
-window.addEventListener('resize', () => { if (NX.state.route === 'kanban') NX.kbLines(); });
+window.addEventListener('resize', () => { if (['kanban', 'schedule'].includes(NX.state.route)) NX.kbLines(); });
 NX.on('click', '[data-act=kb-lines]', () => { NX.state.kanban.lines = !NX.state.kanban.lines; NX.render(); });
 NX.on('click', '[data-act=fam-focus]', (e, el) => {
   e.stopPropagation();

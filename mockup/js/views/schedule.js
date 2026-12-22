@@ -37,7 +37,11 @@ NX.views.schedule = {
       ${s.tab === 'sprint' ? `<button class="btn sm ghost" data-act="sp-add">${NX.icon('plus', 14)}스프린트 추가</button>` : `<button class="btn sm ghost" data-act="g-expand">${NX.icon('layers', 14)}모두 펼치기</button>`}</div>
       ${s.tab === 'gantt' ? NX.views.schedule.gantt() : NX.views.schedule.sprint()}`;
   },
-  after() { const g = NX.$('.g-right'); if (g && NX.state.sch.tab === 'gantt') g.scrollLeft = Math.max(0, NX.diffDays(NX.G.from(), NX.d(0)) * NX.G.W - 300); },
+  after() {
+    const g = NX.$('.g-right');
+    if (g && NX.state.sch.tab === 'gantt') g.scrollLeft = Math.max(0, NX.diffDays(NX.G.from(), NX.d(0)) * NX.G.W - 300);
+    if (NX.state.sch.tab === 'sprint') NX.kbLines();
+  },
 };
 NX.on('click', '[data-act=sch-tab]', (e, el) => { NX.state.sch.tab = el.dataset.v; NX.render(); });
 NX.on('click', '[data-act=g-expand]', () => { NX.data.tickets.forEach((t) => { NX.state.open[t.id] = true; }); NX.render(); });
@@ -73,7 +77,7 @@ NX.views.schedule.gantt = () => {
   const we = (d) => [0, 6].includes(NX.parse(d).getDay());
   const sprints = NX.sprints().map((sp) => `<div class="g-sprint ${today >= sp.start && today <= sp.end ? 'cur' : ''}" style="left:${x(sp.start)}px;width:${(NX.diffDays(sp.start, sp.end) + 1) * W - 2}px">${sp.name} · ${NX.fmt(sp.start)}~${NX.fmt(sp.end)}</div>`).join('');
   const bar = (t) => {
-    if (!t.start) return `<span class="g-nodate" style="left:${Math.max(8, Math.min(x(today), N * W - 280))}px">일정 없음 (백로그) · 스프린트 탭에서 배정</span>`;
+    if (!t.start) return `<button class="g-nodate" data-act="g-setdate" data-id="${t.id}" style="left:${Math.max(8, Math.min(x(today), N * W - 280))}px">${NX.icon('calendar', 12)}일정 없음 · 눌러서 기간 지정</button>`;
     const pr = NX.progress(t.id);
     return `<div class="g-bar ${pr !== null ? 'parent' : ''}" data-bar="${t.id}" data-flash="bar-${t.id}" title="${t.id} ${NX.esc(t.title)} (${NX.fmt(t.start)} ~ ${NX.fmt(t.due)})"
       style="left:${x(t.start)}px;width:${(NX.diffDays(t.start, t.due) + 1) * W - 4}px;--c:${NX.ui.stColor(t)}">
@@ -111,12 +115,17 @@ NX.views.schedule.sprint = () => {
   const pool = NX.data.tickets.filter((t) => t.project === p.id && (mode === 'all' || !t.parent));
   const cols = [{ id: '', name: '백로그', sub: '일정 미정 · 스프린트 밖' },
     ...NX.sprints().map((sp) => ({ id: sp.id, name: sp.name, sub: `${NX.fmt(sp.start)} ~ ${NX.fmt(sp.end)}`, cur: today >= sp.start && today <= sp.end }))];
-  return `<div class="board sprint-board">${cols.map((c) => {
+  const k = NX.state.kanban, all = mode === 'all', fn = k.focus && NX.ticket(k.focus);
+  const bar = `<div class="filterbar sm">${NX.icon('link', 13)}${all ? `<button class="fchip ${k.lines ? 'on' : ''}" data-act="kb-lines" style="--c:#5b5bf0">${NX.icon('link', 12)}연결선</button>
+      ${fn ? `<span class="focus-chip" style="--f:${NX.famColor(fn)}">${NX.icon('pin', 12)}<b>${fn.id}</b> ${NX.esc(fn.title)} 연결 강조 중<button class="icon-btn sm" data-act="fam-focus" data-id="${fn.id}">${NX.icon('x', 12)}</button></span>`
+        : '<span class="muted small">카드 위쪽의 연결 표시를 누르면 같은 대표 노드가 스프린트를 넘어 계속 강조됩니다</span>'}`
+      : '<span class="muted small">"전체 노드"로 보면 상위·하위 연결과 강조가 표시됩니다</span>'}</div>`;
+  return `${bar}<div class="board-wrap ${all && fn ? 'fam-hl' : ''}"><div class="board sprint-board">${cols.map((c) => {
     const cards = pool.filter((t) => ((NX.sprintOf(t) || {}).id || '') === c.id), done = cards.filter(NX.isDone).length;
     return `<div class="col ${c.cur ? 'cur' : ''}" data-sdrop="${c.id}"><div class="col-head"><b>${c.name}</b>${c.cur ? '<span class="tag on">진행 중</span>' : ''}<span class="muted small">${c.sub}</span><span class="grow"></span><span class="muted">${cards.length}</span></div>
       ${c.id ? `<div class="col-prog">${NX.ui.progressBar(cards.length ? Math.round((done / cards.length) * 100) : 0)}</div>` : ''}
       <div class="col-body">${cards.map((t) => NX.views.kanban.card(t, mode === 'root')).join('')}</div></div>`;
-  }).join('')}</div>
+  }).join('')}</div></div>
   <p class="muted small hint">카드를 다른 스프린트로 옮기면 기간을 유지한 채 시작일이 그 스프린트 시작일로 이동합니다(하위 포함). 백로그로 옮기면 일정이 비워집니다.</p>`;
 };
 NX.on('mousedown', '[data-bar]', (e, el) => {
@@ -145,6 +154,28 @@ NX.on('mousedown', '[data-bar]', (e, el) => {
   };
   document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
 });
+// 간트 막대·행 우클릭: 기간 편집, 상세, 스레드. 막대 더블클릭도 기간 편집
+NX.gPeriodModal = (t) => NX.ui.modal(`${t.id} 기간 편집`, `<div class="row-2 even"><label>시작일<input type="date" name="s" value="${t.start || ''}"></label><label>마감일<input type="date" name="d" value="${t.due || ''}"></label></div>
+  <label class="chk"><input type="checkbox" class="cb sm" name="kids" ${NX.children(t.id).length ? 'checked' : 'disabled'}>하위 노드도 같은 만큼 함께 이동</label>
+  <p class="muted small">시작일이 다른 스프린트 구간으로 넘어가면 소속 스프린트도 바뀝니다.</p>`, (m) => {
+  const s = m.querySelector('[name=s]').value, d = m.querySelector('[name=d]').value;
+  if (m.querySelector('[name=kids]').checked && t.start && s && s !== t.start) {
+    const delta = NX.diffDays(t.start, s);
+    NX.descendants(t.id).filter((x) => x.start).forEach((x) => { x.start = NX.addDays(x.start, delta); x.due = NX.addDays(x.due, delta); });
+  }
+  NX.setPeriod(t, s, d);
+}, '저장');
+NX.on('contextmenu', '[data-bar], [data-grow]', (e, el) => {
+  const t = NX.ticket(el.dataset.bar || el.dataset.grow);
+  NX.ctx.open(e, [
+    { icon: 'calendar', label: '기간 편집', run: () => NX.gPeriodModal(t) },
+    { icon: 'expand', label: '노드 상세', run: () => NX.peek.open(t.id) },
+    { icon: 'thread', label: '노드 스레드 열기', run: () => { location.hash = `#/chat/${NX.threadFor(t.id).id}`; } },
+    { icon: 'plus', label: '하위 노드 추가', run: () => NX.ui.openCreateTicket('', () => { NX.state.open[t.id] = true; }, t.id) },
+  ], `<b class="tid">${t.id}</b> ${NX.esc(t.title)}`);
+});
+NX.on('click', '[data-act=g-setdate]', (e, el) => NX.gPeriodModal(NX.ticket(el.dataset.id)));
+document.addEventListener('dblclick', (e) => { const b = e.target.closest && e.target.closest('[data-bar]'); if (b) NX.gPeriodModal(NX.ticket(b.dataset.bar)); });
 // 간트 왼쪽 행 위아래 드래그(js/drag.js): 형제 사이 순서 변경, 다른 부모의 행 위에 놓으면 그 부모 아래로 이동
 NX.gRowDrop = (id, targetId, after) => {
   const before = NX.ticket(id).parent, r = NX.moveNode(id, targetId, after);

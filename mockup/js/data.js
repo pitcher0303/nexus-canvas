@@ -31,7 +31,10 @@ NX.data.todos = [
   { id: 't5', title: '서버 점검 공지 확인', date: NX.d(-1), done: true, ticket: null },
   { id: 't6', title: '포털 QA 시나리오 작성', date: NX.d(5), done: false, ticket: 'POR-3' },
   { id: 't7', title: '배포 체크리스트 검토', date: NX.d(-2), done: false, ticket: null },
+  { id: 't8', title: '채팅 UI 통합 테스트', date: NX.d(1), end: NX.d(4), done: false, ticket: null, tickets: ['NX-103', 'NX-104', 'NX-105'] },
 ];
+// 예전 형식(ticket 하나)을 여러 노드 연결 형식으로 변환
+NX.data.todos.forEach((t) => { t.tickets = t.tickets || (t.ticket ? [t.ticket] : []); t.end = t.end || null; delete t.ticket; });
 // 알림: day = 며칠 전(0 오늘, 1 어제 ...). 많은 양을 가정해 날짜별 묶음 + 더 보기로 표시
 NX.data.notifications = [
   { id: 'n1', type: 'mention', text: '이서연님이 #nexus-frontend에서 회원님을 멘션했습니다', time: '10분 전', day: 0, read: false, link: '#/chat/c2' },

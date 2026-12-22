@@ -5,7 +5,7 @@ NX.views.ticket = {
     if (!t) return '<p>노드를 찾을 수 없습니다</p>';
     NX.state.project = t.project;
     const p = NX.project(t.project), sp = NX.sprintOf(t), pr = NX.progress(t.id), F = NX.views.ticket.field;
-    const todos = NX.data.todos.filter((x) => x.ticket === t.id);
+    const todos = NX.data.todos.filter((x) => NX.todoLinks(x).includes(t.id));
     const sel = (f, opts) => `<select data-act="tk-field" data-f="${f}" data-id="${t.id}">${opts}</select>`;
     const back = NX.state.backTo;
     return `<div class="crumb">${back ? `<a class="back-btn" href="${back.hash}">${NX.icon('back', 14)}${back.label}(으)로 돌아가기</a><span class="crumb-sep"></span>` : ''}<a href="#/kanban">${p.key} 칸반</a>${NX.ancestors(t.id).map((a) => ` / <a href="#/ticket/${a.id}">${a.id}</a>`).join('')} / <b>${t.id}</b></div>
@@ -23,8 +23,8 @@ NX.views.ticket = {
       ${F('상태', `<select data-act="tk-status" data-id="${t.id}">${p.statuses.map((s) => `<option value="${s.id}" ${s.id === t.status ? 'selected' : ''}>${s.name}</option>`).join('')}</select>`)}
       ${F('담당자', sel('assignee', p.members.map((u) => `<option value="${u}" ${u === t.assignee ? 'selected' : ''}>${NX.user(u).name}</option>`).join('')))}
       ${F('우선순위', sel('priority', ['높음', '보통', '낮음'].map((x) => `<option ${x === t.priority ? 'selected' : ''}>${x}</option>`).join('')))}
-      ${F('시작일', `<input type="date" value="${t.start || ''}" data-act="tk-field" data-f="start" data-id="${t.id}">`)}
-      ${F('마감일', `<input type="date" value="${t.due || ''}" data-act="tk-field" data-f="due" data-id="${t.id}">`)}
+      ${F('시작일', `<input type="date" value="${t.start || ''}" data-act="tk-period" data-f="start" data-id="${t.id}">`)}
+      ${F('마감일', `<input type="date" value="${t.due || ''}" data-act="tk-period" data-f="due" data-id="${t.id}">`)}
       ${F('스프린트', sp ? `${sp.name} <span class="muted small">(시작일 기준 자동)</span>` : '<span class="muted">백로그</span>')}
       ${F('상위 노드', t.parent ? NX.ui.ticketChip(t.parent) : '<span class="muted">없음 (대표 노드)</span>')}
       ${F('연결된 Todo', todos.map(NX.ui.todoRow).join('') || '<span class="muted small">없음</span>')}
@@ -88,6 +88,21 @@ NX.on('click', '[data-act=toggle-tree]', (e, el) => {
   if (!NX.state.closed[id]) NX.motion.mark(`tree-${id}`, 'slide');
   NX.render();
 });
+// 기간 편집 (미리보기 패널, 간트 우클릭 공용): 시작 > 마감이 되지 않게 맞춘다
+NX.setPeriod = (t, start, due) => {
+  if (start && due && start > due) { NX.ui.toast('시작일이 마감일보다 늦어 마감일을 시작일로 맞췄습니다', 'warn'); due = start; }
+  if (start && !due) due = start;
+  const before = NX.sprintOf(t);
+  t.start = start || null; t.due = due || null;
+  NX.log(t, t.start ? `기간을 ${NX.fmt(t.start)} ~ ${NX.fmt(t.due)}(으)로 변경했습니다` : '일정을 비웠습니다');
+  const after = NX.sprintOf(t);
+  if (before !== after) NX.ui.toast(`${t.id}: ${before ? before.name : '백로그'} → ${after ? after.name : '백로그'}`, 'ok');
+  NX.motion.mark(`bar-${t.id}`, 'drop');
+};
+NX.on('change', '[data-act=tk-period]', (e, el) => {
+  const t = NX.ticket(el.dataset.id), v = { start: t.start, due: t.due, [el.dataset.f]: el.value || null };
+  NX.setPeriod(t, v.start, v.due); NX.render();
+});
 NX.on('click', '[data-act=desc-edit]', (e, el) => {
   const t = NX.ticket(el.dataset.id);
   NX.ui.modal(`${t.id} 상세 내용`, NX.ui.mdEditor('desc', t.desc, '마크다운으로 작성할 수 있습니다', 10), (m) => {
@@ -96,4 +111,4 @@ NX.on('click', '[data-act=desc-edit]', (e, el) => {
   }, '저장');
 });
 NX.on('click', '[data-act=open-thread]', (e, el) => { location.hash = `#/chat/${NX.threadFor(el.dataset.id).id}`; });
-NX.on('click', '[data-act=tk-todo]', (e, el) => { const t = NX.ticket(el.dataset.id); NX.addTodo(t.title, NX.d(0), t.id); NX.ui.toast('오늘 Todo에 추가되었습니다', 'ok', '#/calendar'); NX.render(); });
+NX.on('click', '[data-act=tk-todo]', (e, el) => { const t = NX.ticket(el.dataset.id); NX.ui.todoAdded(NX.addTodo(t.title, NX.d(0), t.id)); NX.render(); });

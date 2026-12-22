@@ -57,9 +57,8 @@ NX.runCmd = (key, text) => {
   if (key === 'thread') return NX.ui.pickTicket('노드 스레드 열기', '', '열기', (tid) => { location.hash = `#/chat/${NX.threadFor(tid).id}`; });
   if (key === 'todo') {
     if (!text) return NX.ui.toast('/todo 뒤에 할 일 내용을 함께 입력하세요', 'warn');
-    NX.addTodo(NX.stripTags(text), NX.d(0), NX.tagsIn(text)[0]);
+    NX.ui.todoAdded(NX.addTodo(NX.stripTags(text), NX.d(0), NX.tagsIn(text)));
     st.draft = '';
-    NX.ui.toast('오늘 Todo에 추가되었습니다', 'ok', '#/calendar');
     NX.render();
   }
 };

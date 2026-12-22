@@ -1,0 +1,61 @@
+/* ── 칸반·스프린트 연결선: 틈으로만 지나가는 꺾인 선 + 방향 화살표 + 흐르는 점선 ── */
+.board-wrap.with-lines { padding-top: 30px; }
+.kb-lines path { fill: none; stroke: var(--f); stroke-width: 1.6; opacity: .45; stroke-dasharray: 6 5; animation: kb-flow 1.1s linear infinite; }
+.kb-lines path.done { stroke-dasharray: 2 4; animation: none; opacity: .5; }
+.board-wrap.fam-hl .kb-lines path { opacity: .07; animation: none; }
+.board-wrap.fam-hl .kb-lines path.focus { opacity: .3; }
+.board-wrap .kb-lines path.on { opacity: 1; stroke-width: 2.2; animation: kb-flow .8s linear infinite; }
+.board-wrap .kb-lines path.on.done { opacity: .75; animation: none; }
+@keyframes kb-flow { to { stroke-dashoffset: -22; } }
+/* 고정 강조 중 다른 가족을 hover하면 고정된 쪽은 한 단계 더 흐리게 */
+.board-wrap.fam-hl .kcard.in-focus { opacity: .55; }
+.filterbar.sm { padding: 6px 10px; margin-bottom: 10px; }
+/* ── 스레드: 상위·하위 가족 ── */
+.th-scope { padding: 8px 12px; border-bottom: 1px solid var(--line-2); display: flex; flex-direction: column; gap: 8px; }
+.th-scope .seg { align-self: flex-start; }
+.th-fam { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.fam-chip { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); background: #fff; border-radius: 7px; padding: 3px 8px; cursor: pointer; font-size: 11.5px; }
+.fam-chip:hover { border-color: #cfd1f7; }
+.fam-chip.cur { background: var(--pri-soft); border-color: #cfd1f7; }
+.fam-chip.done { opacity: .6; }
+.fc-rel { font-size: 10px; color: var(--muted); font-weight: 700; }
+.fc-n { font-size: 10px; font-weight: 700; background: #eceef4; border-radius: 8px; padding: 0 5px; }
+.fc-sep { color: #c3c7d6; }
+.th-origin { display: flex; align-items: center; gap: 6px; margin: 10px 14px 2px; padding: 4px 8px; border-radius: 6px; background: #f6f7fb; font-size: 12px; color: var(--text-2); }
+.th-origin.cur { background: var(--pri-soft); }
+.th-origin .muted { margin-left: auto; font-size: 11px; }
+/* ── Todo: 여러 노드 연결 · 기간 ── */
+.cbar.todo-bar { cursor: pointer; }
+.cbar.todo-bar .cb { margin: 0; }
+.tbadge { display: inline-flex; align-items: center; gap: 2px; font-size: 10px; font-weight: 700; color: #16a34a; }
+.todo-range { color: #16a34a; font-weight: 600; }
+.todo-links { display: flex; flex-direction: column; gap: 4px; }
+.tl-row { display: flex; align-items: center; gap: 4px; }
+.todo-add .icon-btn { position: absolute; right: 4px; }
+.todo-add input { padding-right: 32px; }
+/* 노드 여러 개 고르기 */
+.npick { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-bottom: 12px; }
+.npick-top { position: relative; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--line-2); background: #fafbfd; color: var(--muted); }
+.npick-top input { flex: 1; border: 0; background: transparent; box-shadow: none !important; padding: 4px; }
+.npick-list { max-height: 240px; overflow: auto; padding: 4px; }
+.npick-i { width: 100%; display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 6px 10px; border-radius: 7px; cursor: pointer; text-align: left; font-size: 13px; }
+.npick-i:hover { background: #f5f6fb; }
+.npick-i.on { background: var(--pri-soft); }
+.npick-box { width: 16px; height: 16px; border-radius: 5px; border: 1.5px solid #c5c9d8; display: grid; place-items: center; color: transparent; flex-shrink: 0; transition: all .15s; }
+.npick-i.on .npick-box { background: var(--pri); border-color: var(--pri); color: #fff; }
+.row-2.even { grid-template-columns: 1fr 1fr; }
+.row-2 > label input { display: block; width: 100%; margin-top: 6px; font-weight: 400; }
+/* 노드 기간 편집 */
+.period { display: inline-flex; align-items: center; gap: 4px; }
+.period input { padding: 4px 6px; font-size: 12.5px; width: 132px; }
+button.g-nodate { display: inline-flex; align-items: center; gap: 5px; background: #fff; cursor: pointer; font: inherit; font-size: 12px; color: var(--muted); }
+button.g-nodate:hover { border-color: var(--pri); color: var(--pri); }
+/* ── 프로젝트 멤버 ── */
+.pm-list { margin-bottom: 8px; }
+.pm-list .mem-row:last-child { border-bottom: 0; }
+.fsearch.wide { margin-bottom: 10px; } .fsearch.wide input { width: 100%; }
+.mem-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.mem-pill { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: #fff; border-radius: 20px; padding: 3px 10px 3px 4px; cursor: pointer; font-size: 13px; transition: all .15s; }
+.mem-pill .mp-ck { opacity: 0; width: 0; transition: all .15s; }
+.mem-pill.on { background: var(--pri-soft); border-color: #cfd1f7; color: var(--pri); font-weight: 600; }
+.mem-pill.on .mp-ck { opacity: 1; width: 12px; }

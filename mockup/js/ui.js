@@ -32,9 +32,29 @@ NX.ui.progressBar = (pct) => (pct === null ? '' : `<span class="pbar"><i style="
 // #NX-123 → 노드 카드, @이름 → 멘션 (plain=true면 링크 없이 강조만)
 NX.ui.richText = (text, plain) => (plain ? NX.md(NX.mdPlain(text, 200), { plain: true }) : NX.md(text));
 // Todo 행: 체크박스는 완료 토글, 나머지 영역 클릭은 상세 미리보기
-NX.ui.todoRow = (t) => `<div class="todo-row ${t.done ? 'done' : ''}" data-flash="${t.id}" data-act="peek-todo" data-id="${t.id}">
+NX.ui.todoRow = (t) => {
+  const links = NX.todoLinks(t);
+  return `<div class="todo-row ${t.done ? 'done' : ''}" data-flash="${t.id}" data-act="peek-todo" data-id="${t.id}">
   <input type="checkbox" class="cb" data-act="todo-toggle" data-id="${t.id}" ${t.done ? 'checked' : ''}><span class="grow">${NX.esc(t.title)}</span>
-  ${t.ticket ? `<a class="tid" href="#/ticket/${t.ticket}">${t.ticket}</a>` : ''}<span class="muted small">${NX.fmt(t.date)}</span></div>`;
+  ${links.slice(0, 2).map((x) => `<a class="tid" href="#/ticket/${x}">${x}</a>`).join('')}${links.length > 2 ? `<span class="tag">+${links.length - 2}</span>` : ''}
+  <span class="muted small ${NX.isRange(t) ? 'todo-range' : ''}">${NX.isRange(t) ? `${NX.fmt(t.date)}~${NX.fmt(t.end)}` : NX.fmt(t.date)}</span></div>`;
+};
+// 노드 여러 개 고르기 (Todo 연결용): 검색 + 누르면 켜고 끄는 목록
+NX.ui.nodePicker = (name, sel = []) => `<div class="npick" data-name="${name}">
+  <div class="npick-top">${NX.icon('search', 13)}<input placeholder="노드 번호·제목 검색" data-act="npick-q"><span class="npick-n muted small">${sel.length}개 선택</span></div>
+  <div class="npick-list">${NX.treeOrder().map((t) => `<button type="button" class="npick-i ${sel.includes(t.id) ? 'on' : ''}" data-act="npick" data-id="${t.id}" style="padding-left:${10 + NX.ancestors(t.id).length * 16}px">
+    <span class="npick-box">${NX.icon('check', 11)}</span><b class="tid">${t.id}</b><span class="ellipsis grow">${NX.esc(t.title)}</span>${NX.ui.statusBadge(t)}</button>`).join('')}</div></div>`;
+NX.ui.pickedNodes = (root) => NX.$$('.npick-i.on', root).map((b) => b.dataset.id);
+NX.on('click', '[data-act=npick]', (e, el) => {
+  el.classList.toggle('on');
+  const p = el.closest('.npick'); p.querySelector('.npick-n').textContent = `${NX.ui.pickedNodes(p).length}개 선택`;
+});
+NX.on('input', '[data-act=npick-q]', (e, el) => {
+  const q = el.value.toLowerCase();
+  NX.$$('.npick-i', el.closest('.npick')).forEach((b) => { b.style.display = !q || b.textContent.toLowerCase().includes(q) ? '' : 'none'; });
+});
+// Todo 추가 후 공통 토스트 (중복이면 addTodo가 이미 안내함)
+NX.ui.todoAdded = (r, where = '오늘 Todo') => { if (!r.dup) { NX.ui.toast(`${where}에 추가되었습니다`, 'ok', '#/calendar'); NX.motion.mark(r.todo.id); } };
 NX.ui.ticketOptions = (sel) => NX.treeOrder().map((t) => `<option value="${t.id}" ${t.id === sel ? 'selected' : ''}>
   ${'\u3000'.repeat(NX.ancestors(t.id).length)}${t.id} ${NX.esc(t.title)}${NX.isDone(t) ? ' (완료)' : ''}</option>`).join('');
 NX.ui.seg = (items, cur, act) => `<div class="seg">${items.map(([v, l]) => `<button class="${cur === v ? 'on' : ''}" data-act="${act}" data-v="${v}">${l}</button>`).join('')}</div>`;

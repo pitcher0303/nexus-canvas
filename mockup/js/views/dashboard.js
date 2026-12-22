@@ -28,7 +28,7 @@ NX.views.dashboard = {
   render() {
     const me = NX.data.me, today = NX.d(0), p = NX.project(), s = NX.projStats(p);
     const mine = s.ts.filter((t) => t.assignee === me && !NX.isDone(t)), allMine = NX.data.tickets.filter((t) => t.assignee === me && !NX.isDone(t)).length;
-    const todos = NX.data.todos.filter((t) => t.date === today), sp = s.sp;
+    const todos = NX.data.todos.filter((t) => NX.todoOn(t, today)), sp = s.sp;
     const spT = sp ? s.ts.filter((t) => NX.sprintOf(t) === sp) : [], spDone = spT.filter(NX.isDone).length;
     const pch = NX.myChannels().filter((c) => c.project === p.id);
     const recent = NX.data.messages.filter((m) => m.user !== 'system' && pch.some((c) => c.id === m.channel)).slice(-5).reverse();

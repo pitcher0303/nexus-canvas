@@ -43,7 +43,8 @@ NX.peek.ticket = (id) => {
       ['zap', '상태', `<select class="pill-sel" data-act="tk-status" data-id="${t.id}" style="--c:${NX.ui.stColor(t)}">${opt(p.statuses.map((s) => [s.id, s.name]), t.status)}</select>`],
       ['user', '담당자', `${NX.ui.avatar(t.assignee, 22)}<select class="bare-sel" data-act="tk-field" data-f="assignee" data-label="담당자" data-id="${t.id}">${opt(p.members.map((u) => [u, NX.user(u).name]), t.assignee)}</select>`],
       ['flag', '우선순위', `<select class="bare-sel" data-act="tk-field" data-f="priority" data-label="우선순위" data-id="${t.id}">${opt(['높음', '보통', '낮음'].map((x) => [x, x]), t.priority)}</select>`],
-      ['calendar', '기간', t.due ? `${t.start ? `${NX.fmt(t.start)} → ` : ''}${NX.ui.due(t)}` : '<span class="muted">일정 없음</span>'],
+      ['calendar', '기간', `<span class="period"><input type="date" value="${t.start || ''}" data-act="tk-period" data-f="start" data-id="${t.id}">${NX.icon('arrowR', 12)}<input type="date" value="${t.due || ''}" data-act="tk-period" data-f="due" data-id="${t.id}"></span>
+        ${t.start && t.due ? `<span class="muted small">${NX.diffDays(t.start, t.due) + 1}일</span>` : ''}`],
       ['gantt', '스프린트', sp ? `<span class="tag pri">${sp.name}</span>` : '<span class="muted">백로그</span>'],
     ])}
     <div class="peek-sec">${NX.icon('file', 14)}상세 내용<span class="grow"></span><button class="icon-btn sm" data-act="desc-edit" data-id="${t.id}" title="상세 내용 편집">${NX.icon('edit', 14)}</button></div>
@@ -67,10 +68,13 @@ NX.peek.todo = (id) => {
   <div class="peek-body"><label class="todo-big ${t.done ? 'done' : ''}"><input type="checkbox" class="cb" data-act="todo-toggle" data-id="${t.id}" ${t.done ? 'checked' : ''}>
       <input class="title-in" value="${NX.esc(t.title)}" data-act="todo-edit" data-f="title" data-id="${t.id}"></label>
     ${NX.peek.meta([
-      ['calendar', '날짜', `<input type="date" value="${t.date}" data-act="todo-edit" data-f="date" data-id="${t.id}">`],
-      ['ticket', '연결 노드', `<select data-act="todo-edit" data-f="ticket" data-id="${t.id}"><option value="">연결 안 함</option>${NX.ui.ticketOptions(t.ticket)}</select>`],
+      ['calendar', '시작일', `<input type="date" value="${t.date}" data-act="todo-edit" data-f="date" data-id="${t.id}">`],
+      ['range', '종료일', `<input type="date" value="${t.end || ''}" data-act="todo-edit" data-f="end" data-id="${t.id}"><span class="muted small">${NX.isRange(t) ? `${NX.diffDays(t.date, t.end) + 1}일` : '비우면 하루'}</span>`],
     ])}
-    ${t.ticket && NX.ticket(t.ticket) ? `<div class="peek-sec">${NX.icon('link', 14)}연결된 노드</div>${NX.ui.ticketChip(t.ticket)}` : ''}
+    <div class="peek-sec">${NX.icon('link', 14)}연결된 노드<span class="col-cnt">${NX.todoLinks(t).length}</span><span class="grow"></span>
+      <button class="btn sm ghost" data-act="todo-links" data-id="${t.id}">${NX.icon('plus', 13)}노드 연결</button></div>
+    <div class="todo-links">${NX.todoLinks(t).filter(NX.ticket).map((x) => `<div class="tl-row">${NX.ui.ticketChip(x)}<button class="icon-btn sm" data-act="todo-unlink" data-id="${t.id}" data-x="${x}" title="연결 해제">${NX.icon('x', 13)}</button></div>`).join('')
+      || NX.ui.empty('link', '연결된 노드가 없습니다')}</div>
   </div>`;
 };
 // 노드 링크는 화면 이동 대신 미리보기로 연다 (Ctrl/Cmd+클릭은 원래대로 이동)
@@ -110,9 +114,20 @@ NX.on('click', '[data-act=jump-chat]', (e, el) => {
   if (location.hash === h) NX.render(); else location.hash = h;
 });
 NX.on('change', '[data-act=todo-edit]', (e, el) => {
-  const t = NX.data.todos.find((x) => x.id === el.dataset.id);
-  t[el.dataset.f] = el.value || (el.dataset.f === 'ticket' ? null : t[el.dataset.f]);
+  const t = NX.data.todos.find((x) => x.id === el.dataset.id), f = el.dataset.f;
+  if (f === 'end') t.end = el.value && el.value > t.date ? el.value : null;
+  else if (f === 'date' && el.value) { const len = NX.isRange(t) ? NX.diffDays(t.date, t.end) : 0; t.date = el.value; if (len) t.end = NX.addDays(el.value, len); }
+  else if (el.value) t[f] = el.value;
+  if (f === 'end' && el.value && el.value < t.date) NX.ui.toast('종료일은 시작일 이후여야 합니다', 'warn');
   NX.render();
+});
+NX.on('click', '[data-act=todo-unlink]', (e, el) => {
+  const t = NX.data.todos.find((x) => x.id === el.dataset.id);
+  t.tickets = t.tickets.filter((x) => x !== el.dataset.x); NX.render();
+});
+NX.on('click', '[data-act=todo-links]', (e, el) => {
+  const t = NX.data.todos.find((x) => x.id === el.dataset.id);
+  NX.ui.modal(`'${NX.esc(t.title)}' 연결 노드`, NX.ui.nodePicker('links', NX.todoLinks(t)), (m) => { t.tickets = NX.ui.pickedNodes(m); NX.ui.toast(`노드 ${t.tickets.length}개를 연결했습니다`, 'ok'); }, '저장');
 });
 NX.on('click', '[data-act=todo-del]', (e, el) => {
   NX.data.todos = NX.data.todos.filter((x) => x.id !== el.dataset.id);

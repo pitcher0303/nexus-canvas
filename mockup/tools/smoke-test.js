@@ -144,6 +144,38 @@ run('UI says 노드, not 티켓', () => {
   const h = ['dashboard', 'chat', 'kanban', 'calendar', 'schedule', 'ticket/NX-101', 'projects', 'notifications'].map((r) => { go(r); return nodes['#app'].innerHTML; }).join('');
   const m = h.match(/.{0,20}티켓.{0,10}/); if (m) throw new Error(m[0]);
 });
+run('todo: no duplicates, multiple nodes, date range', () => {
+  const n = NX.data.todos.length;
+  const a = NX.addTodo('중복 테스트', NX.d(0), ['NX-104']), b = NX.addTodo('중복 테스트', NX.d(0), ['NX-105']);
+  if (!b.dup || NX.data.todos.length !== n + 1) throw new Error('duplicate added');
+  if (a.todo.tickets.join() !== 'NX-104,NX-105') throw new Error('links not merged');
+  const r = NX.addTodo('기간 Todo', NX.d(1), [], NX.d(3));
+  if (!NX.isRange(r.todo) || !NX.todoOn(r.todo, NX.d(2)) || NX.todoOn(r.todo, NX.d(4))) throw new Error('range');
+  NX.state.cal.view = 'month'; go('calendar'); if (!nodes['#app'].innerHTML.includes('todo-bar')) throw new Error('range todo bar');
+  NX.peek.open(r.todo.id, 'todo'); if (!nodes['#peek-root'].innerHTML.includes('todo-links')) throw new Error('peek links'); NX.peek.id = null;
+});
+run('thread family scope (parent + child conversations)', () => {
+  NX.state.chat.thScope = 'family'; go('chat/th-NX-103'); const h = nodes['#app'].innerHTML;
+  if (!h.includes('th-fam') || !h.includes('th-origin')) throw new Error('no family view');
+  NX.state.chat.thScope = 'node'; NX.state.chat.thread = null;
+});
+run('node period edit keeps start <= due', () => {
+  const t = NX.ticket('NX-121'); NX.setPeriod(t, NX.d(10), NX.d(5));
+  if (t.due !== t.start) throw new Error('not corrected');
+  NX.peek.open('NX-121'); if (!nodes['#peek-root'].innerHTML.includes('tk-period')) throw new Error('peek no period'); NX.peek.id = null;
+});
+run('project invite / remove syncs channels', () => {
+  NX.state.project = 'p2'; const p = NX.project('p2');
+  NX.projSetMember(p, 'u2', true); if (!NX.data.channels.find((c) => c.id === 'c4').members.includes('u2')) throw new Error('channel not synced');
+  NX.projSetMember(p, 'u2', false); if (p.members.includes('u2')) throw new Error('not removed');
+  go('projects'); if (!nodes['#app'].innerHTML.includes('proj-invite')) throw new Error('no invite button');
+  NX.state.project = 'p1';
+});
+run('sprint board has family wrap + lines code safe', () => {
+  NX.state.kanban.mode = 'all'; NX.state.sch.tab = 'sprint'; go('schedule');
+  if (!nodes['#app'].innerHTML.includes('board-wrap')) throw new Error('no wrap');
+  NX.state.kanban.mode = 'root'; NX.state.sch.tab = 'gantt';
+});
 run('brand renamed', () => { go('dashboard'); if (!nodes['#app'].innerHTML.includes('Canvas')) throw new Error('no Nexus Canvas'); });
 console.log(fail ? `${fail} FAILED` : 'ALL PASSED');
 process.exitCode = fail ? 1 : 0;
