@@ -9,7 +9,8 @@ NX.thStrip = (t) => {
   return `<div class="th-fam">${NX.ancestors(t.id).map((a) => `${chip(a, '상위')}${NX.icon('chevR', 11, 'fc-sep')}`).join('')}${chip(t, '현재')}
     ${kids.length ? `${NX.icon('chevR', 11, 'fc-sep')}${kids.map((c) => chip(c, '하위')).join('')}` : ''}</div>`;
 };
-NX.views.chat.thread = (tid, ch) => {
+// opts.win = 어디서나 뜨는 스레드 창(js/thread-window.js) 안에서 그릴 때: 머리 버튼이 창용(최소화·닫기)으로 바뀐다
+NX.views.chat.thread = (tid, ch, opts = {}) => {
   const t = NX.ticket(tid), th = NX.threadFor(tid), st = NX.state.chat, fam = st.thScope === 'family';
   th.unread = 0; st.thAlsoCh = ch ? ch.id : null;
   ch = ch || { type: 'none' };
@@ -26,15 +27,17 @@ NX.views.chat.thread = (tid, ch) => {
   return `<aside class="ch-thread" data-flash="thread-${tid}">
     <div class="th-head"><span class="ch-ic">${NX.icon('thread', 15)}</span><div class="grow"><div class="th-kicker">노드 스레드${th.closed ? ' · <b>종료됨</b>' : ''}</div>
       <div class="ellipsis"><b class="tid">${t.id}</b> ${NX.esc(t.title)}</div></div>
-      <button class="icon-btn" data-act="th-room" data-id="${t.id}" title="이 노드가 언급된 채팅방 열기">${NX.icon('hash', 15)}</button>
-      <button class="icon-btn" data-act="peek" data-id="${t.id}" title="노드 상세">${NX.icon('expand', 15)}</button>
-      <button class="icon-btn" data-act="th-hide" title="스레드 패널 닫기">${NX.icon('x', 17)}</button></div>
+      <button class="icon-btn" data-act="th-room" data-id="${t.id}" title="채팅방에서 보기|이 노드가 언급된 채팅방으로 이동하고 원글을 강조합니다">${NX.icon('hash', 15)}</button>
+      <button class="icon-btn" data-act="peek" data-id="${t.id}" title="노드 상세|오른쪽에 노드 정보를 엽니다">${NX.icon('expand', 15)}</button>
+      ${opts.win ? `<button class="icon-btn" data-act="thwin-min" title="최소화|아래쪽 막대로 줄입니다">${NX.icon('chevD', 16)}</button>
+        <button class="icon-btn" data-act="thwin-close" title="스레드 창 닫기">${NX.icon('x', 17)}</button>`
+        : `<button class="icon-btn" data-act="th-hide" title="스레드 패널 닫기">${NX.icon('x', 17)}</button>`}</div>
     <div class="th-node">${NX.ui.statusBadge(t)}${NX.ui.avatar(t.assignee, 20)}${NX.ui.due(t)}<span class="grow"></span>
       <button class="btn sm ghost" data-act="th-resolve" data-id="${t.id}">${NX.icon(th.closed ? 'zap' : 'check', 13)}${th.closed ? '스레드 다시 열기' : '스레드 종료'}</button></div>
     ${NX.thFamily(t).length > 1 ? `<div class="th-scope">${NX.thStrip(t)}${NX.ui.seg([['node', '이 노드만'], ['family', `상위·하위 포함 (${NX.thFamily(t).length})`]], fam ? 'family' : 'node', 'th-scope')}</div>` : ''}
     <div class="th-msgs" id="th-msgs">${body || NX.ui.empty('thread', '아직 답글이 없습니다. 이 노드에 대한 이야기를 시작하세요')}</div>
     ${th.closed ? `<div class="th-closed">${NX.icon('check', 14)}종료된 스레드입니다. 기록은 노드 활동에 남아 있습니다.<button class="link-btn" data-act="th-resolve" data-id="${t.id}">다시 열기</button></div>`
-      : `<div class="th-compose"><textarea id="th-input" rows="2" placeholder="${t.id} 스레드에 답글 (Enter 전송)">${NX.esc(st.thDraft)}</textarea>
+      : `<div class="th-compose"><textarea id="th-input" data-tid="${t.id}" rows="2" placeholder="${t.id} 스레드에 답글 (Enter 전송)">${NX.esc(st.thDraft)}</textarea>
       <div class="th-tools"><label class="chk small"><input type="checkbox" class="cb sm" id="th-also" ${st.thAlso ? 'checked' : ''}>${ch.type === 'channel' ? `#${NX.esc(ch.name)}` : '현재 대화'}에도 보내기</label>
         <span class="grow"></span><button class="btn primary sm" data-act="th-send">${NX.icon('send', 13)}답글</button></div></div>`}
   </aside>`;
@@ -42,7 +45,7 @@ NX.views.chat.thread = (tid, ch) => {
 NX.thSend = () => {
   const ta = NX.$('#th-input'), st = NX.state.chat, text = ta ? ta.value.trim() : '';
   if (!text) return;
-  const tid = st.thread, th = NX.threadFor(tid);
+  const tid = ta.dataset.tid || st.thread, th = NX.threadFor(tid);   // 채팅 옆 패널이든 스레드 창이든 입력창이 노드를 알고 있다
   const m = { id: NX.uid('m'), channel: th.id, user: NX.data.me, time: NX.now(), text, files: [], readBy: 0 };
   NX.data.messages.push(m); NX.linkMessage(tid, m, '스레드'); NX.motion.mark(m.id, 'fresh');
   st.thAlso = NX.$('#th-also').checked;
@@ -55,6 +58,7 @@ NX.thSend = () => {
 };
 NX.on('click', '[data-act=open-th]', (e, el) => {
   if (e.target.closest('[data-act=peek]')) return;
+  if (el.closest('.thwin')) { NX.thWin.open(el.dataset.id); return; }   // 스레드 창 안에서 가족 노드로 이동
   NX.state.chat.thread = el.dataset.id; NX.state.chat.thFocus = true;
   NX.motion.mark(`thread-${el.dataset.id}`, 'pop-in');
   NX.render();

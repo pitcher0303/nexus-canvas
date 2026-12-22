@@ -1,0 +1,32 @@
+/* ── Todo 행: 체크 + [제목 / 날짜·연결 노드] 두 줄 (좁은 곳에서도 제목이 세로로 찌그러지지 않음) ── */
+.todo-row { align-items: flex-start; }
+.todo-row .cb { margin-top: 1px; }
+.todo-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.todo-title { line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; transition: color .2s; }
+.todo-row.done .todo-title { text-decoration: line-through; color: var(--muted); }
+.todo-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); }
+.todo-meta > span:first-child { display: inline-flex; align-items: center; gap: 3px; }
+.todo-meta .tid { font-size: 10.5px; padding: 0 5px; border-radius: 4px; background: var(--pri-soft); }
+.tl-row .tchip { max-width: 100%; min-width: 0; }
+.tchip { max-width: 100%; }
+.tchip > b + * { min-width: 0; }
+/* ── 채팅 헤더와 스레드 헤더 높이를 같게 (구분선이 한 줄로 이어지도록) ── */
+.ch-head, .th-head { height: 64px; min-height: 64px; box-sizing: border-box; padding-top: 0; padding-bottom: 0; align-items: center; }
+.th-head .grow { min-width: 0; }
+/* ── 어디서나 뜨는 스레드 창 ── */
+.thwin { position: fixed; bottom: 20px; width: 400px; height: min(620px, calc(100vh - 100px)); z-index: 95; border-radius: 14px; overflow: hidden; box-shadow: var(--sh-3), 0 0 0 1px var(--line); background: #fff; transition: right .25s var(--ease); }
+.thwin.enter { animation: thwin-in .28s var(--spring); }
+@keyframes thwin-in { from { opacity: 0; transform: translateY(20px) scale(.97); } }
+.thwin .ch-thread { width: 100% !important; height: 100%; border-left: 0; animation: none; }
+.thwin .th-head { background: linear-gradient(180deg, #faf5ff, #fff); cursor: default; }
+.thwin-bar { position: fixed; bottom: 20px; z-index: 95; display: flex; align-items: center; gap: 8px; max-width: 360px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: var(--sh-3); cursor: pointer; font-size: 13px; animation: pop-in .2s var(--ease); }
+.thwin-bar:hover { border-color: #d8b4fe; }
+.thwin-bar > .i:first-child { color: #9333ea; }
+/* ── 호버 안내 ── */
+#tip-root .tip { position: fixed; z-index: 400; max-width: 320px; padding: 8px 11px; border-radius: 9px; background: #1b1e2e; color: #e8e9f3; font-size: 12px; line-height: 1.45; box-shadow: var(--sh-3); pointer-events: none; animation: tip-in .14s ease; }
+@keyframes tip-in { from { opacity: 0; transform: translateY(3px); } }
+#tip-root .tip b { display: block; color: #fff; font-weight: 650; margin-bottom: 2px; }
+#tip-root .tip > span { display: block; color: #b9bcd4; }
+.tip-keys { display: flex; flex-direction: column; gap: 3px; margin-top: 4px; }
+.tip-keys span { display: flex; align-items: center; gap: 6px; color: #d3d5e6; }
+.tip-keys kbd { min-width: 44px; text-align: center; background: #2c3048; border-color: #3a3f5c; color: #fff; font-size: 10.5px; font-weight: 650; }

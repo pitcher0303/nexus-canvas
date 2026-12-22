@@ -32,12 +32,14 @@ NX.ui.progressBar = (pct) => (pct === null ? '' : `<span class="pbar"><i style="
 // #NX-123 → 노드 카드, @이름 → 멘션 (plain=true면 링크 없이 강조만)
 NX.ui.richText = (text, plain) => (plain ? NX.md(NX.mdPlain(text, 200), { plain: true }) : NX.md(text));
 // Todo 행: 체크박스는 완료 토글, 나머지 영역 클릭은 상세 미리보기
+// Todo 행: [체크] [제목 / 아래 줄: 날짜 · 연결 노드]. 좁은 곳(노드 상세 옆 등)에서도 제목이 세로로 찌그러지지 않게 두 줄 구조
 NX.ui.todoRow = (t) => {
   const links = NX.todoLinks(t);
   return `<div class="todo-row ${t.done ? 'done' : ''}" data-flash="${t.id}" data-act="peek-todo" data-id="${t.id}" data-todo="${t.id}">
-  <input type="checkbox" class="cb" data-act="todo-toggle" data-id="${t.id}" ${t.done ? 'checked' : ''}><span class="grow">${NX.esc(t.title)}</span>
-  ${links.slice(0, 2).map((x) => `<a class="tid" href="#/ticket/${x}">${x}</a>`).join('')}${links.length > 2 ? `<span class="tag">+${links.length - 2}</span>` : ''}
-  <span class="muted small ${NX.isRange(t) ? 'todo-range' : ''}">${NX.isRange(t) ? `${NX.fmt(t.date)}~${NX.fmt(t.end)}` : NX.fmt(t.date)}</span></div>`;
+  <input type="checkbox" class="cb" data-act="todo-toggle" data-id="${t.id}" ${t.done ? 'checked' : ''}>
+  <div class="todo-body"><span class="todo-title">${NX.esc(t.title)}</span>
+    <span class="todo-meta"><span class="${NX.isRange(t) ? 'todo-range' : ''}">${NX.icon('calendar', 11)}${NX.isRange(t) ? `${NX.fmt(t.date)}~${NX.fmt(t.end)}` : NX.fmt(t.date)}</span>
+    ${links.slice(0, 3).map((x) => `<a class="tid" href="#/ticket/${x}" data-node="${x}">${x}</a>`).join('')}${links.length > 3 ? `<span class="tag">+${links.length - 3}</span>` : ''}</span></div></div>`;
 };
 // 노드 여러 개 고르기 (Todo 연결용): 검색 + 누르면 켜고 끄는 목록
 NX.ui.nodePicker = (name, sel = []) => `<div class="npick" data-name="${name}">

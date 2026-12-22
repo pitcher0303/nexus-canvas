@@ -54,7 +54,7 @@ NX.runCmd = (key, text) => {
   if (key === 'new-ticket') return NX.ui.openCreateTicket(text, (t) => { st.draft = `${st.draft.trimEnd()} #${t.id} `.trimStart(); });
   if (key === 'ticket') return NX.ui.openCreateTicket(text, (t) => { st.draft = ''; NX.postMessage(`새 노드를 만들었습니다 #${t.id}`); });
   if (key === 'file') return NX.$('[data-act=attach-file]').click();
-  if (key === 'thread') return NX.ui.pickTicket('노드 스레드 열기', '', '열기', (tid) => { location.hash = `#/chat/${NX.threadFor(tid).id}`; });
+  if (key === 'thread') return NX.ui.pickTicket('노드 스레드 열기', '', '열기', (tid) => NX.openThread(tid));
   if (key === 'todo') {
     if (!text) return NX.ui.toast('/todo 뒤에 할 일 내용을 함께 입력하세요', 'warn');
     NX.ui.todoAdded(NX.addTodo(NX.stripTags(text), NX.d(0), NX.tagsIn(text)));

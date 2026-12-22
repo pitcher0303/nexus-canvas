@@ -1,9 +1,10 @@
 // 미리보기 패널: 화면을 떠나지 않고 노드/Todo 상세를 오른쪽에서 보여준다 (채팅·칸반·캘린더·홈 공용)
 NX.peek = {
   id: null, kind: 'ticket',
-  open(id, kind = 'ticket') { const was = !!NX.peek.id; NX.peek.id = id; NX.peek.kind = kind; NX.peek.render(!was); },
+  open(id, kind = 'ticket') { const was = !!NX.peek.id; NX.peek.id = id; NX.peek.kind = kind; NX.peek.render(!was); if (NX.thWin) NX.thWin.render(); },
   close() {
     NX.peek.id = null;
+    if (NX.thWin) NX.thWin.render();   // 스레드 창이 미리보기 옆에서 원래 자리로
     const root = NX.$('#peek-root');
     NX.$$('.peek, .peek-bg', root).forEach((el) => el.classList.add('closing'));
     setTimeout(() => { if (!NX.peek.id) root.innerHTML = ''; }, 200);

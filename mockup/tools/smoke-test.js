@@ -240,6 +240,24 @@ run('sprint delete: move to next keeps nodes, sprint removed', () => {
   NX.state.sch.tab = 'gantt';
 });
 run('kanban sticky header', () => { go('kanban'); if (!nodes['#app'].innerHTML.includes('sticky-head')) throw new Error('no sticky'); });
+run('thread window opens in place (no jump to chat), moves to side panel in chat', () => {
+  go('kanban'); NX.openThread('NX-104');
+  if (NX.state.route !== 'kanban') throw new Error('navigated away');
+  const h = nodes['#thwin-root'].innerHTML; if (!h.includes('thwin') || !h.includes('data-tid="NX-104"') || !h.includes('thwin-close')) throw new Error('no window');
+  NX.thWin.min = true; NX.thWin.render(); if (!nodes['#thwin-root'].innerHTML.includes('thwin-bar')) throw new Error('minimize');
+  go('chat/c1'); if (NX.state.chat.thread !== 'NX-104' || NX.thWin.id) throw new Error('not moved to side panel');
+  NX.state.chat.thread = null;
+});
+run('hover hints describe actions', () => {
+  const el = (cls, data) => ({ dataset: data, classList: { contains: (c) => cls.includes(c) } });
+  const k = NX.tip.hintFor(el(['kcard'], { node: 'NX-101' })); if (!k.keys.some(([a]) => a === '우클릭') || !k.keys.some(([a]) => a === '끌기')) throw new Error('kcard hint');
+  const g = NX.tip.hintFor(el(['g-bar'], { node: 'NX-101' })); if (!g.keys.some(([a]) => a === '더블클릭')) throw new Error('bar hint');
+  const b = NX.tip.hintFor(el([], { tip: '채팅방에서 보기|설명' })); if (b.title !== '채팅방에서 보기' || b.desc !== '설명') throw new Error('button hint');
+});
+run('todo row is two-line (title + meta)', () => {
+  const h = NX.ui.todoRow(NX.data.todos.find((t) => t.tickets.length > 1));
+  if (!h.includes('todo-title') || !h.includes('todo-meta')) throw new Error('layout');
+});
 run('brand renamed', () => { go('dashboard'); if (!nodes['#app'].innerHTML.includes('Canvas')) throw new Error('no Nexus Canvas'); });
 console.log(fail ? `${fail} FAILED` : 'ALL PASSED');
 process.exitCode = fail ? 1 : 0;

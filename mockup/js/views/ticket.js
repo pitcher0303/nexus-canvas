@@ -110,5 +110,5 @@ NX.on('click', '[data-act=desc-edit]', (e, el) => {
     NX.log(t, '상세 내용을 수정했습니다');
   }, '저장');
 });
-NX.on('click', '[data-act=open-thread]', (e, el) => { location.hash = `#/chat/${NX.threadFor(el.dataset.id).id}`; });
+
 NX.on('click', '[data-act=tk-todo]', (e, el) => { const t = NX.ticket(el.dataset.id); NX.ui.todoQuickAdd({ title: t.title, nodes: [t.id] }); });

@@ -30,3 +30,10 @@
 | `Modal`, `Toast`, `MarkdownEditor`, `Markdown` | `js/ui.js`, `js/md.js` | 전 화면 |
 | `RoomContextMenu` | `NX.roomMenu` | 채팅 헤더 ⋯, 대화 목록 우클릭 |
 | `SprintMenu` | `NX.sprintMenu` | 스프린트 보드 컬럼 머리, 간트 스프린트 띠 |
+| `ThreadPanel` | `NX.views.chat.thread(tid, room, { win })` | 채팅 옆 패널, 스레드 창 (같은 내용, 머리 버튼만 다름) |
+| `ThreadWindow` | `js/thread-window.js` `NX.openThread` | 채팅 밖 어디서든 "스레드 열기" → 오른쪽 아래 창(최소화 가능). 채팅으로 가면 옆 패널로 옮겨짐 |
+| `ActionHint` | `js/tip.js` | 노드·Todo·대화방·스프린트에 마우스를 올리면 클릭/우클릭/끌기로 할 수 있는 일, 버튼은 `title="제목|설명"` |
+
+## 규칙
+- 스레드 열기는 항상 `openThread(노드ID)` 하나로: 채팅 화면이면 옆 패널, 아니면 스레드 창. 채팅방으로 이동은 [채팅방에서 보기]로만.
+- 여러 동작이 있는 요소는 반드시 `ActionHint`가 붙는다 (React에서는 `data-node` 대신 컴포넌트 prop).

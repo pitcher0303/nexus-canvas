@@ -32,7 +32,7 @@ NX.node.menu = (e, t) => {
   const doneId = (p.statuses.find((s) => s.done) || p.statuses[p.statuses.length - 1]).id;
   NX.ctx.open(e, [
     { icon: 'expand', label: '노드 상세', run: () => NX.peek.open(t.id) },
-    { icon: 'thread', label: '노드 스레드 열기', run: () => { location.hash = `#/chat/${NX.threadFor(t.id).id}`; } },
+    { icon: 'thread', label: '노드 스레드 열기', run: () => NX.openThread(t.id) },
     { icon: 'todo', label: 'Todo로 추가…', run: () => NX.ui.todoQuickAdd({ title: t.title, nodes: [t.id] }) },
     { icon: 'calendar', label: '기간 편집', run: () => NX.node.periodModal(t) },
     { icon: done ? 'zap' : 'check', label: done ? '다시 열기' : '완료로 표시', run: () => { NX.ui.toastReopen(NX.setStatus(t, done ? NX.reopenTo(p) : doneId)); NX.motion.mark(t.id, 'done-pop'); NX.render(); } },

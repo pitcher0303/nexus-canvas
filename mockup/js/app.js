@@ -4,12 +4,15 @@ NX.render = () => {
   const r = NX.views[route] ? route : 'dashboard', view = NX.views[r];
   const key = `${r}/${params.join('/')}/${NX.state.project}`, changed = key !== NX.state.viewKey;
   NX.state.route = r; NX.state.viewKey = key;
+  // 스레드 창을 띄운 채 채팅으로 오면 같은 스레드를 채팅 옆 패널로 옮긴다
+  if (r === 'chat' && NX.thWin.id) { NX.state.chat.thread = NX.thWin.id; NX.thWin.id = null; }
   NX.menuClose();
   const html = view.render(...params);
   NX.$('#app').innerHTML = view.bare ? html : NX.shell(r, html);
   if (view.after) view.after(...params);
   NX.motion.apply(changed);
   NX.peek.render(false);   // 열려 있는 미리보기도 최신 데이터로 갱신
+  NX.thWin.render();       // 떠 있는 스레드 창도 갱신
   NX.ui.refreshBell();
 };
 window.addEventListener('hashchange', NX.render);
