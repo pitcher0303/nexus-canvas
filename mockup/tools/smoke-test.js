@@ -176,6 +176,34 @@ run('sprint board has family wrap + lines code safe', () => {
   if (!nodes['#app'].innerHTML.includes('board-wrap')) throw new Error('no wrap');
   NX.state.kanban.mode = 'root'; NX.state.sch.tab = 'gantt';
 });
+run('sidebar collapse', () => {
+  NX.state.navCollapsed = true; go('dashboard'); if (!nodes['#app'].innerHTML.includes('nav-collapsed')) throw new Error('not collapsed');
+  NX.state.navCollapsed = false;
+});
+run('threads inbox lists my threads with unread', () => {
+  NX.threadFor('NX-112').unread = 2; go('chat/threads'); const h = nodes['#app'].innerHTML;
+  if (!h.includes('th-inbox') || !h.includes('thi unread')) throw new Error('inbox');
+  if (!h.includes('스레드 모아보기')) throw new Error('list entry');
+});
+run('calendar hide done nodes', () => {
+  NX.state.cal.hideDone = true; if (NX.calTickets().some(NX.isDone)) throw new Error('done shown');
+  NX.state.cal.hideDone = false; go('calendar'); if (!nodes['#app'].innerHTML.includes('cal-grip')) throw new Error('no grip');
+});
+run('kanban focus kept in root mode', () => {
+  const k = NX.state.kanban; k.mode = 'root'; k.focus = 'NX-110'; go('kanban'); const h = nodes['#app'].innerHTML;
+  if (!h.includes('board-wrap fam-hl') && !h.includes('board-wrap  fam-hl') && !h.includes('fam-hl')) throw new Error('no hl');
+  if (!h.includes('fam-goto') || !h.includes('pin-mini on')) throw new Error('no goto/pin');
+  k.focus = null;
+});
+run('gantt: sibling + wrap node ops, full width', () => {
+  const t = NX.ticket('NX-122'), s = NX.addChild('NX-120', '형제').ticket;
+  NX.gOps.sibling(s, t, false); const kids = NX.children('NX-120').map((x) => x.id);
+  if (kids.indexOf(s.id) !== kids.indexOf('NX-122') - 1) throw new Error('sibling order');
+  const w = NX.addChild('NX-120', '묶음').ticket; NX.gOps.wrap(w, t);
+  if (t.parent !== w.id || w.parent !== 'NX-120' || !w.start) throw new Error('wrap');
+  NX.state.sch.range = '2w'; go('schedule'); if (NX.G.W < 40) throw new Error(`2w should be wide, got ${NX.G.W}`);
+  NX.state.sch.range = '6w';
+});
 run('brand renamed', () => { go('dashboard'); if (!nodes['#app'].innerHTML.includes('Canvas')) throw new Error('no Nexus Canvas'); });
 console.log(fail ? `${fail} FAILED` : 'ALL PASSED');
 process.exitCode = fail ? 1 : 0;

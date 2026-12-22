@@ -13,10 +13,16 @@ NX.gRange = () => {
   }
   return [NX.addDays(t, -14), NX.addDays(t, 27)];
 };
+// 하루 폭 = (화면 가로 - 왼쪽 목록) / 날짜 수 → 어떤 범위든 가로를 꽉 채운다 (최소 10px, 넘치면 가로 스크롤)
 NX.gApplyRange = () => {
   const [from, to] = NX.gRange(), n = NX.diffDays(from, to) + 1;
-  Object.assign(NX.G, { from: () => from, days: n, W: Math.max(10, Math.min(48, Math.round(1040 / n))) });
+  const c = typeof document.querySelector === 'function' && document.querySelector('.content');
+  const iw = (typeof window !== 'undefined' && window.innerWidth) || 1440;
+  const cw = c && c.clientWidth ? c.clientWidth - 52 : iw - (NX.state.navCollapsed ? 72 : 228) - 52;
+  const avail = Math.max(300, cw - 330 - 4);
+  Object.assign(NX.G, { from: () => from, days: n, W: Math.max(10, Math.floor((avail / n) * 10) / 10) });
 };
+window.addEventListener('resize', () => { if (NX.state.route === 'schedule' && NX.state.sch.tab === 'gantt') { clearTimeout(NX.gRz); NX.gRz = setTimeout(NX.render, 120); } });
 // 상위 노드를 옮기면 하위 노드도 같은 만큼 함께 이동
 NX.shiftTicket = (t, delta, resizeOnly) => {
   if (!t.start || !delta) return;
@@ -55,7 +61,8 @@ NX.views.schedule.toolbar = () => {
   return `<div class="g-toolbar">${NX.icon('range', 15)}<b>보기 범위</b>
     ${NX.ui.seg([['2w', '2주'], ['6w', '6주'], ['3m', '3개월'], ['all', '프로젝트 전체'], ['custom', '직접 지정']], s.range, 'g-range')}
     <span class="g-dates ${s.range === 'custom' ? 'on' : ''}"><input type="date" value="${from}" data-act="g-from">${NX.icon('arrowR', 13)}<input type="date" value="${to}" data-act="g-to"></span>
-    <span class="muted small">${NX.diffDays(from, to) + 1}일 · 하루 ${NX.G.W}px</span></div>`;
+    <span class="muted small">${NX.diffDays(from, to) + 1}일 · 화면 너비에 맞춤</span><span class="grow"></span>
+    <button class="btn sm ghost" data-act="g-new-root">${NX.icon('plus', 13)}새 대표 노드</button></div>`;
 };
 NX.on('click', '[data-act=g-range]', (e, el) => {
   const s = NX.state.sch;
@@ -100,13 +107,14 @@ NX.views.schedule.gantt = () => {
   return `${NX.views.schedule.toolbar()}<div class="gantt" data-flash="gantt"><div class="g-left"><div class="g-lhead">노드 · ${NX.roots().length}개 대표<span class="grow"></span><span class="muted small">${NX.icon('grip', 11)} 끌어서 순서 변경</span></div>
     ${rows.map(({ t, depth }) => `<div class="g-lrow ${depth ? 'child' : 'root'}" data-grow="${t.id}" data-flash="row-${t.id}" style="padding-left:${10 + depth * 18}px;--f:${NX.famColor(t)}">${guides(t, depth)}
       <span class="g-drag" title="끌어서 순서 변경">${NX.icon('grip', 12)}</span>${NX.children(t.id).length ? NX.ui.tog(t.id, NX.state.open[t.id]) : '<span class="tog"></span>'}
-      <a href="#/ticket/${t.id}" class="tid">${t.id}</a><span class="ellipsis grow ${depth ? '' : 'strong'}">${NX.esc(t.title)}</span>${NX.children(t.id).length ? `<span class="col-cnt">${NX.descendants(t.id).length}</span>` : ''}${NX.ui.avatar(t.assignee, 20)}</div>`).join('')}</div>
+      <a href="#/ticket/${t.id}" class="tid">${t.id}</a><span class="ellipsis grow ${depth ? '' : 'strong'}">${NX.esc(t.title)}</span>${NX.children(t.id).length ? `<span class="col-cnt">${NX.descendants(t.id).length}</span>` : ''}${NX.ui.avatar(t.assignee, 20)}</div>`).join('')}
+    <button class="g-ladd" data-act="g-new-root">${NX.icon('plus', 13)}새 대표 노드 <span class="muted small">· 행을 우클릭하면 하위·형제·상위 노드 추가</span></button></div>
   <div class="g-right"><div class="g-canvas" style="width:${N * W}px">
     <div class="g-sprints">${sprints}</div>
     <div class="g-days ${narrow ? 'narrow' : ''}">${days.map((d) => `<div class="g-day ${d === today ? 'today' : ''} ${we(d) ? 'we' : ''} ${NX.parse(d).getDate() === 1 ? 'm1' : ''}" style="width:${W}px">${dayLabel(d)}</div>`).join('')}</div>
     <div class="g-body">${days.map((d, i) => (we(d) && !narrow ? `<div class="g-we" style="left:${i * W}px;width:${W}px"></div>` : '')).join('')}
       ${today >= from && x(today) < N * W ? `<div class="g-today" style="left:${x(today) + W / 2}px"></div>` : ''}${groups}
-      ${rows.map(({ t, depth }) => `<div class="g-row ${depth ? 'child' : ''}">${bar(t)}</div>`).join('')}</div>
+      ${rows.map(({ t, depth }) => `<div class="g-row ${depth ? 'child' : ''}" data-row="${t.id}">${bar(t)}</div>`).join('')}<div class="g-empty"></div></div>
   </div></div></div>
   <p class="muted small hint">막대를 끌면 일정이 이동하고(하위 포함), 오른쪽 끝을 끌면 마감일이 바뀝니다. 왼쪽 목록의 행을 위아래로 끌면 우선순위가 바뀌고, 다른 그룹 안으로 놓으면 그 상위 노드 아래로 옮겨집니다. 막대나 노드를 누르면 오른쪽에 상세가 열립니다.</p>`;
 };
@@ -116,11 +124,9 @@ NX.views.schedule.sprint = () => {
   const cols = [{ id: '', name: '백로그', sub: '일정 미정 · 스프린트 밖' },
     ...NX.sprints().map((sp) => ({ id: sp.id, name: sp.name, sub: `${NX.fmt(sp.start)} ~ ${NX.fmt(sp.end)}`, cur: today >= sp.start && today <= sp.end }))];
   const k = NX.state.kanban, all = mode === 'all', fn = k.focus && NX.ticket(k.focus);
-  const bar = `<div class="filterbar sm">${NX.icon('link', 13)}${all ? `<button class="fchip ${k.lines ? 'on' : ''}" data-act="kb-lines" style="--c:#5b5bf0">${NX.icon('link', 12)}연결선</button>
-      ${fn ? `<span class="focus-chip" style="--f:${NX.famColor(fn)}">${NX.icon('pin', 12)}<b>${fn.id}</b> ${NX.esc(fn.title)} 연결 강조 중<button class="icon-btn sm" data-act="fam-focus" data-id="${fn.id}">${NX.icon('x', 12)}</button></span>`
-        : '<span class="muted small">카드 위쪽의 연결 표시를 누르면 같은 대표 노드가 스프린트를 넘어 계속 강조됩니다</span>'}`
-      : '<span class="muted small">"전체 노드"로 보면 상위·하위 연결과 강조가 표시됩니다</span>'}</div>`;
-  return `${bar}<div class="board-wrap ${all && fn ? 'fam-hl' : ''}"><div class="board sprint-board">${cols.map((c) => {
+  const bar = `<div class="filterbar sm">${NX.icon('link', 13)}${all ? `<button class="fchip ${k.lines ? 'on' : ''}" data-act="kb-lines" style="--c:#5b5bf0">${NX.icon('link', 12)}연결선</button>` : ''}
+      ${NX.ui.focusChip(all ? '카드 위쪽의 연결 표시를 누르면 같은 대표 노드가 스프린트를 넘어 계속 강조됩니다' : '카드의 핀을 누르면 강조가 고정됩니다. "전체 노드"로 보면 상위·하위 연결선도 보입니다')}</div>`;
+  return `${bar}<div class="board-wrap ${fn ? 'fam-hl' : ''}"><div class="board sprint-board">${cols.map((c) => {
     const cards = pool.filter((t) => ((NX.sprintOf(t) || {}).id || '') === c.id), done = cards.filter(NX.isDone).length;
     return `<div class="col ${c.cur ? 'cur' : ''}" data-sdrop="${c.id}"><div class="col-head"><b>${c.name}</b>${c.cur ? '<span class="tag on">진행 중</span>' : ''}<span class="muted small">${c.sub}</span><span class="grow"></span><span class="muted">${cards.length}</span></div>
       ${c.id ? `<div class="col-prog">${NX.ui.progressBar(cards.length ? Math.round((done / cards.length) * 100) : 0)}</div>` : ''}
@@ -165,14 +171,38 @@ NX.gPeriodModal = (t) => NX.ui.modal(`${t.id} 기간 편집`, `<div class="row-2
   }
   NX.setPeriod(t, s, d);
 }, '저장');
-NX.on('contextmenu', '[data-bar], [data-grow]', (e, el) => {
-  const t = NX.ticket(el.dataset.bar || el.dataset.grow);
+// 간트에서 노드 만들기: 하위 / 위·아래 형제 / 상위로 묶기 / 빈 대표 노드. 기간이 없으면 기준 노드 기간을 물려받는다
+NX.gInherit = (n, t) => { if (!n.start && t && t.start) { n.start = t.start; n.due = t.due; } };
+NX.gOps = {
+  sibling: (n, t, after) => { NX.moveNode(n.id, t.id, after); NX.gInherit(n, t); },
+  wrap: (n, t) => { NX.moveNode(n.id, t.id, false); t.parent = n.id; NX.gInherit(n, t); NX.log(t, `새 상위 노드 ${n.id} 아래로 묶였습니다`); NX.state.open[n.id] = true; },
+};
+NX.gNew = {
+  child: (t) => NX.ui.openCreateTicket('', (n) => { NX.state.open[t.id] = true; NX.motion.mark(`row-${n.id}`, 'fresh'); }, t.id),
+  sibling: (t, after) => NX.ui.openCreateTicket('', (n) => { NX.gOps.sibling(n, t, after); NX.motion.mark(`row-${n.id}`, 'fresh'); }, t.parent || ''),
+  wrap: (t) => NX.ui.openCreateTicket(`${t.title} 묶음`, (n) => { NX.gOps.wrap(n, t); NX.motion.mark(`row-${n.id}`, 'fresh'); }, t.parent || ''),
+  root: (date) => NX.ui.openCreateTicket('', (n) => { if (date) { n.start = date; n.due = NX.addDays(date, 4); } NX.motion.mark(`row-${n.id}`, 'fresh'); }, ''),
+};
+NX.on('click', '[data-act=g-new-root]', () => NX.gNew.root());
+NX.on('contextmenu', '[data-bar], [data-grow], .g-row[data-row]', (e, el) => {
+  const t = NX.ticket(el.dataset.bar || el.dataset.grow || el.dataset.row);
   NX.ctx.open(e, [
     { icon: 'calendar', label: '기간 편집', run: () => NX.gPeriodModal(t) },
     { icon: 'expand', label: '노드 상세', run: () => NX.peek.open(t.id) },
     { icon: 'thread', label: '노드 스레드 열기', run: () => { location.hash = `#/chat/${NX.threadFor(t.id).id}`; } },
-    { icon: 'plus', label: '하위 노드 추가', run: () => NX.ui.openCreateTicket('', () => { NX.state.open[t.id] = true; }, t.id) },
+    '-',
+    { icon: 'sub', label: '하위 노드 추가', run: () => NX.gNew.child(t) },
+    { icon: 'plus', label: '위에 노드 추가 (같은 단계)', run: () => NX.gNew.sibling(t, false) },
+    { icon: 'plus', label: '아래에 노드 추가 (같은 단계)', run: () => NX.gNew.sibling(t, true) },
+    { icon: 'layers', label: '새 상위 노드로 묶기', run: () => NX.gNew.wrap(t) },
   ], `<b class="tid">${t.id}</b> ${NX.esc(t.title)}`);
+});
+// 빈 곳 우클릭: 누른 위치의 날짜로 새 대표 노드
+NX.on('contextmenu', '.g-body, .g-left, .g-empty', (e, el) => {
+  if (e.target.closest('[data-bar], [data-grow], .g-row[data-row]')) return;
+  const cv = el.closest('.gantt') && el.closest('.gantt').querySelector('.g-canvas'), r = cv && cv.getBoundingClientRect();
+  const date = r && e.clientX > r.left ? NX.addDays(NX.G.from(), Math.floor((e.clientX - r.left) / NX.G.W)) : null;
+  NX.ctx.open(e, [{ icon: 'plus', label: date ? `새 대표 노드 (${NX.fmt(date)} 시작)` : '새 대표 노드', run: () => NX.gNew.root(date) }], '간트');
 });
 NX.on('click', '[data-act=g-setdate]', (e, el) => NX.gPeriodModal(NX.ticket(el.dataset.id)));
 document.addEventListener('dblclick', (e) => { const b = e.target.closest && e.target.closest('[data-bar]'); if (b) NX.gPeriodModal(NX.ticket(b.dataset.bar)); });

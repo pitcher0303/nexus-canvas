@@ -10,7 +10,7 @@ NX.views.notifications = {
   },
   inbox() {
     const s = NX.state.noti, all = NX.data.notifications;
-    const types = [['all', '전체'], ['unread', '안 읽음'], ['mention', '멘션'], ['ticket', '노드'], ['assign', '할당'], ['due', '마감']];
+    const types = [['all', '전체'], ['unread', '안 읽음'], ['mention', '멘션'], ['thread', '스레드'], ['ticket', '노드'], ['assign', '할당'], ['due', '마감']];
     const cnt = (v) => all.filter((n) => v === 'all' || (v === 'unread' ? !n.read : n.type === v)).length;
     const list = all.filter((n) => s.f === 'all' || (s.f === 'unread' ? !n.read : n.type === s.f));
     const shown = list.slice(0, s.limit), days = [...new Set(shown.map((n) => n.day))];

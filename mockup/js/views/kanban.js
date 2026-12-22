@@ -37,8 +37,8 @@ NX.views.kanban = {
       ${fsel('sprint', '스프린트', [...NX.sprints(p.id).map((s) => [s.id, s.name]), ['backlog', '백로그']])}
       ${fsel('root', '대표 노드', NX.roots(p.id).map((r) => [r.id, `${r.id} ${r.title}`]))}
       ${NX.kbFilterCount() ? `<button class="btn sm ghost" data-act="kb-reset">${NX.icon('x', 13)}필터 ${NX.kbFilterCount()}개 지우기</button>` : ''}
-      <span class="grow"></span>${all ? `<button class="fchip ${k.lines ? 'on' : ''}" data-act="kb-lines" style="--c:#5b5bf0" title="상위→하위 연결선 (실험 기능)">${NX.icon('link', 12)}연결선</button>` : ''}${all ? (k.focus && NX.ticket(k.focus) ? `<span class="focus-chip" style="--f:${NX.famColor(NX.ticket(k.focus))}">${NX.icon('pin', 12)}<b>${k.focus}</b> ${NX.esc(NX.ticket(k.focus).title)} 연결 강조 중<button class="icon-btn sm" data-act="fam-focus" data-id="${k.focus}" title="강조 해제">${NX.icon('x', 12)}</button></span>`
-        : `<span class="muted small">${NX.icon('link', 12)} 카드 위쪽의 연결 표시를 누르면 같은 대표 노드의 카드가 계속 강조됩니다</span>`) : ''}</div>
+      <span class="grow"></span>${all ? `<button class="fchip ${k.lines ? 'on' : ''}" data-act="kb-lines" style="--c:#5b5bf0" title="상위→하위 연결선">${NX.icon('link', 12)}연결선</button>` : ''}
+      ${NX.ui.focusChip(all ? '카드 위쪽의 연결 표시를 누르면 같은 대표 노드가 계속 강조됩니다' : '카드의 핀을 누르면 강조가 고정되고, 전체 노드로 바꿔도 유지됩니다')}</div>
     ${NX.views.kanban.board(p, pool, vis, lanes, all)}`;
   },
   // 스윔레인: 담당자별 / 대표 노드별 행 × 상태 열. 그룹이 없으면 일반 칸반
@@ -51,7 +51,7 @@ NX.views.kanban = {
       return `<div class="col ${withHead ? '' : 'cell'}" data-drop="${s.id}" data-lane="${lane.key}" style="--c:${color(s, i)}">${withHead ? head(s, cards.length) : ''}
         <div class="col-body">${cards.map((t) => NX.views.kanban.card(t, !all)).join('') || '<div class="col-empty">여기로 끌어 놓기</div>'}</div></div>`;
     };
-    const hl = k.focus && all ? 'fam-hl' : '';
+    const hl = k.focus ? 'fam-hl' : '';   // 고정 강조는 대표 노드만 / 전체 노드 어느 보기에서도 유지
     if (!grouped) return `<div class="board-wrap ${hl}"><div class="board">${p.statuses.map((s, i) => cell(s, i, lanes[0], true)).join('')}</div></div>`;
     return `<div class="board-wrap lanes ${hl}"><div class="lane-cols">${p.statuses.map((s, i) => `<div class="col-h" style="--c:${color(s, i)}">${head(s, pool.filter((t) => t.status === s.id && vis(t)).length)}</div>`).join('')}</div>
       ${lanes.map((l) => {
@@ -64,9 +64,10 @@ NX.views.kanban = {
     const kids = NX.children(t.id), open = expandable && NX.state.open[t.id], root = NX.rootOf(t), fam = NX.famColor(t);
     const path = t.parent ? [...NX.ancestors(t.id).map((a) => a.id)].join(' › ') : '';
     const focus = NX.state.kanban.focus;
-    return `<div class="kcard ${NX.isDone(t) ? 'is-done' : ''} ${expandable ? '' : 'fam'} ${focus && focus === root.id ? 'in-fam' : ''}" data-drag="${t.id}" data-flash="${t.id}" data-fam="${root.id}" style="--c:${NX.ui.stColor(t)};--f:${fam}">
+    return `<div class="kcard ${NX.isDone(t) ? 'is-done' : ''} ${expandable ? '' : 'fam'} ${t.parent ? '' : 'fam-root'} ${focus && focus === root.id ? 'in-fam' : ''}" data-drag="${t.id}" data-flash="${t.id}" data-fam="${root.id}" style="--c:${NX.ui.stColor(t)};--f:${fam}">
       ${!expandable ? `<button class="fam-tag" data-act="fam-focus" data-id="${root.id}" title="이 대표 노드의 연결을 계속 강조 (다시 누르면 해제)">${t.parent ? `${NX.icon('sub', 12)}<span class="ellipsis">${path}</span><span class="ellipsis muted">${NX.esc(NX.ticket(t.parent).title)}</span>` : `${NX.icon('layers', 12)}<b>대표 노드</b><span class="muted">하위 ${NX.descendants(t.id).length}개</span>`}${NX.icon('pin', 11, 'fam-pin')}</button>` : ''}
-      <div class="kc-top"><a href="#/ticket/${t.id}" class="tid">${t.id}</a>${NX.ui.prio(t.priority)}</div>
+      <div class="kc-top"><a href="#/ticket/${t.id}" class="tid">${t.id}</a><span class="grow"></span>${NX.ui.prio(t.priority)}
+        ${expandable ? `<button class="pin-mini ${focus === root.id ? 'on' : ''}" data-act="fam-focus" data-id="${root.id}" title="${focus === root.id ? '강조 해제' : '이 대표 노드 강조 고정'}">${NX.icon('pin', 12)}</button>` : ''}</div>
       <div class="kc-title">${NX.esc(t.title)}</div>
       ${kids.length ? `<div class="kc-prog">${NX.ui.progressBar(NX.progress(t.id))}</div>` : ''}
       <div class="kc-foot">${NX.ui.avatar(t.assignee, 22)}${NX.ui.due(t)}<span class="grow"></span>
@@ -181,6 +182,20 @@ NX.kbLines = () => {
 NX.views.kanban.after = () => NX.kbLines();
 window.addEventListener('resize', () => { if (['kanban', 'schedule'].includes(NX.state.route)) NX.kbLines(); });
 NX.on('click', '[data-act=kb-lines]', () => { NX.state.kanban.lines = !NX.state.kanban.lines; NX.render(); });
+// 강조 고정 칩: 어떤 대표 노드를 고정했는지 + [대표 노드로 이동] + 해제
+NX.ui.focusChip = (hint) => {
+  const f = NX.state.kanban.focus && NX.ticket(NX.state.kanban.focus);
+  if (!f) return `<span class="muted small">${NX.icon('pin', 12)} ${hint}</span>`;
+  return `<span class="focus-chip" style="--f:${NX.famColor(f)}">${NX.icon('pin', 12)}<b>${f.id}</b> ${NX.esc(f.title)} 강조 중
+    <button class="link-btn" data-act="fam-goto" data-id="${f.id}" title="대표 노드 카드로 이동">${NX.icon('layers', 12)}대표 노드로 이동</button>
+    <button class="icon-btn sm" data-act="fam-focus" data-id="${f.id}" title="강조 해제">${NX.icon('x', 12)}</button></span>`;
+};
+NX.on('click', '[data-act=fam-goto]', (e, el) => {
+  const card = NX.$(`.kcard[data-drag="${el.dataset.id}"]`);
+  if (!card) { NX.ui.toast('대표 노드가 현재 필터·화면에 보이지 않습니다', 'warn'); return; }
+  if (card.scrollIntoView) card.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' });
+  NX.motion.restart(card, 'root-ping');
+});
 NX.on('click', '[data-act=fam-focus]', (e, el) => {
   e.stopPropagation();
   const k = NX.state.kanban;

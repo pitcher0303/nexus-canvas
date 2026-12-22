@@ -12,10 +12,11 @@ NX.logo = (big) => `<div class="logo ${big ? 'big' : ''}"><span class="logo-mark
 NX.shell = (route, content) => {
   const unread = NX.data.channels.reduce((n, c) => n + (c.unread || 0), 0), p = NX.project(), me = NX.me();
   const active = route === 'ticket' ? 'kanban' : route;
-  return `<div class="shell"><aside class="sidebar">
-    ${NX.logo()}
+  const navC = NX.state.navCollapsed;
+  return `<div class="shell ${navC ? 'nav-collapsed' : ''}"><aside class="sidebar">
+    <div class="logo-row">${NX.logo()}<button class="nav-tog" data-act="nav-toggle" title="${navC ? '사이드바 펼치기' : '사이드바 접기'} (Ctrl+\\)">${NX.icon(navC ? 'chevR' : 'chevL', 15)}</button></div>
     <div class="nav-label">워크스페이스</div>
-    <nav>${NX.nav.map((n) => `<a href="#/${n.r}" class="${active === n.r ? 'active' : ''}"><span class="ic">${NX.icon(n.icon, 18)}</span>${n.label}${n.r === 'chat' && unread ? `<span class="cnt">${unread}</span>` : ''}</a>`).join('')}</nav>
+    <nav>${NX.nav.map((n) => `<a href="#/${n.r}" class="${active === n.r ? 'active' : ''}" title="${n.label}"><span class="ic">${NX.icon(n.icon, 18)}</span><span class="nav-txt">${n.label}</span>${n.r === 'chat' && unread ? `<span class="cnt">${unread}</span>` : ''}</a>`).join('')}</nav>
     <div class="side-foot">${NX.ui.avatar(me.id, 32)}<div class="grow"><b>${me.name}</b><small><i class="online"></i>온라인 · ${me.role}</small></div><a href="#/login" class="logout" title="로그아웃">${NX.icon('logout', 17)}</a></div>
   </aside><div class="main"><header class="topbar">
     <button class="proj-btn" data-act="proj-menu"><span class="pcard-key">${p.key}</span><span class="ellipsis">${NX.esc(p.name)}</span>${NX.icon('chevD', 14)}</button>
@@ -26,6 +27,15 @@ NX.shell = (route, content) => {
     <div id="bell-pop" class="bell-pop hidden"></div>
   </header><section class="content r-${route}">${content}</section></div></div>`;
 };
+// 사이드바 접기: 아이콘만 남긴다. 상태는 브라우저에 기억
+try { NX.state.navCollapsed = localStorage.getItem('nx-nav') === '1'; } catch (e) { NX.state.navCollapsed = false; }
+NX.toggleNav = () => {
+  NX.state.navCollapsed = !NX.state.navCollapsed;
+  try { localStorage.setItem('nx-nav', NX.state.navCollapsed ? '1' : '0'); } catch (e) { /* 목업 */ }
+  NX.render();
+};
+NX.on('click', '[data-act=nav-toggle]', () => NX.toggleNav());
+document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === '\\') { e.preventDefault(); NX.toggleNav(); } });
 NX.on('change', '[data-act=switch-project]', (e, el) => {
   NX.state.project = el.value;
   if (location.hash.startsWith('#/ticket')) location.hash = '#/kanban'; else NX.render();

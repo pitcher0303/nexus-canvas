@@ -22,9 +22,12 @@ NX.views.chat = {
     };
     const projs = NX.data.projects.filter((p) => all.some((c) => c.project === p.id) && (scope === 'all' || scope === p.id));
     const people = scope === 'all' || scope === 'people';
+    const thU = NX.thUnreadAll();
     return `<div class="ch-tools"><div class="fsearch">${NX.icon('search', 13)}<input placeholder="대화 찾기" value="${NX.esc(st.listQ)}" data-act="ch-q"></div>
         <button class="icon-btn bordered ${st.onlyUnread ? 'on' : ''}" data-act="ch-unread" title="안 읽은 대화만">${NX.icon('bell', 14)}</button>
         <button class="icon-btn bordered" data-act="new-chat" title="새 대화">${NX.icon('plus', 14)}</button></div>
+      <a href="#/chat/threads" class="ch-item threads ${cur.id === 'threads' ? 'active' : ''} ${thU ? 'has-unread' : ''}"><span class="grp-ic th">${NX.icon('thread', 12)}</span>
+        <span class="ch-name"><span class="ellipsis">스레드 모아보기</span><span class="ch-last">참여·담당 중인 노드 스레드 ${NX.myThreads().length}개</span></span>${thU ? `<span class="cnt">${thU}</span>` : ''}</a>
       <select class="scope-sel" data-act="ch-scope"><option value="all">전체 대화</option><option value="people" ${scope === 'people' ? 'selected' : ''}>개인 대화만 (1:1 · 그룹)</option>
         <optgroup label="프로젝트 대화만">${NX.data.projects.filter((p) => p.members.includes(NX.data.me)).map((p) => `<option value="${p.id}" ${scope === p.id ? 'selected' : ''}>${p.key} · ${NX.esc(p.name)}</option>`).join('')}</optgroup></select>
       ${people ? `<div class="ch-tier">${NX.icon('user', 12)}개인 대화</div>
@@ -34,6 +37,13 @@ NX.views.chat = {
   },
   render(chId) {
     const st = NX.state.chat;
+    st.inbox = chId === 'threads';
+    if (st.inbox) {   // #/chat/threads: 가운데 = 스레드 모아보기, 오른쪽 = 고른 스레드
+      const t = st.thread && NX.ticket(st.thread), ch = t ? NX.myChannels().find((c) => c.project === t.project) || NX.myChannels()[0] : null;
+      if (ch) NX.state.project = ch.project || NX.state.project;
+      return `<div class="chat ${t ? 'has-thread' : ''}"><div class="ch-list">${NX.views.chat.list({ id: 'threads' })}</div><div class="ch-main">${NX.views.chat.threadsInbox()}</div>
+        ${t ? NX.views.chat.thread(t.id, ch) : `<aside class="ch-side"><div class="tips"><div class="tips-h">스레드 모아보기</div><div class="muted small">내가 답글을 쓴 스레드, 내가 담당한 노드의 스레드, 나를 멘션한 스레드가 최근 답글 순으로 모입니다. 새 답글이 오면 여기와 채팅 메뉴에 숫자가 표시되고 알림도 옵니다.</div></div></aside>`}</div>`;
+    }
     // #/chat/th-NX-103 → 그 노드 프로젝트의 채널을 열고 오른쪽에 스레드 패널
     if (chId && chId.startsWith('th-') && NX.ticket(chId.slice(3))) {
       const t = NX.ticket(chId.slice(3)), curCh = NX.data.channels.find((c) => c.id === st.channel);
@@ -137,7 +147,7 @@ NX.views.chat.composer = (ch) => {
 };
 NX.views.chat.after = () => {
   const el = NX.$('#msgs'), st = NX.state.chat;
-  if (el) el.scrollTop = el.scrollHeight;
+  if (el && !st.inbox) el.scrollTop = el.scrollHeight;
   const tm = NX.$('#th-msgs'); if (tm) tm.scrollTop = tm.scrollHeight;
   if (st.highlight) { const id = st.highlight; st.highlight = null; NX.jumpMsg(id, true); }
   const ta = NX.$(st.thFocus && NX.$('#th-input') ? '#th-input' : '#composer');

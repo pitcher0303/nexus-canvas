@@ -1,7 +1,7 @@
 // 공통 UI 조각: 아바타, 배지, 노드 칩, 리치 텍스트, Todo 행
 NX.ui = {};
 NX.ui.notiIcon = (type) => {
-  const m = { mention: ['at', '#4f46e5'], ticket: ['ticket', '#0891b2'], assign: ['user', '#d97706'], due: ['clock', '#dc2626'] }[type] || ['bell', '#64748b'];
+  const m = { mention: ['at', '#4f46e5'], ticket: ['ticket', '#0891b2'], assign: ['user', '#d97706'], due: ['clock', '#dc2626'], thread: ['thread', '#9333ea'] }[type] || ['bell', '#64748b'];
   return `<span class="noti-ic" style="--c:${m[1]}">${NX.icon(m[0], 15)}</span>`;
 };
 NX.ui.empty = (icon, text) => `<div class="empty">${NX.icon(icon, 22)}<span>${text}</span></div>`;

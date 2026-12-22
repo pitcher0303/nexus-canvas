@@ -28,5 +28,18 @@ NX.simIncoming = () => {
   NX.ui.refreshBell();
 };
 setTimeout(NX.simIncoming, 15000);
+// 스레드 새 답글 시뮬레이션: 채팅 메뉴·스레드 모아보기 숫자 + 알림
+NX.simThread = () => {
+  if (NX.state.route === 'login') { setTimeout(NX.simThread, 5000); return; }
+  const th = NX.threadFor('NX-104');
+  const m = NX.M(th.id, 'u4', NX.now(), '@김민준 최근 본 노드 정렬 기준은 열람 시각으로 할게요. 확인 부탁드려요', { readBy: 0 });
+  NX.data.messages.push(m); NX.linkMessage('NX-104', m, '스레드'); NX.motion.mark(m.id, 'fresh');
+  const viewing = NX.state.route === 'chat' && NX.state.chat.thread === 'NX-104';
+  if (!viewing) th.unread = (th.unread || 0) + 1;
+  NX.data.notifications.unshift({ id: NX.uid('n'), type: 'thread', text: '최유나님이 NX-104 스레드에 답글을 남겼습니다', time: '방금', day: 0, read: false, link: '#/chat/th-NX-104' });
+  NX.ui.push('최유나 · NX-104 스레드', m.text, '#/chat/th-NX-104');
+  if (NX.state.route === 'chat') NX.render(); else NX.ui.refreshBell();
+};
+setTimeout(NX.simThread, 30000);
 
 if (!location.hash) location.hash = '#/login'; else NX.render();

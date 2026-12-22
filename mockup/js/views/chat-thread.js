@@ -11,7 +11,8 @@ NX.thStrip = (t) => {
 };
 NX.views.chat.thread = (tid, ch) => {
   const t = NX.ticket(tid), th = NX.threadFor(tid), st = NX.state.chat, fam = st.thScope === 'family';
-  th.unread = 0;
+  th.unread = 0; st.thAlsoCh = ch ? ch.id : null;
+  ch = ch || { type: 'none' };
   const ids = fam ? NX.thFamily(t).map((x) => `th-${x.id}`) : [th.id];
   let lastOrigin = null;
   const msgs = NX.data.messages.filter((m) => ids.includes(m.channel)).filter((m) => !fam || m.user !== 'system' || m.channel === th.id);
@@ -44,8 +45,8 @@ NX.thSend = () => {
   const m = { id: NX.uid('m'), channel: th.id, user: NX.data.me, time: NX.now(), text, files: [], readBy: 0 };
   NX.data.messages.push(m); NX.linkMessage(tid, m, '스레드'); NX.motion.mark(m.id, 'fresh');
   st.thAlso = NX.$('#th-also').checked;
-  if (st.thAlso) {   // 채널에도 보내기: 채널에는 "스레드에서" 표시와 함께 같은 내용이 올라간다
-    const c = { id: NX.uid('m'), channel: st.channel, user: NX.data.me, time: NX.now(), text, files: [], readBy: 0, thread: tid };
+  if (st.thAlso && st.thAlsoCh) {   // 채널에도 보내기: 채널에는 "스레드에서" 표시와 함께 같은 내용이 올라간다
+    const c = { id: NX.uid('m'), channel: st.thAlsoCh, user: NX.data.me, time: NX.now(), text, files: [], readBy: 0, thread: tid };
     NX.data.messages.push(c); NX.motion.mark(c.id, 'fresh');
   }
   st.thDraft = ''; st.thFocus = true;
@@ -57,6 +58,31 @@ NX.on('click', '[data-act=open-th]', (e, el) => {
   NX.motion.mark(`thread-${el.dataset.id}`, 'pop-in');
   NX.render();
 });
+// 스레드 모아보기: 내가 답글을 썼거나, 담당이거나, 멘션됐거나, 안 읽은 답글이 있는 스레드. 최근 답글 순
+NX.myThreads = () => {
+  const me = NX.data.me, meName = NX.me().name, last = (id) => NX.data.messages.reduce((n, m, i) => (m.channel === id ? i : n), -1);
+  return NX.data.channels.filter((c) => c.type === 'ticket' && NX.ticket(c.ticket) && NX.project(c.project).members.includes(me)).filter((c) => {
+    const ms = NX.thMsgs(c.ticket);
+    return ms.length && (c.unread || NX.ticket(c.ticket).assignee === me || ms.some((m) => m.user === me || m.text.includes(`@${meName}`)));
+  }).sort((a, b) => last(b.id) - last(a.id));
+};
+NX.thUnreadAll = () => NX.myThreads().reduce((n, c) => n + (c.unread || 0), 0);
+NX.views.chat.threadsInbox = () => {
+  const st = NX.state.chat, f = st.thFilter || 'all';
+  const list = NX.myThreads().filter((c) => f === 'all' || (f === 'unread' ? c.unread : !c.closed));
+  return `<div class="ch-head"><span class="ch-ic">${NX.icon('thread', 16)}</span><div><h3>스레드 모아보기</h3><span class="where">내가 참여했거나 담당한 노드의 스레드</span></div><span class="grow"></span>
+      ${NX.ui.seg([['all', '전체'], ['unread', `안 읽음 ${NX.thUnreadAll() || ''}`], ['open', '진행 중']], f, 'th-filter')}</div>
+    <div class="msgs th-inbox">${list.map((c) => {
+      const t = NX.ticket(c.ticket), ms = NX.thMsgs(t.id), m = ms[ms.length - 1], users = [...new Set(ms.map((x) => x.user))];
+      return `<button class="thi ${c.unread ? 'unread' : ''} ${st.thread === t.id ? 'on' : ''} ${c.closed ? 'closed' : ''}" data-act="thi-open" data-id="${t.id}" data-flash="thi-${t.id}">
+        <div class="thi-top"><span class="pcard-key sm" style="--c:${NX.projColor(NX.project(t.project))}">${NX.project(t.project).key}</span><b class="tid">${t.id}</b><b class="ellipsis grow">${NX.esc(t.title)}</b>
+          ${NX.ui.statusBadge(t)}${c.closed ? '<span class="tag">종료됨</span>' : ''}${c.unread ? `<span class="cnt">${c.unread}</span>` : ''}</div>
+        <div class="thi-last">${NX.ui.avatar(m.user, 22)}<b>${NX.esc(NX.user(m.user).name)}</b><span class="ellipsis grow">${NX.esc(NX.mdPlain(m.text, 80))}</span><span class="muted small">${m.time}</span></div>
+        <div class="thi-meta muted small">${NX.icon('chat', 12)}답글 ${ms.length}<span class="avatars stack">${users.slice(0, 4).map((u) => NX.ui.avatar(u, 18)).join('')}</span></div></button>`;
+    }).join('') || NX.ui.empty('thread', f === 'unread' ? '안 읽은 스레드가 없습니다' : '참여 중인 스레드가 없습니다')}</div>`;
+};
+NX.on('click', '[data-act=th-filter]', (e, el) => { NX.state.chat.thFilter = el.dataset.v; NX.render(); });
+NX.on('click', '[data-act=thi-open]', (e, el) => { NX.state.chat.thread = el.dataset.id; NX.state.chat.thFocus = true; NX.render(); });
 NX.on('click', '[data-act=th-scope]', (e, el) => { NX.state.chat.thScope = el.dataset.v; NX.render(); });
 // 오른쪽 '이 대화의 노드' 항목 클릭 → 스레드 열기 / 노드 상세 중 고르기
 NX.on('click', '[data-act=side-node]', (e, el) => {

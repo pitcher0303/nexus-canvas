@@ -4,7 +4,7 @@ NX.weekStart = (s) => NX.addDays(s, -NX.parse(s).getDay());
 NX.DOW = '일월화수목금토';
 NX.calTickets = () => {
   const c = NX.state.cal;
-  return !c.ticket ? [] : NX.data.tickets.filter((t) => t.project === NX.state.project && t.due && (!c.mine || t.assignee === NX.data.me));
+  return !c.ticket ? [] : NX.data.tickets.filter((t) => t.project === NX.state.project && t.due && (!c.mine || t.assignee === NX.data.me) && !(c.hideDone && NX.isDone(t)));
 };
 // 하루짜리 Todo는 날짜 칸에, 기간 Todo는 노드처럼 막대로 그린다
 NX.calTodos = (d) => (NX.state.cal.todo ? NX.data.todos.filter((t) => t.date === d && !NX.isRange(t)) : []);
@@ -55,7 +55,7 @@ NX.calWeek = (ws, opt) => {
       <div class="ctodos" style="grid-column:${i + 1};grid-row:${lanes + 2}">${todos.slice(0, opt.maxTodos).map(NX.calTodo).join('')}
       ${more ? `<button class="cmore" data-act="cal-expand" data-w="${ws}">${NX.icon('chevD', 11)}${more}개 더보기</button>` : ''}</div>`;
   }).join('');
-  return `<div class="cweek ${opt.month ? 'm' : 'w'} ${open ? 'open' : ''}" data-week="${ws}" data-flash="wk-${ws}" style="grid-template-rows:${opt.month ? 30 : 8}px ${'24px '.repeat(lanes)}1fr">
+  return `<div class="cweek ${opt.month ? 'm' : 'w'} ${open ? 'open' : ''}" data-week="${ws}" data-flash="wk-${ws}" style="grid-template-rows:${opt.month ? 30 : 34}px ${'24px '.repeat(lanes)}1fr">
     ${cells}${items.filter((x) => x.lane < lanes).map((x) => NX.calBar(x, ws)).join('')}
     ${open ? `<button class="cfold" data-act="cal-expand" data-w="${ws}" title="이 주 접기">${NX.icon('chevD', 12, 'up')}접기</button>` : ''}</div>`;
 };
@@ -71,10 +71,11 @@ NX.views.calendar = {
         <button class="icon-btn bordered" data-act="cal-move" data-v="1" title="다음">${NX.icon('chevR', 16)}</button>
         <h1 class="cal-title">${title}</h1><button class="btn sm ghost" data-act="cal-today">오늘</button></div>
       <span class="grow"></span>
-      <div class="fchips">${chip('todo', 'Todo', 'todo', '#16a34a')}${chip('ticket', '노드', 'ticket', '#4f46e5')}${chip('mine', '내 노드만', 'user', '#d97706')}</div>
+      <div class="fchips">${chip('todo', 'Todo', 'todo', '#16a34a')}${chip('ticket', '노드', 'ticket', '#4f46e5')}${chip('mine', '내 노드만', 'user', '#d97706')}${chip('hideDone', '완료 노드 숨기기', 'check', '#64748b')}</div>
       ${NX.ui.seg([['day', '일'], ['week', '주'], ['month', '월']], c.view, 'cal-view')}
       <button class="icon-btn bordered ${c.side ? 'on' : ''}" data-act="cal-side" title="${c.side ? '오른쪽 패널 숨기기' : '오른쪽 패널 보기'}">${NX.icon('rows', 16)}</button></div>
-    <div class="cal-wrap ${c.side ? '' : 'no-side'}"><div class="cal-main" data-flash="cal-view">${NX.views.calendar[c.view]()}</div>${c.side ? NX.views.calendar.side() : ''}</div>`;
+    <div class="cal-wrap ${c.side ? '' : 'no-side'}" style="--side-w:${c.sideW || 300}px"><div class="cal-main" data-flash="cal-view">${NX.views.calendar[c.view]()}</div>
+      ${c.side ? `<div class="vgrip"><button class="vgrip-btn" data-act="cal-grip" title="끌어서 오른쪽 패널 너비 조절 · 두 번 누르면 기본">${NX.icon('grip', 13)}</button></div>${NX.views.calendar.side()}` : ''}</div>`;
   },
   month() {
     const cur = NX.parse(NX.state.cal.cur), last = NX.iso(new Date(cur.getFullYear(), cur.getMonth() + 1, 0));
@@ -151,6 +152,16 @@ NX.on('click', '[data-act=cal-expand]', (e, el) => {
   if (ex[w]) NX.motion.mark(`wk-${w}`, 'slide');
   NX.render();
 });
+// 오른쪽 패널 너비: 가운데 손잡이 버튼을 잡고 끈다 (미리보기 패널과 같은 방식)
+NX.on('mousedown', '[data-act=cal-grip]', (e, el) => {
+  e.preventDefault();
+  const wrap = el.closest('.cal-wrap'), right = wrap.getBoundingClientRect().right;
+  el.classList.add('active'); document.body.classList.add('is-resizing');
+  const move = (ev) => { NX.state.cal.sideW = Math.round(Math.min(640, Math.max(240, right - ev.clientX))); wrap.style.setProperty('--side-w', `${NX.state.cal.sideW}px`); };
+  const up = () => { el.classList.remove('active'); document.body.classList.remove('is-resizing'); document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); };
+  document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
+});
+document.addEventListener('dblclick', (e) => { const g = e.target.closest && e.target.closest('[data-act=cal-grip]'); if (g) { NX.state.cal.sideW = 300; NX.render(); } });
 NX.on('click', '[data-act=cal-side]', () => { NX.state.cal.side = !NX.state.cal.side; NX.render(); });
 NX.on('click', '[data-act=cal-add]', (e, el) => {
   e.stopPropagation();
