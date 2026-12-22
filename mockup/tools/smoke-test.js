@@ -67,11 +67,45 @@ run('kanban swimlanes + filters', () => {
   k.f.prio = '높음'; k.f.who = ['u2']; go('kanban');
   k.group = 'none'; k.mode = 'root'; k.f = { who: [], prio: '', due: '', sprint: '', root: '', q: '' }; go('kanban');
 });
-run('home project cards', () => { go('dashboard'); if (!nodes['#app'].innerHTML.includes('pcard')) throw new Error('no cards'); });
-run('unified chat list: DM + group + all projects', () => {
-  go('chat/dm-u2'); const h = nodes['#app'].innerHTML;
-  ['1:1 대화', '그룹 대화', '사내 포털 개편', 'Nexus 플랫폼'].forEach((s) => { if (!h.includes(s)) throw new Error(`missing ${s}`); });
-  go('chat/g-lead');
+run('home: project list left + summary right', () => {
+  go('dashboard'); const h = nodes['#app'].innerHTML;
+  if (!h.includes('home-proj') || !h.includes('home-main') || !h.includes('proj-hero')) throw new Error('layout');
+});
+run('unified chat list: personal vs project tiers + scope', () => {
+  go('chat/dm-u2'); let h = nodes['#app'].innerHTML;
+  ['개인 대화', '프로젝트 대화', '사내 포털 개편', 'Nexus 플랫폼', 'scope-sel'].forEach((s) => { if (!h.includes(s)) throw new Error(`missing ${s}`); });
+  if (h.includes('ch-item ticket')) throw new Error('threads should not be rooms in the list');
+  NX.state.chat.scope = 'people'; go('chat/dm-u2'); h = nodes['#app'].innerHTML;
+  if (h.includes('kind-proj')) throw new Error('people scope shows project sections');
+  NX.state.chat.scope = 'all'; go('chat/g-lead');
+});
+run('thread opens as side panel next to channel', () => {
+  go('chat/th-NX-103'); const h = nodes['#app'].innerHTML;
+  if (!h.includes('ch-thread') || !h.includes('msgs')) throw new Error('no thread panel');
+  if (NX.state.chat.channel.startsWith('th-')) throw new Error('thread became the room');
+  const t = NX.ticket('NX-103'), done = NX.project('p1').statuses.find((s) => s.done).id;
+  NX.setStatus(t, done); if (!NX.threadFor('NX-103').closed) throw new Error('not auto-closed on done');
+  NX.setStatus(t, 'review'); if (NX.threadFor('NX-103').closed) throw new Error('not reopened');
+  NX.state.chat.thread = null;
+});
+run('room leave + undo, members', () => {
+  const c = NX.data.channels.find((x) => x.id === 'g-lunch');
+  NX.state.chat.channel = 'g-lunch'; NX.roomLeave(c);
+  if (NX.myChannels().includes(c)) throw new Error('still in room');
+  c.members.push(NX.data.me); NX.roomMembers(c);
+  if (!nodes['#modal-root'].innerHTML.includes('mem-row')) throw new Error('no member list');
+});
+run('kanban drop + sprint drop functions', () => {
+  const t = NX.ticket('NX-105');
+  NX.kbDrop(t, { dataset: { drop: 'doing', lane: '' } }); if (t.status !== 'doing') throw new Error('kb drop');
+  NX.spDrop(t, { dataset: { sdrop: 's3' } }); if (NX.sprintOf(t).id !== 's3') throw new Error('sprint drop');
+});
+run('gantt range presets + custom', () => {
+  NX.state.sch.tab = 'gantt';
+  ['2w', '6w', '3m', 'all'].forEach((r) => { NX.state.sch.range = r; go('schedule'); if (!nodes['#app'].innerHTML.includes('g-toolbar')) throw new Error(r); });
+  Object.assign(NX.state.sch, { range: 'custom', from: NX.d(-5), to: NX.d(5) }); go('schedule');
+  if (NX.G.days !== 11) throw new Error(`days ${NX.G.days}`);
+  NX.state.sch.range = '6w';
 });
 run('markdown mode composer + heading', () => {
   NX.state.chat.md = true; NX.state.chat.draft = '## 제목\n- a'; go('chat/c1');
@@ -100,13 +134,10 @@ run('notifications inbox paged + settings separate', () => {
   go('notifications/settings'); h = nodes['#app'].innerHTML;
   if (!h.includes('switch') || h.includes('noti-day')) throw new Error('settings wrong');
 });
-run('home: favorites first, limited, list view', () => {
-  NX.state.home.view = 'list'; go('dashboard');
-  if (!nodes['#app'].innerHTML.includes('class="prow')) throw new Error('no list view');
-  NX.state.home.view = 'card'; go('dashboard');
-  const h = nodes['#app'].innerHTML;
-  if (!h.includes('home-all')) throw new Error('8 projects should show "more" after 6 cards');
-  if (h.indexOf('pin-btn on') > h.indexOf('pin-btn ')) throw new Error('favorite project is not listed first');
+run('home: favorites section first', () => {
+  go('dashboard'); const h = nodes['#app'].innerHTML;
+  if (!(h.indexOf('즐겨찾기') < h.indexOf('활동순'))) throw new Error('favorites not first');
+  if (h.indexOf('pin-btn on') > h.indexOf('pin-btn "')) throw new Error('pinned project not first');
 });
 run('kanban pinned family focus', () => { const k = NX.state.kanban; k.mode = 'all'; k.focus = 'NX-101'; go('kanban'); if (!nodes['#app'].innerHTML.includes('focus-chip')) throw new Error('no focus'); k.focus = null; k.mode = 'root'; });
 run('UI says 노드, not 티켓', () => {

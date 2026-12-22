@@ -1,0 +1,110 @@
+/* ── 홈: 왼쪽 프로젝트 목록 + 오른쪽 요약 ── */
+.r-dashboard { padding: 0; overflow: hidden; display: flex; }
+.home { flex: 1; display: grid; grid-template-columns: 300px minmax(0, 1fr); min-height: 0; }
+.home-proj { margin: 0; border-radius: 0; border-width: 0 1px 0 0; display: flex; flex-direction: column; gap: 10px; padding: 18px 14px; min-height: 0; box-shadow: none; background: #fbfbfd; }
+.hp-head { display: flex; align-items: center; justify-content: space-between; }
+.home-proj .fsearch input { width: 100%; }
+.hp-list { flex: 1; overflow: auto; margin: 0 -6px; padding: 0 6px; }
+.hp-sec { display: flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; color: var(--muted); padding: 10px 6px 4px; }
+.home-proj .prow { gap: 10px; padding: 8px 8px; margin-bottom: 2px; }
+.prow-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.prow-sub { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); }
+.prow-sub .pbar { width: 70px; height: 4px; } .prow-sub .pct { display: none; }
+.prow-sub span { display: inline-flex; align-items: center; gap: 2px; }
+.home-proj .prow .pin-btn { opacity: 0; } .home-proj .prow:hover .pin-btn, .home-proj .prow .pin-btn.on { opacity: 1; }
+.hp-note { margin: 0; line-height: 1.5; }
+.home-main { overflow: auto; padding: 22px 26px; }
+.home-greet { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+.home-greet h1 { font-size: 19px; }
+.proj-hero { position: relative; overflow: hidden; }
+.proj-hero::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--c); }
+.ph-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ph-top h2 { margin: 0; font-size: 19px; letter-spacing: -.02em; }
+.ph-desc { margin-top: 8px; color: var(--text-2); font-size: 13.5px; }
+.pcard-key { background: var(--c, var(--pri)); }
+/* ── 채팅 목록: 개인 대화 / 프로젝트 대화 2단 구분 ── */
+.scope-sel { width: 100%; margin: 0 0 6px; font-size: 13px; font-weight: 600; padding: 6px 8px; background: #fff; }
+.ch-tier { display: flex; align-items: center; gap: 6px; margin: 12px 6px 4px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 11px; font-weight: 800; letter-spacing: .06em; color: #9aa0b8; }
+.ch-tools + .scope-sel + .ch-tier { border-top: 0; padding-top: 0; }
+.ch-group { border-radius: 9px; }
+.ch-group.kind-dm .ch-sec .i:not(.sec-chev) { color: #2563eb; }
+.ch-group.kind-group .ch-sec .i:not(.sec-chev) { color: #0d9488; }
+.sec-n { font-size: 11px; color: var(--muted); font-weight: 600; }
+.dm-av { position: relative; display: inline-flex; }
+.dm-av .online { position: absolute; right: -1px; bottom: -1px; width: 8px; height: 8px; border: 2px solid #fafbfd; box-shadow: none; }
+.grp-ic { background: #e3f6f3; color: #0d9488; font-size: 10.5px; font-weight: 800; }
+.ch-item.channel .hash { color: #8b8cf8; }
+.muted-ic { color: #b4b8cc; }
+.cnt.mute { background: #b4b8cc; }
+/* ── 대화방 헤더 ── */
+.kind-tag { font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 4px; margin-right: 4px; }
+.kind-tag.k-dm { background: #e8f0fe; color: #2563eb; } .kind-tag.k-group { background: #e3f6f3; color: #0d9488; } .kind-tag.k-proj { background: var(--pri-soft); color: var(--pri); }
+.ch-ic.k-group { background: #e3f6f3; color: #0d9488; }
+.ch-head .where { gap: 5px; }
+.ch-head .ch-search { margin-left: 0; }
+.mem-btn { border: 0; background: none; cursor: pointer; padding: 3px; border-radius: 20px; display: inline-flex; align-items: center; }
+.mem-btn:hover { background: #f1f2f7; }
+.more-av { font-size: 11px; font-weight: 700; color: var(--text-2); margin-left: 4px; }
+.mem-list { max-height: 300px; overflow: auto; margin: -4px 0 14px; }
+.mem-row { display: flex; align-items: center; gap: 10px; padding: 8px 4px; border-bottom: 1px solid var(--line-2); }
+.mem-row b { display: block; font-size: 13.5px; }
+.mem-add { display: flex; gap: 8px; } .mem-add select { flex: 1; }
+.link-btn.light { color: #c7d2fe; margin-left: 8px; font-weight: 700; }
+/* ── 내 메시지: 은은한 색 + 진한 글자 ── */
+.msg.mine .bubble-m { background: #eef0fe; color: #1f2340; border: 1px solid #dfe2fb; box-shadow: none; }
+.msg.mine .bubble-m .mention { background: #dfe2fb; color: var(--pri-2); }
+.msg.mine .bubble-m .md-code { background: #fff; color: #c02659; border-color: #e2e4ee; }
+.msg.mine .bubble-m .md-link { color: var(--pri-2); }
+.msg.mine .bubble-m .md-quote { border-color: #c7c9f7; color: var(--text-2); }
+.msg.mine .bubble-m .tchip { background: #fff; }
+/* ── 스레드 링크(채널 메시지 아래) ── */
+.th-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 5px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-size: 12px; color: var(--pri); cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.th-link:hover { border-color: #cfd1f7; box-shadow: var(--sh-1); }
+.th-link.from { color: var(--muted); border-style: dashed; }
+.th-link .avatars .avatar { box-shadow: 0 0 0 1.5px #fff; font-size: 8px !important; }
+/* ── 오른쪽 스레드 입구 / 스레드 패널 ── */
+.side-ticket { cursor: pointer; }
+.th-meta { font-size: 12px; color: var(--pri); gap: 5px !important; }
+.chat.has-thread .ch-side { display: none; }
+.ch-thread { width: 380px; flex-shrink: 0; display: flex; flex-direction: column; border-left: 1px solid var(--line); background: #fff; animation: peek-in .25s var(--ease); }
+.th-head { display: flex; align-items: center; gap: 8px; padding: 12px 12px 10px 14px; border-bottom: 1px solid var(--line-2); }
+.th-kicker { font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: .03em; }
+.th-node { display: flex; align-items: center; gap: 8px; padding: 8px 14px; background: #fafbfd; border-bottom: 1px solid var(--line-2); }
+.th-msgs { flex: 1; overflow: auto; padding: 8px 0; }
+.th-msgs .msg { padding: 6px 14px; } .th-msgs .msg-actions { display: none; }
+.th-msgs .msg-body { max-width: 86%; }
+.th-compose { padding: 10px 12px 12px; border-top: 1px solid var(--line-2); }
+.th-compose textarea { width: 100%; resize: none; }
+.th-tools { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.th-closed { display: flex; align-items: center; gap: 8px; padding: 14px; font-size: 13px; color: var(--text-2); background: #f3faf5; border-top: 1px solid var(--line-2); }
+/* ── 마우스 드래그 ── */
+body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select: none; }
+.drag-ghost { position: fixed !important; left: 0; top: 0; z-index: 300; pointer-events: none; margin: 0 !important; opacity: .95; box-shadow: var(--sh-3) !important; transition: none !important; animation: none !important; background: #fff; }
+.kcard.dragging, .sub-row.dragging, .g-lrow.dragging { opacity: .3; }
+/* ── 칸반: 고정 강조는 다른 카드를 hover해도 희미하게 남는다 ── */
+.board-wrap.fam-hl .kcard.in-focus { opacity: .8; filter: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--f) 45%, white), var(--sh-1); }
+.board-wrap { position: relative; overflow-x: auto; }
+.board-wrap > .board { overflow: visible; }
+.kb-lines { position: absolute; top: 0; left: 0; pointer-events: none; z-index: 4; overflow: visible; }
+.kb-lines path { fill: none; stroke: var(--f); stroke-width: 1.5; opacity: .3; stroke-dasharray: 4 3; transition: opacity .2s, stroke-width .2s; }
+.board-wrap.fam-hl .kb-lines path { opacity: .06; }
+.board-wrap.fam-hl .kb-lines path.focus { opacity: .35; }
+.board-wrap .kb-lines path.on { opacity: .95; stroke-width: 2.2; stroke-dasharray: none; }
+/* ── 캘린더: 한 화면에 가두지 않고 길어지면 페이지가 스크롤 ── */
+.r-calendar { overflow: auto; }
+.cal-wrap { flex: 1 0 auto; min-height: 0; align-items: flex-start; }
+.cal-main { min-height: calc(100vh - 150px); }
+.mbody { flex: 1 0 auto; overflow: visible; }
+.cal-side { position: sticky; top: 0; max-height: calc(100vh - 140px); }
+/* ── 간트: 범위 도구 · 날짜 라벨 · 제목 겹침 해결 ── */
+.g-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; color: var(--text-2); font-size: 13px; }
+.g-dates { display: inline-flex; align-items: center; gap: 6px; opacity: .55; transition: opacity .15s; }
+.g-dates.on, .g-dates:focus-within { opacity: 1; }
+.g-dates input { padding: 4px 8px; font-size: 12.5px; }
+.g-canvas { overflow: hidden; }
+.g-day { position: relative; overflow: visible; white-space: nowrap; }
+.g-day.m1 { box-shadow: inset 1px 0 0 #d5d8e4; }
+.g-dl { font-weight: 700; color: var(--text-2); }
+.g-days.narrow .g-day { text-align: left; padding-left: 2px; }
+.g-bar.parent span { left: calc(100% + 8px); top: -4px; white-space: nowrap; font-size: 12px; }
+.g-group span { top: auto; bottom: -9px; left: 10px; }

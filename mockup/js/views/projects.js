@@ -66,7 +66,7 @@ NX.on('click', '[data-act=proj-new]', () => NX.ui.modal('새 프로젝트', `<la
   NX.data.projects.push({ id, key, name, desc: m.querySelector('[name=desc]').value.trim(), pinned: true, members: NX.$$('[name=m]:checked', m).map((x) => x.value),
     statuses: [{ id: 'todo', name: '할 일' }, { id: 'doing', name: '진행 중' }, { id: 'done', name: '완료', done: true }] });
   NX.data.seq[id] = 1;
-  NX.data.channels.push({ id: NX.uid('c'), project: id, type: 'channel', name: `${key.toLowerCase()}-general` });
+  NX.data.channels.push({ id: NX.uid('c'), project: id, type: 'channel', name: `${key.toLowerCase()}-general`, members: [...NX.project(id).members] });
   NX.state.project = id;
   NX.ui.toast(`${key} 프로젝트가 생성되었습니다`, 'ok');
 }, '생성'));

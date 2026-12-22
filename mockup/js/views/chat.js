@@ -1,73 +1,93 @@
 // 채팅: 프로젝트 채널 + 노드 스레드, 메시지 액션(노드 생성/첨부/Todo), 대화 속 노드 패널
-NX.state.chat = { channel: 'c1', search: '', files: [], draft: '', md: false, listQ: '', onlyUnread: false, closed: {} };
+NX.state.chat = { channel: 'c1', search: '', files: [], draft: '', md: false, listQ: '', onlyUnread: false, closed: {}, scope: 'all', thread: null, thDraft: '' };
 NX.dmPeer = (c) => NX.user(c.members.find((u) => u !== NX.data.me) || NX.data.me);
 NX.chName = (c) => (c.type === 'ticket' ? `${c.ticket} 스레드` : c.type === 'dm' ? NX.dmPeer(c).name : c.type === 'group' ? c.name : `#${c.name}`);
-// 내가 참여한 모든 대화 (프로젝트를 넘나들 필요 없이 한 목록에서)
-NX.myChannels = () => NX.data.channels.filter((c) => (c.project ? NX.project(c.project).members.includes(NX.data.me) : c.members.includes(NX.data.me)));
+// 내가 참여한 대화방 (노드 스레드는 방이 아니라 채널 옆 패널로 열리므로 목록에서 제외)
+NX.myChannels = () => NX.data.channels.filter((c) => c.type !== 'ticket' && !c.hidden && (c.members || []).includes(NX.data.me));
 NX.chLast = (c) => { const ms = NX.data.messages.filter((m) => m.channel === c.id && m.user !== 'system'); return ms[ms.length - 1]; };
+NX.thMsgs = (tid) => NX.data.messages.filter((m) => m.channel === `th-${tid}` && m.user !== 'system');
+NX.thUnread = (pid) => NX.data.channels.filter((c) => c.type === 'ticket' && c.project === pid).reduce((n, c) => n + (c.unread || 0), 0);
 NX.views.chat = {
-  // 왼쪽 목록: 1:1 · 그룹 · 프로젝트별 섹션. 섹션마다 안 읽은 수, 접기 가능
+  // 왼쪽 목록: 범위 선택(전체 / 개인 / 특정 프로젝트) → [개인 대화: 1:1·그룹] [프로젝트 대화: 프로젝트별 채널]
   list(cur) {
-    const st = NX.state.chat, q = st.listQ.toLowerCase(), all = NX.myChannels();
-    const match = (c) => (!st.onlyUnread || c.unread || c.id === cur.id) && (!q || NX.chName(c).toLowerCase().includes(q) || (c.ticket && NX.ticket(c.ticket).title.toLowerCase().includes(q)));
-    const sec = (key, title, icon, list, extra = '') => {
-      const items = list.filter(match), unr = list.reduce((n, c) => n + (c.unread || 0), 0);
+    const st = NX.state.chat, q = st.listQ.toLowerCase(), all = NX.myChannels(), scope = st.scope;
+    const match = (c) => (!st.onlyUnread || c.unread || c.id === cur.id) && (!q || NX.chName(c).toLowerCase().includes(q));
+    const sec = (key, kind, title, icon, list, extraUnr = 0) => {
+      const items = list.filter(match), unr = list.reduce((n, c) => n + (c.unread || 0), 0) + extraUnr;
       if (!items.length && (q || st.onlyUnread)) return '';
-      const closed = st.closed[key] && !items.some((c) => c.id === cur.id);
-      return `<div class="ch-group ${closed ? 'closed' : ''}"><button class="ch-sec" data-act="ch-sec" data-k="${key}">${NX.icon('chevR', 12, 'sec-chev')}${icon}<span class="grow ellipsis">${title}</span>${unr ? `<span class="cnt">${unr}</span>` : ''}${extra}</button>
-        ${closed ? '' : items.map((c) => NX.views.chat.chItem(c, cur)).join('')}</div>`;
+      const auto = kind === 'proj' && scope === 'all' && !unr && !items.some((c) => c.id === cur.id);
+      const closed = !q && (st.closed[key] ?? auto);
+      return `<div class="ch-group kind-${kind} ${closed ? 'closed' : ''}"><button class="ch-sec" data-act="ch-sec" data-k="${key}" data-c="${closed ? 1 : 0}">${NX.icon('chevR', 12, 'sec-chev')}${icon}<span class="grow ellipsis">${title}</span>
+        ${closed ? `<span class="sec-n">${list.length}</span>` : ''}${unr ? `<span class="cnt">${unr}</span>` : ''}</button>${closed ? '' : items.map((c) => NX.views.chat.chItem(c, cur)).join('')}</div>`;
     };
+    const projs = NX.data.projects.filter((p) => all.some((c) => c.project === p.id) && (scope === 'all' || scope === p.id));
+    const people = scope === 'all' || scope === 'people';
     return `<div class="ch-tools"><div class="fsearch">${NX.icon('search', 13)}<input placeholder="대화 찾기" value="${NX.esc(st.listQ)}" data-act="ch-q"></div>
         <button class="icon-btn bordered ${st.onlyUnread ? 'on' : ''}" data-act="ch-unread" title="안 읽은 대화만">${NX.icon('bell', 14)}</button>
         <button class="icon-btn bordered" data-act="new-chat" title="새 대화">${NX.icon('plus', 14)}</button></div>
-      ${sec('dm', '1:1 대화', NX.icon('dm', 13), all.filter((c) => c.type === 'dm'))}
-      ${sec('group', '그룹 대화', NX.icon('users', 13), all.filter((c) => c.type === 'group'))}
-      ${NX.data.projects.filter((p) => p.members.includes(NX.data.me)).map((p) => {
-        const list = all.filter((c) => c.project === p.id);
-        return list.length ? sec(p.id, NX.esc(p.name), `<span class="pcard-key sm">${p.key}</span>`, list) : '';
-      }).join('')}`;
+      <select class="scope-sel" data-act="ch-scope"><option value="all">전체 대화</option><option value="people" ${scope === 'people' ? 'selected' : ''}>개인 대화만 (1:1 · 그룹)</option>
+        <optgroup label="프로젝트 대화만">${NX.data.projects.filter((p) => p.members.includes(NX.data.me)).map((p) => `<option value="${p.id}" ${scope === p.id ? 'selected' : ''}>${p.key} · ${NX.esc(p.name)}</option>`).join('')}</optgroup></select>
+      ${people ? `<div class="ch-tier">${NX.icon('user', 12)}개인 대화</div>
+        ${sec('dm', 'dm', '1:1', NX.icon('dm', 13), all.filter((c) => c.type === 'dm'))}${sec('group', 'group', '그룹', NX.icon('users', 13), all.filter((c) => c.type === 'group'))}` : ''}
+      ${projs.length ? `<div class="ch-tier">${NX.icon('folder', 12)}프로젝트 대화</div>
+        ${projs.map((p) => sec(p.id, 'proj', NX.esc(p.name), `<span class="pcard-key sm" style="--c:${NX.projColor(p)}">${p.key}</span>`, all.filter((c) => c.project === p.id), NX.thUnread(p.id))).join('')}` : ''}`;
   },
   render(chId) {
-    const st = NX.state.chat, chs = NX.myChannels();
+    const st = NX.state.chat;
+    // #/chat/th-NX-103 → 그 노드 프로젝트의 채널을 열고 오른쪽에 스레드 패널
+    if (chId && chId.startsWith('th-') && NX.ticket(chId.slice(3))) {
+      const t = NX.ticket(chId.slice(3)), curCh = NX.data.channels.find((c) => c.id === st.channel);
+      st.thread = t.id; NX.threadFor(t.id);
+      if (!curCh || curCh.project !== t.project) st.channel = (NX.myChannels().find((c) => c.project === t.project) || {}).id || st.channel;
+      chId = null;
+    }
+    const chs = NX.myChannels();
     if (chId) st.channel = chId;
     const ch = chs.find((c) => c.id === st.channel) || chs[0];
     st.channel = ch.id; ch.unread = 0;
-    if (ch.project) NX.state.project = ch.project;   // 프로젝트 채널을 열면 그 프로젝트가 현재 프로젝트
+    if (ch.project) NX.state.project = ch.project;
+    if (st.thread && ch.project && NX.ticket(st.thread).project !== ch.project) st.thread = null;   // 다른 프로젝트로 가면 스레드 닫힘
     const all = NX.data.messages.filter((m) => m.channel === ch.id);
     const msgs = st.search ? all.filter((m) => m.text.includes(st.search)) : all;
     const linked = [...new Set(all.flatMap((m) => NX.tagsIn(m.text)))].filter(NX.ticket);
+    st.first = {};   // 노드별 첫 언급 메시지 → 그 메시지 아래에 "스레드 · 답글 N" 링크
+    msgs.forEach((m) => NX.tagsIn(m.text).forEach((id) => { if (!st.first[id]) st.first[id] = m.id; }));
     const V = NX.views.chat;
-    return `<div class="chat"><div class="ch-list">${V.list(ch)}</div><div class="ch-main">
-        <div class="ch-head">${V.head(ch)}<div class="ch-search">${NX.icon('search', 14)}<input placeholder="이 대화에서 검색" value="${NX.esc(st.search)}" data-act="msg-search"></div></div>
+    return `<div class="chat ${st.thread ? 'has-thread' : ''}"><div class="ch-list">${V.list(ch)}</div><div class="ch-main">
+        <div class="ch-head">${V.head(ch)}</div>
         <div class="msgs" id="msgs">${st.search ? `<div class="search-info">'${NX.esc(st.search)}' 검색 결과 ${msgs.length}건 · <a href="javascript:void 0" data-act="clear-search">검색 지우기</a></div>` : ''}
           ${msgs.map(V.msg).join('') || '<p class="muted center">메시지가 없습니다</p>'}</div>
         ${V.composer(ch)}
-      </div><aside class="ch-side"><h4>이 대화의 노드</h4>
-        ${linked.map((id) => { const t = NX.ticket(id); return `<a class="side-ticket" href="#/ticket/${id}"><div><b class="tid">${id}</b>${NX.ui.statusBadge(t)}</div><div class="small">${NX.esc(t.title)}</div>
-          <div>${NX.ui.avatar(t.assignee, 18)}<span class="muted small">${t.due ? '~' + NX.fmt(t.due) : '일정 없음'}</span>${NX.progress(t.id) !== null ? NX.ui.progressBar(NX.progress(t.id)) : ''}</div></a>`; }).join('') || '<p class="muted small">언급된 노드가 없습니다</p>'}
-        <div class="tips"><div class="tips-h">빠른 입력</div>
-          <div><kbd>#</kbd> 노드 찾기 · 새 노드</div><div><kbd>@</kbd> 멤버 멘션</div><div><kbd>/</kbd> 명령 (노드, todo, 스레드, 첨부)</div>
-          <div><kbd>**굵게**</kbd> <kbd>*기울임*</kbd> <kbd>\`코드\`</kbd> <kbd>- 목록</kbd></div>
-          <div class="muted small">메시지를 <b>우클릭</b>하면 답장, 노드 만들기, 노드에 첨부, Todo 추가를 할 수 있습니다. 노드를 누르면 채팅을 떠나지 않고 오른쪽에 열립니다.</div></div>
-      </aside></div>`;
+      </div>${st.thread ? V.thread(st.thread, ch) : V.side(linked)}</div>`;
+  },
+  // 오른쪽 기본 패널: 이 대화에서 언급된 노드 = 스레드 입구
+  side(linked) {
+    return `<aside class="ch-side"><h4>이 대화의 노드 · 스레드</h4>
+      ${linked.map((id) => { const t = NX.ticket(id), th = NX.data.channels.find((c) => c.ticket === id), n = NX.thMsgs(id).length;
+        return `<div class="side-ticket" data-act="open-th" data-id="${id}"><div><b class="tid">${id}</b>${NX.ui.statusBadge(t)}<span class="grow"></span>
+          <button class="icon-btn sm" data-act="peek" data-id="${id}" title="노드 상세">${NX.icon('expand', 13)}</button></div><div class="small">${NX.esc(t.title)}</div>
+          <div class="th-meta">${NX.icon('thread', 12)}${n ? `답글 ${n}개` : '스레드 시작하기'}${th && th.closed ? '<span class="tag">종료됨</span>' : ''}${th && th.unread ? `<span class="cnt">${th.unread}</span>` : ''}</div></div>`; }).join('') || '<p class="muted small">언급된 노드가 없습니다. 메시지에 <kbd>#</kbd>로 노드를 붙이면 여기에 스레드 입구가 생깁니다.</p>'}
+      <div class="tips"><div class="tips-h">스레드는 이렇게 씁니다</div>
+        <div class="muted small">채널은 여러 주제가 섞이는 곳이고, <b>스레드는 노드 하나에 대한 대화만</b> 모이는 곳입니다. 스레드의 답글은 노드 활동 기록에 그대로 남고, 노드가 완료되면 스레드도 자동으로 종료됩니다.</div>
+        <div><kbd>#</kbd> 노드 · <kbd>@</kbd> 멘션 · <kbd>/</kbd> 명령 · 메시지 <b>우클릭</b> 메뉴</div></div></aside>`;
   },
   chItem(c, cur) {
-    const t = c.ticket && NX.ticket(c.ticket), last = NX.chLast(c);
-    const ic = t ? `<i class="dot" style="background:${NX.ui.stColor(t)}"></i>` : c.type === 'dm' ? NX.ui.avatar(NX.dmPeer(c).id, 22)
-      : c.type === 'group' ? `<span class="grp-ic">${NX.icon('users', 12)}</span>` : `<span class="hash">${NX.icon('hash', 14)}</span>`;
-    const name = t ? `<b class="tid">${t.id}</b><span class="ellipsis">${NX.esc(t.title)}</span>` : `<span class="ellipsis">${NX.esc(c.type === 'channel' ? c.name : NX.chName(c))}</span>`;
-    const sub = (c.type === 'dm' || c.type === 'group') && last ? `<span class="ch-last ellipsis">${NX.esc(NX.mdPlain(last.text, 30))}</span>` : '';
-    return `<a href="#/chat/${c.id}" class="ch-item ${c.type} ${c.id === cur.id ? 'active' : ''} ${c.unread ? 'has-unread' : ''}">${ic}<span class="ch-name">${name}${sub}</span>${c.unread ? `<span class="cnt">${c.unread}</span>` : ''}</a>`;
+    const last = NX.chLast(c);
+    const ic = c.type === 'dm' ? `<span class="dm-av">${NX.ui.avatar(NX.dmPeer(c).id, 24)}<i class="online"></i></span>`
+      : c.type === 'group' ? `<span class="grp-ic">${c.members.length}</span>` : `<span class="hash">${NX.icon('hash', 14)}</span>`;
+    const sub = c.type !== 'channel' && last ? `<span class="ch-last ellipsis">${c.type === 'group' ? `${NX.esc(NX.user(last.user).name)}: ` : ''}${NX.esc(NX.mdPlain(last.text, 30))}</span>` : '';
+    return `<a href="#/chat/${c.id}" class="ch-item ${c.type} ${c.id === cur.id ? 'active' : ''} ${c.unread ? 'has-unread' : ''}">${ic}<span class="ch-name"><span class="ellipsis">${NX.esc(c.type === 'channel' ? c.name : NX.chName(c))}</span>${sub}</span>
+      ${c.muted ? NX.icon('bellOff', 12, 'muted-ic') : ''}${c.unread ? `<span class="cnt ${c.muted ? 'mute' : ''}">${c.unread}</span>` : ''}</a>`;
   },
   head(ch) {
-    const members = ch.project ? NX.project(ch.project).members : ch.members;
-    const mem = `<span class="avatars stack">${members.slice(0, 4).map((u) => NX.ui.avatar(u, 22)).join('')}</span>`;
-    const where = ch.project ? `<span class="where">${NX.icon('folder', 12)}${NX.esc(NX.project(ch.project).name)}</span>` : `<span class="where">${ch.type === 'dm' ? '1:1 대화' : `그룹 · ${members.length}명`}</span>`;
-    if (ch.type === 'dm') { const u = NX.dmPeer(ch); return `${NX.ui.avatar(u.id, 32)}<div><h3>${NX.esc(u.name)}</h3>${where}</div>`; }
-    if (ch.type === 'group') return `<span class="ch-ic">${NX.icon('users', 16)}</span><div><h3>${NX.esc(ch.name)}</h3>${where}</div>${mem}`;
-    if (ch.type !== 'ticket') return `<span class="ch-ic">${NX.icon('hash', 16)}</span><div><h3>${NX.esc(ch.name)}</h3>${where}</div>${mem}`;
-    const t = NX.ticket(ch.ticket);
-    return `<span class="ch-ic">${NX.icon('thread', 16)}</span><div><h3><span class="tid">${t.id}</span> ${NX.esc(t.title)}</h3>${where}</div>${NX.ui.statusBadge(t)}<a class="btn sm ghost" href="#/ticket/${t.id}">${NX.icon('ticket', 14)}노드 보기</a>`;
+    const mem = `<button class="avatars stack mem-btn" data-act="room-members" title="멤버 ${ch.members.length}명">${ch.members.slice(0, 4).map((u) => NX.ui.avatar(u, 22)).join('')}${ch.members.length > 4 ? `<span class="more-av">+${ch.members.length - 4}</span>` : ''}</button>`;
+    const kind = { dm: ['1:1', 'k-dm'], group: [`그룹 · ${ch.members.length}명`, 'k-group'], channel: ['프로젝트 채널', 'k-proj'] }[ch.type];
+    const where = `<span class="where"><span class="kind-tag ${kind[1]}">${kind[0]}</span>${ch.project ? `${NX.icon('folder', 12)}${NX.esc(NX.project(ch.project).name)}` : ''}${ch.muted ? `${NX.icon('bellOff', 12)}알림 꺼짐` : ''}</span>`;
+    const menu = `<button class="icon-btn" data-act="room-menu" title="대화방 설정 (멤버, 알림, 나가기)">${NX.icon('more', 18)}</button>`;
+    const search = `<div class="ch-search">${NX.icon('search', 14)}<input placeholder="이 대화에서 검색" value="${NX.esc(NX.state.chat.search)}" data-act="msg-search"></div>`;
+    const left = ch.type === 'dm' ? `${NX.ui.avatar(NX.dmPeer(ch).id, 32)}<div><h3>${NX.esc(NX.dmPeer(ch).name)}</h3>${where}</div>`
+      : `<span class="ch-ic ${kind[1]}">${NX.icon(ch.type === 'group' ? 'users' : 'hash', 16)}</span><div><h3>${NX.esc(ch.name)}</h3>${where}</div>`;
+    return `${left}<span class="grow"></span>${search}${ch.type === 'dm' ? '' : mem}${menu}`;
   },
 };
 // 내 메시지는 오른쪽 말풍선, 같은 사람의 연속 메시지는 아바타·이름 생략, 답장은 원글 제목을 보여준다
@@ -86,6 +106,12 @@ NX.views.chat.msg = (m, i, arr) => {
       ${refHtml}
       <div class="bubble-m">${NX.md(m.text)}</div>
       ${m.files.length ? `<div class="msg-files">${m.files.map(NX.ui.fileChip).join('')}</div>` : ''}
+      ${m.thread ? `<button class="th-link from" data-act="open-th" data-id="${m.thread}">${NX.icon('thread', 12)}${m.thread} 스레드에서 보낸 답글</button>` : ''}
+      ${Object.keys(NX.state.chat.first || {}).filter((k) => NX.state.chat.first[k] === m.id && NX.thMsgs(k).length && !m.thread).map((k) => {
+        const n = NX.thMsgs(k), th = NX.data.channels.find((c) => c.ticket === k);
+        return `<button class="th-link" data-act="open-th" data-id="${k}">${NX.icon('thread', 12)}<b>${k}</b> 스레드 · 답글 ${n.length}<span class="avatars stack">${[...new Set(n.map((x) => x.user))].slice(0, 3).map((u) => NX.ui.avatar(u, 16)).join('')}</span>
+          <span class="muted">마지막 ${n[n.length - 1].time}</span>${th && th.closed ? '<span class="tag">종료됨</span>' : ''}${th && th.unread ? `<span class="cnt">${th.unread}</span>` : ''}</button>`;
+      }).join('')}
       ${mine ? `<span class="read small ${m.readBy ? 'on' : ''}">${NX.icon('check', 12)}${m.readBy ? `읽음 ${m.readBy}` : '전송됨'}</span>` : ''}
     </div>
     <div class="msg-actions">${act('msg-reply', 'reply', '답장')}${act('msg-ticket', 'ticket', '이 메시지로 노드 생성')}${act('msg-attach', 'clip', '기존 노드에 첨부')}${act('msg-todo', 'todo', 'Todo로 추가')}${act('msg-more', 'list', '더보기 (우클릭)')}</div>
@@ -113,8 +139,11 @@ NX.views.chat.composer = (ch) => {
 NX.views.chat.after = () => {
   const el = NX.$('#msgs'), st = NX.state.chat;
   if (el) el.scrollTop = el.scrollHeight;
+  const tm = NX.$('#th-msgs'); if (tm) tm.scrollTop = tm.scrollHeight;
   if (st.highlight) { const id = st.highlight; st.highlight = null; NX.jumpMsg(id, true); }
-  const ta = NX.$('#composer'); if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+  const ta = NX.$(st.thFocus && NX.$('#th-input') ? '#th-input' : '#composer');
+  st.thFocus = false;
+  if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
 };
 // 원글로 이동: 스크롤 후 하이라이트. 검색으로 숨겨져 있으면 검색을 풀고 다시 그린다
 NX.jumpMsg = (id, retried) => {
@@ -212,7 +241,8 @@ NX.on('click', '[data-act=attach-file]', () => {
   st.files.push({ name: names[st.files.length % names.length], size: '1.2MB' });
   NX.render();
 });
-NX.on('click', '[data-act=ch-sec]', (e, el) => { const c = NX.state.chat.closed; c[el.dataset.k] = !c[el.dataset.k]; NX.render(); });
+NX.on('click', '[data-act=ch-sec]', (e, el) => { NX.state.chat.closed[el.dataset.k] = el.dataset.c !== '1'; NX.render(); });
+NX.on('change', '[data-act=ch-scope]', (e, el) => { NX.state.chat.scope = el.value; NX.render(); });
 NX.on('click', '[data-act=ch-unread]', () => { NX.state.chat.onlyUnread = !NX.state.chat.onlyUnread; NX.render(); });
 NX.on('input', '[data-act=ch-q]', (e, el) => {
   if (e.isComposing) return;
@@ -231,14 +261,17 @@ NX.on('click', '[data-act=new-chat]', () => {
       <label>채널 이름<input name="cname" placeholder="예: nexus-design"></label></div>`, (m) => {
     const type = NX.$('#nc-type .on', m).dataset.v, val = (n) => m.querySelector(`[name=${n}]`).value.trim();
     let c;
-    if (type === 'dm') c = NX.data.channels.find((x) => x.type === 'dm' && x.members.includes(val('peer'))) || { id: `dm-${val('peer')}`, project: null, type: 'dm', members: [NX.data.me, val('peer')] };
+    if (type === 'dm') {
+      c = NX.data.channels.find((x) => x.type === 'dm' && x.members.includes(val('peer'))) || { id: `dm-${val('peer')}`, project: null, type: 'dm', members: [NX.data.me, val('peer')] };
+      c.hidden = false;
+    }
     else if (type === 'group') {
       const gm = NX.$$('[name=gm]:checked', m).map((x) => x.value);
       if (!val('gname') || !gm.length) { NX.ui.toast('그룹 이름과 참여자를 입력하세요', 'warn'); return false; }
       c = { id: NX.uid('g'), project: null, type: 'group', name: val('gname'), members: [NX.data.me, ...gm] };
     } else {
       if (!val('cname')) { NX.ui.toast('채널 이름을 입력하세요', 'warn'); return false; }
-      c = { id: NX.uid('c'), project: val('proj'), type: 'channel', name: val('cname').replace(/^#/, '') };
+      c = { id: NX.uid('c'), project: val('proj'), type: 'channel', name: val('cname').replace(/^#/, ''), members: [...NX.project(val('proj')).members] };
     }
     if (!NX.data.channels.includes(c)) NX.data.channels.push(c);
     location.hash = `#/chat/${c.id}`;

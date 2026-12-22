@@ -1,6 +1,22 @@
 // 일정관리: 간트 ↔ 스프린트 보드. 둘 다 노드의 시작/마감일을 보고, 스프린트는 시작일로 결정된다
-NX.state.sch = { tab: 'gantt' };
+NX.state.sch = { tab: 'gantt', range: '6w', from: '', to: '' };
 NX.G = { W: 28, days: 56, from: () => NX.d(-21) };
+// 날짜 범위: 프리셋(2주·6주·3개월·프로젝트 전체) 또는 직접 지정. 하루 폭은 범위에 맞춰 자동 조절
+NX.gRange = () => {
+  const s = NX.state.sch, t = NX.d(0);
+  if (s.range === 'custom' && s.from && s.to && s.from <= s.to) return [s.from, s.to];
+  if (s.range === '2w') return [NX.addDays(t, -3), NX.addDays(t, 10)];
+  if (s.range === '3m') return [NX.addDays(t, -21), NX.addDays(t, 69)];
+  if (s.range === 'all') {
+    const ds = NX.data.tickets.filter((x) => x.project === NX.state.project && x.start);
+    if (ds.length) return [NX.addDays(ds.map((x) => x.start).sort()[0], -3), NX.addDays(ds.map((x) => x.due).sort().pop(), 3)];
+  }
+  return [NX.addDays(t, -14), NX.addDays(t, 27)];
+};
+NX.gApplyRange = () => {
+  const [from, to] = NX.gRange(), n = NX.diffDays(from, to) + 1;
+  Object.assign(NX.G, { from: () => from, days: n, W: Math.max(10, Math.min(48, Math.round(1040 / n))) });
+};
 // 상위 노드를 옮기면 하위 노드도 같은 만큼 함께 이동
 NX.shiftTicket = (t, delta, resizeOnly) => {
   if (!t.start || !delta) return;
@@ -21,7 +37,7 @@ NX.views.schedule = {
       ${s.tab === 'sprint' ? `<button class="btn sm ghost" data-act="sp-add">${NX.icon('plus', 14)}스프린트 추가</button>` : `<button class="btn sm ghost" data-act="g-expand">${NX.icon('layers', 14)}모두 펼치기</button>`}</div>
       ${s.tab === 'gantt' ? NX.views.schedule.gantt() : NX.views.schedule.sprint()}`;
   },
-  after() { const g = NX.$('.g-right'); if (g) g.scrollLeft = NX.diffDays(NX.G.from(), NX.d(0)) * NX.G.W - 300; },
+  after() { const g = NX.$('.g-right'); if (g && NX.state.sch.tab === 'gantt') g.scrollLeft = Math.max(0, NX.diffDays(NX.G.from(), NX.d(0)) * NX.G.W - 300); },
 };
 NX.on('click', '[data-act=sch-tab]', (e, el) => { NX.state.sch.tab = el.dataset.v; NX.render(); });
 NX.on('click', '[data-act=g-expand]', () => { NX.data.tickets.forEach((t) => { NX.state.open[t.id] = true; }); NX.render(); });
@@ -30,14 +46,34 @@ NX.on('click', '[data-act=sp-add]', () => {
   NX.data.sprints.push({ id: NX.uid('s'), project: NX.state.project, name: `Sprint ${sps.length + 1}`, start, end: NX.addDays(start, 13) });
   NX.render();
 });
+NX.views.schedule.toolbar = () => {
+  const s = NX.state.sch, [from, to] = NX.gRange();
+  return `<div class="g-toolbar">${NX.icon('range', 15)}<b>보기 범위</b>
+    ${NX.ui.seg([['2w', '2주'], ['6w', '6주'], ['3m', '3개월'], ['all', '프로젝트 전체'], ['custom', '직접 지정']], s.range, 'g-range')}
+    <span class="g-dates ${s.range === 'custom' ? 'on' : ''}"><input type="date" value="${from}" data-act="g-from">${NX.icon('arrowR', 13)}<input type="date" value="${to}" data-act="g-to"></span>
+    <span class="muted small">${NX.diffDays(from, to) + 1}일 · 하루 ${NX.G.W}px</span></div>`;
+};
+NX.on('click', '[data-act=g-range]', (e, el) => {
+  const s = NX.state.sch;
+  if (el.dataset.v === 'custom' && !s.from) [s.from, s.to] = NX.gRange();
+  s.range = el.dataset.v; NX.motion.mark('gantt', 'swap'); NX.render();
+});
+NX.on('change', '[data-act=g-from], [data-act=g-to]', (e, el) => {
+  const s = NX.state.sch;
+  if (s.range !== 'custom') [s.from, s.to] = NX.gRange();
+  s.range = 'custom'; s[el.dataset.act === 'g-from' ? 'from' : 'to'] = el.value;
+  if (s.from > s.to) { NX.ui.toast('시작일이 종료일보다 늦습니다', 'warn'); return; }
+  NX.render();
+});
 NX.views.schedule.gantt = () => {
-  const W = NX.G.W, from = NX.G.from(), N = NX.G.days, today = NX.d(0);
+  NX.gApplyRange();
+  const W = NX.G.W, from = NX.G.from(), N = NX.G.days, today = NX.d(0), narrow = W < 18;
   const days = Array.from({ length: N }, (_, i) => NX.addDays(from, i));
   const rows = NX.ganttRows(NX.roots(), 0), x = (d) => NX.diffDays(from, d) * W;
   const we = (d) => [0, 6].includes(NX.parse(d).getDay());
   const sprints = NX.sprints().map((sp) => `<div class="g-sprint ${today >= sp.start && today <= sp.end ? 'cur' : ''}" style="left:${x(sp.start)}px;width:${(NX.diffDays(sp.start, sp.end) + 1) * W - 2}px">${sp.name} · ${NX.fmt(sp.start)}~${NX.fmt(sp.end)}</div>`).join('');
   const bar = (t) => {
-    if (!t.start) return `<span class="g-nodate" style="left:${x(today)}px">일정 없음 (백로그) · 스프린트 탭에서 배정</span>`;
+    if (!t.start) return `<span class="g-nodate" style="left:${Math.max(8, Math.min(x(today), N * W - 280))}px">일정 없음 (백로그) · 스프린트 탭에서 배정</span>`;
     const pr = NX.progress(t.id);
     return `<div class="g-bar ${pr !== null ? 'parent' : ''}" data-bar="${t.id}" data-flash="bar-${t.id}" title="${t.id} ${NX.esc(t.title)} (${NX.fmt(t.start)} ~ ${NX.fmt(t.due)})"
       style="left:${x(t.start)}px;width:${(NX.diffDays(t.start, t.due) + 1) * W - 4}px;--c:${NX.ui.stColor(t)}">
@@ -50,18 +86,22 @@ NX.views.schedule.gantt = () => {
     const dated = [t, ...NX.descendants(t.id)].filter((n) => n.start);
     if (!dated.length) return '';
     const s = dated.map((n) => n.start).sort()[0], e = dated.map((n) => n.due).sort().pop();
-    return `<div class="g-group" style="top:${i * H + 3}px;height:${(last - i + 1) * H - 6}px;left:${x(s) - 6}px;width:${(NX.diffDays(s, e) + 1) * W + 8}px;--f:${NX.famColor(t)}"><span>${t.id} 그룹 · ${NX.fmt(s)}~${NX.fmt(e)}</span></div>`;
+    // 상자는 하위 행만 감싸고(상위 행의 제목과 겹치지 않게), 라벨은 상자 아래쪽 테두리에 둔다
+    return `<div class="g-group" style="top:${(i + 1) * H + 2}px;height:${(last - i) * H - 4}px;left:${x(s) - 6}px;width:${(NX.diffDays(s, e) + 1) * W + 8}px;--f:${NX.famColor(t)}"><span>${t.id} 하위 ${last - i}개 · ${NX.fmt(s)}~${NX.fmt(e)}</span></div>`;
   }).join('');
   const guides = (t, depth) => NX.ancestors(t.id).map((a, i) => `<i class="g-guide" style="left:${18 + i * 18}px;--f:${NX.famColor(a)}"></i>`).join('');
-  return `<div class="gantt"><div class="g-left"><div class="g-lhead">노드 · ${NX.roots().length}개 대표<span class="grow"></span><span class="muted small">${NX.icon('grip', 11)} 끌어서 순서 변경</span></div>
-    ${rows.map(({ t, depth }) => `<div class="g-lrow ${depth ? 'child' : 'root'}" draggable="true" data-grow="${t.id}" data-flash="row-${t.id}" style="padding-left:${10 + depth * 18}px;--f:${NX.famColor(t)}">${guides(t, depth)}
+  const dayLabel = (d) => { const dt = NX.parse(d), first = dt.getDate() === 1 || d === from;
+    if (narrow) return dt.getDay() === 1 || first ? `<span class="g-dl">${first ? `${dt.getMonth() + 1}월 ` : ''}${dt.getDate()}</span>` : '';
+    return first ? `<span class="g-dl">${dt.getMonth() + 1}/${dt.getDate()}</span>` : dt.getDate(); };
+  return `${NX.views.schedule.toolbar()}<div class="gantt" data-flash="gantt"><div class="g-left"><div class="g-lhead">노드 · ${NX.roots().length}개 대표<span class="grow"></span><span class="muted small">${NX.icon('grip', 11)} 끌어서 순서 변경</span></div>
+    ${rows.map(({ t, depth }) => `<div class="g-lrow ${depth ? 'child' : 'root'}" data-grow="${t.id}" data-flash="row-${t.id}" style="padding-left:${10 + depth * 18}px;--f:${NX.famColor(t)}">${guides(t, depth)}
       <span class="g-drag" title="끌어서 순서 변경">${NX.icon('grip', 12)}</span>${NX.children(t.id).length ? NX.ui.tog(t.id, NX.state.open[t.id]) : '<span class="tog"></span>'}
       <a href="#/ticket/${t.id}" class="tid">${t.id}</a><span class="ellipsis grow ${depth ? '' : 'strong'}">${NX.esc(t.title)}</span>${NX.children(t.id).length ? `<span class="col-cnt">${NX.descendants(t.id).length}</span>` : ''}${NX.ui.avatar(t.assignee, 20)}</div>`).join('')}</div>
   <div class="g-right"><div class="g-canvas" style="width:${N * W}px">
     <div class="g-sprints">${sprints}</div>
-    <div class="g-days">${days.map((d) => `<div class="g-day ${d === today ? 'today' : ''} ${we(d) ? 'we' : ''}" style="width:${W}px">${NX.parse(d).getDate()}</div>`).join('')}</div>
-    <div class="g-body">${days.map((d, i) => (we(d) ? `<div class="g-we" style="left:${i * W}px;width:${W}px"></div>` : '')).join('')}
-      <div class="g-today" style="left:${x(today) + W / 2}px"></div>${groups}
+    <div class="g-days ${narrow ? 'narrow' : ''}">${days.map((d) => `<div class="g-day ${d === today ? 'today' : ''} ${we(d) ? 'we' : ''} ${NX.parse(d).getDate() === 1 ? 'm1' : ''}" style="width:${W}px">${dayLabel(d)}</div>`).join('')}</div>
+    <div class="g-body">${days.map((d, i) => (we(d) && !narrow ? `<div class="g-we" style="left:${i * W}px;width:${W}px"></div>` : '')).join('')}
+      ${today >= from && x(today) < N * W ? `<div class="g-today" style="left:${x(today) + W / 2}px"></div>` : ''}${groups}
       ${rows.map(({ t, depth }) => `<div class="g-row ${depth ? 'child' : ''}">${bar(t)}</div>`).join('')}</div>
   </div></div></div>
   <p class="muted small hint">막대를 끌면 일정이 이동하고(하위 포함), 오른쪽 끝을 끌면 마감일이 바뀝니다. 왼쪽 목록의 행을 위아래로 끌면 우선순위가 바뀌고, 다른 그룹 안으로 놓으면 그 상위 노드 아래로 옮겨집니다. 막대나 노드를 누르면 오른쪽에 상세가 열립니다.</p>`;
@@ -105,22 +145,9 @@ NX.on('mousedown', '[data-bar]', (e, el) => {
   };
   document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
 });
-// 간트 왼쪽 행 위아래 드래그: 형제 사이 순서 변경, 다른 부모의 행 위에 놓으면 그 부모 아래로 이동
-NX.gDrop = (e, el) => { const r = el.getBoundingClientRect(); return e.clientY > r.top + r.height / 2; };
-NX.on('dragstart', '[data-grow]', (e, el) => { NX.gDrag = el.dataset.grow; e.dataTransfer.setData('text/plain', `node:${el.dataset.grow}`); e.dataTransfer.effectAllowed = 'move'; setTimeout(() => el.classList.add('dragging'), 0); });
-NX.on('dragover', '[data-grow]', (e, el) => {
-  if (!NX.gDrag) return;
-  e.preventDefault();
-  const after = NX.gDrop(e, el), bad = NX.gDrag === el.dataset.grow || NX.descendants(NX.gDrag).some((d) => d.id === el.dataset.grow);
-  NX.$$('.g-lrow').forEach((r) => r.classList.remove('drop-before', 'drop-after', 'drop-bad'));
-  el.classList.add(bad ? 'drop-bad' : after ? 'drop-after' : 'drop-before');
-});
-NX.on('dragend', '[data-grow]', () => { NX.gDrag = null; NX.$$('.g-lrow').forEach((r) => r.classList.remove('drop-before', 'drop-after', 'drop-bad', 'dragging')); });
-NX.on('drop', '[data-grow]', (e, el) => {
-  e.preventDefault();
-  const id = NX.gDrag; NX.gDrag = null;
-  if (!id) return;
-  const before = NX.ticket(id).parent, r = NX.moveNode(id, el.dataset.grow, NX.gDrop(e, el));
+// 간트 왼쪽 행 위아래 드래그(js/drag.js): 형제 사이 순서 변경, 다른 부모의 행 위에 놓으면 그 부모 아래로 이동
+NX.gRowDrop = (id, targetId, after) => {
+  const before = NX.ticket(id).parent, r = NX.moveNode(id, targetId, after);
   if (!r) { NX.ui.toast('자기 자신이나 하위 노드 안으로는 옮길 수 없습니다', 'warn'); NX.render(); return; }
   const m = NX.ticket(id);
   if (r.reparent) { NX.log(m, `상위 노드를 ${m.parent || '없음(대표)'}(으)로 변경했습니다`); NX.ui.toast(`${id} 상위: ${before || '대표'} → ${m.parent || '대표 노드'}`, 'ok'); NX.ui.toastReopen(r.reopened); }
@@ -128,11 +155,9 @@ NX.on('drop', '[data-grow]', (e, el) => {
   if (m.parent) NX.state.open[m.parent] = true;
   NX.motion.mark(`row-${id}`, 'drop');
   NX.render();
-});
-NX.on('dragover', '[data-sdrop]', (e, el) => { e.preventDefault(); NX.highlight(el); });
-NX.on('drop', '[data-sdrop]', (e, el) => {
-  e.preventDefault();
-  const t = NX.ticket(e.dataTransfer.getData('text/plain'));
+};
+// 스프린트 컬럼에 놓기
+NX.spDrop = (t, el) => {
   if (!t) return;
   const sp = NX.data.sprints.find((s) => s.id === el.dataset.sdrop);
   if (!sp) { [t, ...NX.descendants(t.id)].forEach((x) => { x.start = null; x.due = null; }); NX.log(t, '백로그로 옮겼습니다'); }
@@ -141,4 +166,4 @@ NX.on('drop', '[data-sdrop]', (e, el) => {
   NX.motion.mark(t.id, 'drop');
   NX.ui.toast(`${t.id} → ${sp ? sp.name : '백로그'} (간트 일정: ${t.start ? `${NX.fmt(t.start)} ~ ${NX.fmt(t.due)}` : '없음'})`, 'ok');
   NX.render();
-});
+};

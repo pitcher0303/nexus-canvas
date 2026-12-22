@@ -34,7 +34,11 @@ NX.sprints = (pid = NX.state.project) => NX.data.sprints.filter((s) => s.project
 NX.log = (t, text) => t.activity.push({ type: 'system', user: NX.data.me, time: NX.now(), text });
 NX.threadFor = (tid) => {
   let ch = NX.data.channels.find((c) => c.ticket === tid);
-  if (!ch) { ch = { id: `th-${tid}`, project: NX.ticket(tid).project, type: 'ticket', ticket: tid }; NX.data.channels.push(ch); }
+  if (!ch) {
+    const t = NX.ticket(tid);
+    ch = { id: `th-${tid}`, project: t.project, type: 'ticket', ticket: tid, members: [...NX.project(t.project).members], closed: NX.isDone(t) };
+    NX.data.channels.push(ch);
+  }
   return ch;
 };
 NX.notifyThread = (t, text) => {
@@ -46,6 +50,8 @@ NX.notifyThread = (t, text) => {
 NX.reopenTo = (proj) => (proj.statuses.find((s, i) => i > 0 && !s.done) || proj.statuses[0]).id;
 NX.reopenAncestors = (t) => NX.ancestors(t.id).filter(NX.isDone).map((a) => {
   a.status = NX.reopenTo(NX.project(a.project));
+  const th = NX.data.channels.find((c) => c.ticket === a.id);
+  if (th) th.closed = false;
   NX.log(a, `하위 노드 ${t.id} 때문에 다시 열렸습니다 (Reopened)`);
   NX.notifyThread(a, `#${a.id} 이(가) 다시 열렸습니다`);
   return a;
@@ -54,6 +60,9 @@ NX.setStatus = (t, statusId) => {
   if (t.status === statusId) return [];
   const st = NX.project(t.project).statuses.find((s) => s.id === statusId);
   t.status = statusId;
+  // 노드가 완료되면 스레드도 자동 종료, 다시 열리면 스레드도 다시 열림
+  const th = NX.data.channels.find((c) => c.ticket === t.id);
+  if (th && th.closed !== !!st.done) { th.closed = !!st.done; NX.notifyThread(t, st.done ? '노드가 완료되어 스레드가 종료되었습니다' : '노드가 다시 열려 스레드도 다시 열렸습니다'); }
   NX.log(t, `상태를 '${st.name}'(으)로 변경했습니다`);
   NX.notifyThread(t, `#${t.id} 상태가 '${st.name}'(으)로 변경되었습니다`);
   return st.done ? [] : NX.reopenAncestors(t);

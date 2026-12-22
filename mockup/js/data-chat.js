@@ -13,6 +13,8 @@ NX.data.channels = [
   { id: 'g-lunch', project: null, type: 'group', name: '점심 메이트', members: ['u1', 'u2', 'u4', 'u5'] },
   { id: 'g-lead', project: null, type: 'group', name: '팀장 회의', members: ['u1', 'u3', 'u5'], unread: 2 },
 ];
+// 모든 대화방은 자기 멤버 목록을 가진다 (프로젝트 채널은 프로젝트 팀원으로 시작, 이후 초대·나가기 가능)
+NX.data.channels.forEach((c) => { if (!c.members) c.members = [...NX.data.projects.find((p) => p.id === c.project).members]; });
 NX.M = (channel, user, time, text, extra) => ({ id: NX.uid('m'), channel, user, time, text, files: [], readBy: 3, ...extra });
 NX.data.messages = [
   NX.M('c1', 'u3', '09:12', '오늘 스탠드업은 10시에 진행합니다'),
