@@ -1,0 +1,76 @@
+/* 칸반 · 스프린트 보드 (목업 board.css, round6~8.css) */
+.page { display: flex; flex-direction: column; min-height: 100%; padding: 0 26px; }
+.sticky { position: sticky; top: 0; z-index: 6; background: var(--bg); padding: 18px 0 4px; }
+.titleBar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.sub { color: var(--muted); font-size: 13px; }
+.filterbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; margin-bottom: 12px; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--sh-1); color: var(--muted); }
+.filterbar select { padding: 6px 8px; font-size: 13px; }
+.people { display: inline-flex; gap: 2px; }
+.person { border: 0; background: none; padding: 1px; border-radius: 50%; cursor: pointer; opacity: .45; transition: opacity .15s, transform .15s; }
+.person:hover { opacity: .8; }
+.person[aria-pressed='true'] { opacity: 1; transform: scale(1.08); box-shadow: 0 0 0 2px var(--pri); }
+.clear { display: inline-flex; align-items: center; gap: 4px; border: 0; background: #fdecec; color: var(--bad); font-size: 12px; font-weight: 600; padding: 5px 9px; border-radius: 7px; cursor: pointer; }
+.focusChip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border-radius: 20px; background: var(--pri-soft); color: var(--pri); font-size: 12.5px; }
+.focusChip > b { font-family: var(--mono); }
+.focusChip > button { display: inline-flex; align-items: center; gap: 4px; border: 0; background: #fff; color: var(--pri); border-radius: 14px; padding: 3px 8px; font-size: 12px; cursor: pointer; }
+
+.scroller { position: relative; flex: 1; overflow: auto; padding-bottom: 20px; }
+.withLines { padding-top: 30px; }
+.lane + .lane { margin-top: 14px; }
+.laneHead { display: flex; align-items: center; gap: 6px; border: 0; background: none; font-weight: 700; font-size: 13.5px; padding: 4px 2px 8px; cursor: pointer; color: var(--text); }
+.laneHead > svg { transition: transform .2s var(--ease); }
+.laneHead[aria-expanded='true'] > svg { transform: rotate(90deg); }
+.laneHead > small { color: var(--muted); font-weight: 600; }
+.board { display: flex; gap: 14px; align-items: flex-start; min-width: min-content; }
+.col { width: 284px; flex-shrink: 0; background: #eef0f5; border-radius: var(--r-panel); padding: 8px; transition: background .15s, outline-color .15s; }
+.col[data-drop-target] { background: var(--pri-soft); outline: 2px dashed var(--pri); outline-offset: -2px; }
+.colDone { background: #ecf5ef; }
+.colHead { display: flex; align-items: center; gap: 7px; padding: 4px 6px 10px; font-size: 13px; }
+.colCount { color: var(--muted); font-size: 12px; font-weight: 600; background: #fff; border-radius: 10px; padding: 0 7px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
+.cards { display: flex; flex-direction: column; gap: 8px; min-height: 40px; }
+.dropHint { border: 1.5px dashed #cfd2df; border-radius: var(--r); padding: 18px 8px; text-align: center; font-size: 12px; color: #a3a8bd; }
+
+.cardWrap { transition: opacity .2s, filter .2s; }
+.card { --stripe: var(--pri); position: relative; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px 10px 14px; background: #fff; border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--sh-1); cursor: pointer; outline: none; touch-action: none; transition: box-shadow .15s, transform .15s var(--ease); }
+.card::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 3px; background: var(--stripe); }
+.card:hover, .card:focus-visible { box-shadow: var(--sh-2); transform: translateY(-1px); }
+.card.done .cardTitle { color: var(--muted); text-decoration: line-through; }
+.cardTop { display: flex; align-items: center; gap: 6px; }
+.cardTop > b { font: 700 11.5px var(--mono); color: var(--pri); }
+.rootTag { font-size: 10.5px; font-weight: 700; color: #fff; background: var(--pri); border-radius: 4px; padding: 0 5px; }
+.cardTitle { font-size: 13.5px; font-weight: 550; line-height: 1.4; padding-right: 18px; }
+.cardMeta { display: flex; align-items: center; gap: 8px; }
+.family { align-self: flex-start; border: 0; background: #f3f4f8; color: var(--text-2); font-size: 11px; padding: 2px 7px; border-radius: 5px; cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.family:hover { background: var(--pri-soft); color: var(--pri); }
+.pin { position: absolute; top: 8px; right: 8px; border: 0; background: none; color: #c5c9d8; padding: 3px; border-radius: 5px; cursor: pointer; opacity: 0; transition: opacity .15s; }
+.card:hover .pin, .pinOn { opacity: 1; }
+.pinOn { color: var(--pri); }
+.expand { display: inline-flex; align-items: center; gap: 3px; border: 0; background: none; font-size: 12px; color: var(--muted); cursor: pointer; padding: 2px 4px; border-radius: 5px; }
+.expand:hover { background: #f3f4f8; color: var(--pri); }
+.expand > svg { transition: transform .2s var(--ease); }
+.expand[aria-expanded='true'] > svg { transform: rotate(90deg); }
+.subs { margin: 4px 0 0 10px; border-left: 1px dashed #d4d7e3; padding-left: 4px; display: flex; flex-direction: column; gap: 2px; }
+.subRow { display: flex; align-items: center; gap: 6px; padding: 5px 8px; background: #fff; border-radius: 7px; font-size: 12.5px; cursor: pointer; touch-action: none; outline: none; border: 1px solid transparent; }
+.subRow:hover, .subRow:focus-visible { border-color: var(--line); box-shadow: var(--sh-1); }
+.subRow > b { font: 700 11px var(--mono); color: var(--pri); }
+.subRow.done .subTitle { color: var(--muted); text-decoration: line-through; }
+.subTitle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 가족 강조: 같은 가족은 빛나고, 고정된 가족은 다른 가족을 볼 때 한 단계 더 흐리게, 나머지는 흐리게 */
+.hl_family .card { box-shadow: 0 0 0 2px var(--pri-ring), var(--sh-2); animation: breathe 2.4s ease-in-out infinite; }
+.hl_focusDim { opacity: .55; }
+.hl_dim { opacity: .35; filter: saturate(.6); }
+.pinned { border-color: #cfd1f7; }
+@keyframes breathe { 50% { box-shadow: 0 0 0 4px var(--pri-ring), var(--sh-2); } }
+
+/* 연결선 */
+.lines { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 1; overflow: visible; }
+.line path { fill: none; stroke: #8b8cf3; stroke-width: 1.6; stroke-dasharray: 5 4; animation: flow 1.2s linear infinite; }
+.line circle { fill: #fff; stroke: #8b8cf3; stroke-width: 1.6; }
+.lineDone path { stroke: #c3c6d3; animation: none; }
+.lineDone circle { stroke: #c3c6d3; }
+.lineOn path, .lineOn circle { stroke: var(--pri); stroke-width: 2.2; }
+.lineOff { opacity: .12; }
+@keyframes flow { to { stroke-dashoffset: -18; } }
+@media (prefers-reduced-motion: reduce) { .line path { animation: none; } .hl_family .card { animation: none; } }

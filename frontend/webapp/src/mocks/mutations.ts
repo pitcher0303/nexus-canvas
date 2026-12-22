@@ -1,9 +1,10 @@
 // 가짜 API 쓰기 경로. 규칙은 domain/*Rules.ts 를 그대로 쓴다 (실제 서버도 같은 규칙)
 import { http, HttpResponse, delay } from 'msw'
-import { createNode, isDone, merge, moveNode, setPeriod, setStatus, wrapInParent, type NewNodeInput } from '@/domain/nodeRules'
+import { addDays, differenceInCalendarDays, format, parseISO } from 'date-fns'
+import { createNode, isDone, merge, moveNode, setPeriod, setStatus, sprintOf, wrapInParent, type NewNodeInput } from '@/domain/nodeRules'
 import { addTodo, moveTodo, overdueToToday } from '@/domain/todoRules'
-import type { Node, Todo } from '@/domain/types'
-import { iso, ME, projects, today } from './seed/base'
+import type { Node, Sprint, Todo } from '@/domain/types'
+import { iso, ME, projects, sprints, today } from './seed/base'
 import { channels } from './seed/chat'
 import { nodes as seedNodes, todos as seedTodos } from './seed/nodes'
 
@@ -13,6 +14,9 @@ export const store = { nodes: [...seedNodes], todos: [...seedTodos] }
 let todoSeq = 100
 
 const projectOf = (projectId: string) => projects.find((p) => p.id === projectId)
+/** 시작일을 start로 옮길 때 길이를 유지한 마감일 */
+const shiftBy = (n: Node, start: string) =>
+  n.start && n.due ? format(addDays(parseISO(start), differenceInCalendarDays(parseISO(n.due), parseISO(n.start))), 'yyyy-MM-dd') : start
 const nodeById = (id: string) => store.nodes.find((n) => n.id === id)
 
 /** 저장 + 스레드 열림/닫힘 맞추기 (노드 완료 = 스레드 종료) */
@@ -76,6 +80,50 @@ export const mutationHandlers = [
     return HttpResponse.json(res, { status: 201 })
   }),
 
+  // 칸반 컬럼(상태) 바꾸기. 없어진 컬럼의 노드는 첫 컬럼으로. 완료 컬럼은 하나만
+  http.put<{ pid: string }, { statuses: { id: string; name: string; done?: boolean }[] }>('/api/projects/:pid/statuses', async ({ params, request }) => {
+    await wait()
+    const p = projectOf(params.pid), { statuses } = await request.json()
+    if (!p || !statuses.length || statuses.some((s) => !s.name.trim())) return bad('컬럼 이름이 필요합니다')
+    if (statuses.filter((s) => s.done).length !== 1) return bad('완료 컬럼은 하나여야 합니다')
+    const keep = new Set(statuses.map((s) => s.id))
+    p.statuses = statuses.map((s) => ({ id: s.id, name: s.name.trim(), ...(s.done ? { done: true } : {}) }))
+    const moved = store.nodes.filter((n) => n.projectId === p.id && !keep.has(n.statusId)).map((n) => ({ ...n, statusId: statuses[0]!.id }))
+    save(moved)
+    return HttpResponse.json({ project: p, moved })
+  }),
+
+  // 스프린트 추가 · 수정 · 삭제 (삭제 시 속한 노드: 그대로 / 다음 스프린트로 / 백로그로)
+  http.post<{ pid: string }, Omit<Sprint, 'id' | 'projectId'>>('/api/projects/:pid/sprints', async ({ params, request }) => {
+    await wait()
+    const b = await request.json()
+    if (!b.name?.trim() || !b.start || !b.end || b.start > b.end) return bad('이름과 올바른 기간이 필요합니다')
+    const sp: Sprint = { id: `s${Date.now().toString(36)}`, projectId: params.pid, name: b.name.trim(), start: b.start, end: b.end }
+    sprints.push(sp)
+    return HttpResponse.json(sp, { status: 201 })
+  }),
+  http.put<{ id: string }, Omit<Sprint, 'id' | 'projectId'>>('/api/sprints/:id', async ({ params, request }) => {
+    await wait()
+    const b = await request.json(), sp = sprints.find((x) => x.id === params.id)
+    if (!sp || !b.name?.trim() || b.start > b.end) return bad('이름과 올바른 기간이 필요합니다')
+    Object.assign(sp, { name: b.name.trim(), start: b.start, end: b.end })
+    return HttpResponse.json(sp)
+  }),
+  http.delete<{ id: string }>('/api/sprints/:id', async ({ params, request }) => {
+    await wait()
+    const how = new URL(request.url).searchParams.get('nodes') ?? 'keep'
+    const sp = sprints.find((x) => x.id === params.id)
+    if (!sp) return bad('없는 스프린트', 404)
+    const mine = store.nodes.filter((n) => sprintOf([sp], n)?.id === sp.id)
+    const next = sprints.filter((x) => x.projectId === sp.projectId && x.start > sp.start).sort((a, b) => a.start.localeCompare(b.start))[0]
+    let changed: Node[] = []
+    if (how === 'backlog') changed = mine.map((n) => ({ ...n, start: null, due: null }))
+    if (how === 'next' && next) changed = mine.flatMap((n) => setPeriod(merge(store.nodes, changed), n.id, next.start, shiftBy(n, next.start), false))
+    save(changed)
+    sprints.splice(sprints.indexOf(sp), 1)
+    return HttpResponse.json({ removed: sp.id, changed })
+  }),
+
   // Todo 추가. 같은 날 같은 제목이면 연결만 합친다. 응답 = { todo, duplicated }
   http.post<never, { title: string; date: string; end?: string | null; nodeIds?: string[] }>('/api/todos', async ({ request }) => {
     await wait()
@@ -114,7 +162,11 @@ export const mutationHandlers = [
 ]
 
 /** 테스트용: 저장소를 처음 데이터로 */
+const initialStatuses = projects.map((p) => p.statuses.map((s) => ({ ...s })))
+const initialSprints = sprints.map((s) => ({ ...s }))
 export function resetStore() {
+  sprints.splice(0, sprints.length, ...initialSprints.map((s) => ({ ...s })))
   store.nodes = [...seedNodes]
   store.todos = [...seedTodos]
+  projects.forEach((p, i) => { p.statuses = initialStatuses[i]!.map((s) => ({ ...s })) })
 }

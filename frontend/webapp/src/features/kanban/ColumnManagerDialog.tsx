@@ -1,0 +1,47 @@
+// ColumnManagerDialog: 컬럼(상태) 이름 변경 · 추가 · 삭제(노드는 첫 컬럼으로) · 완료 컬럼 지정
+import { useQueryClient } from '@tanstack/react-query'
+import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
+import { useState } from 'react'
+import { Button, IconButton } from '@/design/Button'
+import { TextInput } from '@/design/inputs'
+import { Modal } from '@/design/Modal'
+import { toast } from '@/design/toast'
+import { qk, send } from '@/domain/api'
+import { patchNodes } from '@/domain/cache'
+import type { Node, Project, Status } from '@/domain/types'
+
+export function ColumnManagerDialog({ project, onClose }: { project: Project; onClose: () => void }) {
+  const qc = useQueryClient()
+  const [cols, setCols] = useState<Status[]>(project.statuses.map((x) => ({ ...x })))
+  const [busy, setBusy] = useState(false)
+  const set = (i: number, patch: Partial<Status>) => setCols(cols.map((c, j) => (j === i ? { ...c, ...patch } : patch.done ? { ...c, done: false } : c)))
+  const move = (i: number, d: number) => { const n = [...cols]; const [x] = n.splice(i, 1); n.splice(i + d, 0, x!); setCols(n) }
+  const valid = cols.length > 0 && cols.every((c) => c.name.trim()) && cols.filter((c) => c.done).length === 1
+  const save = async () => {
+    if (!valid || busy) return
+    setBusy(true)
+    try {
+      const res = await send<{ project: Project; moved: Node[] }>('PUT', `/projects/${project.id}/statuses`, { statuses: cols })
+      qc.setQueryData<Project[]>(qk.projects, (old) => old?.map((p) => (p.id === project.id ? res.project : p)))
+      patchNodes(qc, res.moved)
+      toast(res.moved.length ? `컬럼을 저장했어요. 노드 ${res.moved.length}개를 '${cols[0]!.name}'(으)로 옮겼어요` : '컬럼을 저장했어요', { kind: 'ok' })
+      onClose()
+    } catch { toast('컬럼을 저장하지 못했어요', { kind: 'warn' }) } finally { setBusy(false) }
+  }
+  return (
+    <Modal open title={`${project.key} 컬럼 관리`} onClose={onClose} onConfirm={save} width={480}
+      footer={<><Button variant="ghost" onClick={onClose}>취소</Button><Button variant="primary" onClick={save} disabled={!valid} loading={busy}>저장</Button></>}>
+      <p style={{ margin: '0 0 10px', fontSize: 12.5 }}>컬럼을 지우면 그 컬럼의 노드는 첫 컬럼으로 옮겨집니다. 완료 컬럼은 하나만 지정합니다.</p>
+      {cols.map((c, i) => (
+        <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+          <TextInput aria-label={`컬럼 ${i + 1} 이름`} value={c.name} onChange={(e) => set(i, { name: e.target.value })} style={{ flex: 1 }} />
+          <Button size="sm" variant={c.done ? 'primary' : 'ghost'} aria-pressed={!!c.done} onClick={() => set(i, { done: true })}>완료</Button>
+          <IconButton icon={ArrowUp} size="sm" label="위로" disabled={i === 0} onClick={() => move(i, -1)} />
+          <IconButton icon={ArrowDown} size="sm" label="아래로" disabled={i === cols.length - 1} onClick={() => move(i, 1)} />
+          <IconButton icon={Trash2} size="sm" label="컬럼 삭제" disabled={cols.length <= 1} onClick={() => setCols(cols.filter((_, j) => j !== i))} />
+        </div>
+      ))}
+      <Button size="sm" icon={Plus} onClick={() => setCols([...cols, { id: `st-${Date.now().toString(36)}`, name: '새 컬럼' }])}>컬럼 추가</Button>
+    </Modal>
+  )
+}
