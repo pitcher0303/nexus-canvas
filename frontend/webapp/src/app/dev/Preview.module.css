@@ -1,0 +1,18 @@
+/* 컴포넌트 미리보기 페이지 (개발 전용) */
+.page { height: 100%; overflow: auto; }
+.head { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; padding: 14px 28px; background: rgba(245, 246, 250, .92); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+.head > nav { display: flex; gap: 4px; flex-wrap: wrap; }
+.head > nav a { font-size: 12.5px; font-weight: 600; color: var(--text-2); padding: 4px 9px; border-radius: 6px; }
+.head > nav a:hover { background: #fff; color: var(--pri); }
+.body { max-width: 1080px; margin: 0 auto; padding: 24px 28px 80px; display: flex; flex-direction: column; gap: 18px; }
+.sec { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: var(--sh-1); padding: 18px 20px; scroll-margin-top: 70px; }
+.sec > h2 { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+.sec > p { margin: 0 0 14px; color: var(--muted); font-size: 12.5px; }
+.row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+.row:last-child { margin-bottom: 0; }
+.cap { width: 110px; flex-shrink: 0; font-size: 12px; color: var(--muted); font-weight: 600; }
+.split { display: flex; height: 220px; border: 1px dashed var(--line); border-radius: var(--r); overflow: hidden; }
+.split > div:first-child { flex: 1; min-width: 0; padding: 14px; background: #fafbfd; }
+.split > div:last-child { flex-shrink: 0; padding: 14px; border-left: 1px solid var(--line); }
+.target { padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--r-card); background: #fff; box-shadow: var(--sh-1); cursor: context-menu; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }

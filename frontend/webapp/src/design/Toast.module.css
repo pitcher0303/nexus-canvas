@@ -1,0 +1,14 @@
+/* 토스트 (목업 components.css .toast) */
+.root { position: fixed; right: 22px; bottom: 22px; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; z-index: 200; pointer-events: none; }
+.toast { pointer-events: auto; display: flex; align-items: center; gap: 10px; background: #171a2c; color: #fff; padding: 11px 16px 11px 12px; border-radius: 10px; box-shadow: var(--sh-3); max-width: 420px; font-size: 13px; animation: toast-in .35s var(--spring); }
+.leaving { animation: toast-out .22s ease forwards; }
+.ic { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #33374d; flex-shrink: 0; }
+.ok .ic { background: var(--ok); }
+.warn .ic { background: var(--warn); }
+.text { flex: 1; min-width: 0; line-height: 1.45; }
+.link, .act { color: #fff; font-weight: 650; white-space: nowrap; }
+.link:hover { text-decoration: underline; }
+.act { border: 0; background: rgba(255, 255, 255, .12); border-radius: 6px; padding: 4px 9px; cursor: pointer; font-size: 12.5px; }
+.act:hover { background: rgba(255, 255, 255, .2); }
+@keyframes toast-in { from { opacity: 0; transform: translateX(30px) scale(.95); } }
+@keyframes toast-out { to { opacity: 0; transform: translateX(30px); } }

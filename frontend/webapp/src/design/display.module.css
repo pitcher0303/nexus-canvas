@@ -1,0 +1,34 @@
+/* 아바타 · 배지 · 태그 · 진행률 · 마감 · 빈 화면 (목업 components.css, layout.css) */
+.avatar { display: inline-grid; place-items: center; border-radius: 50%; color: #fff; font-weight: 650; flex-shrink: 0; vertical-align: middle; box-shadow: 0 0 0 2px #fff; background: var(--muted); user-select: none; }
+.stack { display: inline-flex; align-items: center; }
+.stack > * + * { margin-left: -6px; }
+.more { background: #e3e5ee; color: var(--text-2); }
+
+.badge { --c: var(--muted); display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 650; padding: 2px 8px 2px 7px; border-radius: 20px; color: var(--c); background: color-mix(in srgb, var(--c) 11%, white); white-space: nowrap; }
+.badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
+
+.prio { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 5px; white-space: nowrap; }
+.high { background: #fde8e8; color: #c22a2a; }
+.mid { background: #fdf2dc; color: #a15c07; }
+.low { background: #e3f1fb; color: #1d6a9a; }
+
+.due { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.soon { color: var(--warn); font-weight: 600; }
+.late { color: var(--bad); font-weight: 600; }
+
+.pwrap { display: inline-flex; align-items: center; }
+.pbar { display: inline-block; width: 80px; height: 6px; background: #eceef4; border-radius: 6px; overflow: hidden; vertical-align: middle; }
+.pbar > i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, #34d399, #16a34a); transform-origin: left; animation: grow .7s var(--ease) .1s both; transition: width .3s var(--ease); }
+.pct { font-size: 11px; color: var(--muted); margin-left: 6px; font-weight: 500; }
+@keyframes grow { from { transform: scaleX(0); } }
+
+.tag { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; background: #eff0f5; color: #555b74; border-radius: 5px; padding: 2px 7px; white-space: nowrap; }
+.tag.on { background: var(--pri); color: #fff; }
+.tag.ok { background: #e4f6ea; color: var(--ok); }
+.tag.pri { background: var(--pri-soft); color: var(--pri); }
+
+.kbd { font-family: inherit; font-size: 11px; padding: 1px 5px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; background: #fafbfd; color: var(--text-2); }
+.cnt { display: inline-block; background: #f04444; color: #fff; border-radius: 9px; font-size: 11px; padding: 0 6px; font-weight: 700; line-height: 18px; min-width: 18px; text-align: center; }
+.cnt.mute { background: #b4b8cc; }
+
+.empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 8px; color: #b0b4c8; font-size: 12px; text-align: center; }

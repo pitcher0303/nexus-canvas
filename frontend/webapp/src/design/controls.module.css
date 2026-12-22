@@ -1,0 +1,53 @@
+/* 버튼 · 입력 · 체크 · 스위치 · 세그먼트 · 필터 칩 (목업 components.css, base.css) */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--line); background: #fff; border-radius: var(--r-sm); padding: 8px 14px; cursor: pointer; white-space: nowrap; color: var(--text); font-weight: 550; box-shadow: var(--sh-1); transition: background .15s, border-color .15s, box-shadow .15s, transform .1s; }
+.btn:hover { background: #f7f8fb; border-color: #d6d9e5; }
+.btn:active { transform: scale(.97); }
+.btn:disabled { opacity: .55; cursor: default; transform: none; }
+.primary { background: linear-gradient(180deg, #6767f3, var(--pri)); border-color: var(--pri-2); color: #fff; box-shadow: 0 1px 2px rgba(70, 70, 216, .3), inset 0 1px 0 rgba(255, 255, 255, .15); }
+.primary:hover { background: linear-gradient(180deg, #5b5bf0, var(--pri-2)); border-color: var(--pri-2); }
+.danger { background: var(--bad); border-color: #b91c1c; color: #fff; }
+.danger:hover { background: #b91c1c; border-color: #b91c1c; }
+.ghost { box-shadow: none; color: var(--text-2); }
+.sm { padding: 6px 11px; font-size: 13px; }
+.lg { padding: 11px 18px; font-size: 15px; }
+.loading { opacity: .6; pointer-events: none; }
+.spin { animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.iconBtn { border: 0; background: none; cursor: pointer; padding: 6px; border-radius: 7px; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; transition: background .15s, color .15s, transform .1s; }
+.iconBtn:hover, .iconBtn.active { background: #eef0f6; color: var(--pri); }
+.iconBtn:active { transform: scale(.9); }
+.iconBtn.sm { padding: 3px; }
+.iconBtn.bordered { border: 1px solid var(--line); background: #fff; color: var(--text-2); }
+
+.input { border: 1px solid var(--line); border-radius: var(--r-sm); padding: 8px 11px; background: #fff; outline: none; transition: border-color .15s, box-shadow .15s; min-width: 0; }
+.input:hover { border-color: #d3d6e2; }
+.input:focus { border-color: var(--pri); box-shadow: 0 0 0 3px var(--pri-ring); }
+.search { position: relative; display: inline-flex; align-items: center; }
+.search > svg { position: absolute; left: 11px; color: var(--muted); pointer-events: none; }
+.search > .input { width: 100%; padding-left: 34px; background: #f3f4f8; border-color: transparent; }
+.search > .input:focus { background: #fff; }
+
+.cb { appearance: none; width: 18px; height: 18px; margin: 0; border: 1.5px solid #c5c9d8; border-radius: 6px; background: #fff; cursor: pointer; display: inline-grid; place-items: center; flex-shrink: 0; transition: background .15s, border-color .15s; }
+.cb.sm { width: 14px; height: 14px; border-radius: 4px; }
+.cb:hover { border-color: var(--pri); }
+.cb::after { content: ''; width: 5px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg) scale(0); margin-top: -2px; transition: transform .2s var(--spring); }
+.cb.sm::after { width: 4px; height: 7px; }
+.cb:checked { background: var(--ok); border-color: var(--ok); animation: pop .3s var(--spring); }
+.cb:checked::after { transform: rotate(45deg) scale(1); }
+@keyframes pop { 50% { transform: scale(1.2); } }
+
+.switch { appearance: none; width: 36px; height: 20px; margin: 0; border-radius: 20px; background: #d7dae5; position: relative; cursor: pointer; border: 0; transition: background .2s; flex-shrink: 0; }
+.switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: var(--sh-1); transition: transform .25s var(--spring); }
+.switch:checked { background: var(--pri); }
+.switch:checked::after { transform: translateX(16px); }
+
+.seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 9px; background: #eceef4; }
+.seg > button { border: 0; background: none; padding: 5px 12px; cursor: pointer; font-size: 13px; font-weight: 550; color: var(--text-2); border-radius: 7px; transition: background .2s var(--ease), color .2s, box-shadow .2s; }
+.seg > button:hover { color: var(--text); }
+.seg > button[aria-pressed='true'] { background: #fff; color: var(--text); box-shadow: var(--sh-1); }
+
+.fchip { --c: var(--pri); display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: #fff; color: var(--muted); border-radius: 20px; padding: 5px 12px 5px 10px; font-size: 13px; font-weight: 550; cursor: pointer; transition: all .2s var(--ease); }
+.fchip:hover { border-color: var(--c); color: var(--c); }
+.fchip[aria-pressed='true'] { background: color-mix(in srgb, var(--c) 10%, white); border-color: color-mix(in srgb, var(--c) 45%, white); color: var(--c); }
+.fchip[aria-pressed='true'] > svg { animation: pop .3s var(--spring); }

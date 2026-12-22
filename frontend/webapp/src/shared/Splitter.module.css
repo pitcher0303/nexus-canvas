@@ -1,0 +1,5 @@
+/* 크기 조절 손잡이 (목업 round7.css .vgrip) */
+.grip { position: sticky; top: 0; align-self: stretch; width: 12px; margin: 0 -6px; display: flex; align-items: center; justify-content: center; z-index: 3; flex-shrink: 0; }
+.btn { width: 20px; height: 48px; padding: 0; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--muted); box-shadow: var(--sh-1); cursor: grab; display: grid; place-items: center; touch-action: none; transition: height .2s var(--ease), color .15s, border-color .15s; }
+.btn:hover { color: var(--pri); border-color: #cfd1f7; height: 60px; }
+.active, .active:hover { background: var(--pri); color: #fff; border-color: var(--pri); cursor: grabbing; }

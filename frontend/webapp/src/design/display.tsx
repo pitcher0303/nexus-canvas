@@ -1,0 +1,78 @@
+// Avatar, AvatarStack, StatusBadge, PriorityTag, DueLabel, ProgressBar, Tag, Kbd, CountBadge, EmptyState
+import { CalendarClock, type LucideIcon } from 'lucide-react'
+import type { CSSProperties, ReactNode } from 'react'
+import type { IsoDate, Priority, User } from '@/domain/types'
+import { cx } from './cx'
+import { dueText, dueTone } from './due'
+import s from './display.module.css'
+
+type AvatarUser = Pick<User, 'name' | 'color'>
+
+export function Avatar({ user, size = 24 }: { user: AvatarUser; size?: number }) {
+  return (
+    <span className={s.avatar} title={user.name} aria-label={user.name}
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.45), background: user.color }}>
+      {user.name.slice(0, 1)}
+    </span>
+  )
+}
+
+export function AvatarStack({ users, max = 4, size = 24 }: { users: AvatarUser[]; max?: number; size?: number }) {
+  const shown = users.slice(0, max), rest = users.length - shown.length
+  return (
+    <span className={s.stack}>
+      {shown.map((u, i) => <Avatar key={`${i}-${u.name}`} user={u} size={size} />)}
+      {rest > 0 && <span className={cx(s.avatar, s.more)} style={{ width: size, height: size, fontSize: Math.round(size * 0.4) }}>+{rest}</span>}
+    </span>
+  )
+}
+
+/** 상태 점 + 이름. 노드 ID로 그리는 버전은 2단계(노드 공용)에서 이것을 감싼다 */
+export function StatusBadge({ name, color }: { name: string; color: string }) {
+  return <span className={s.badge} style={{ '--c': color } as CSSProperties}>{name}</span>
+}
+
+const PRIO: Record<Priority, string> = { high: '높음', mid: '보통', low: '낮음' }
+export function PriorityTag({ priority }: { priority: Priority }) {
+  return <span className={cx(s.prio, s[priority])}>{PRIO[priority]}</span>
+}
+
+export function DueLabel({ due, done }: { due: IsoDate | null; done?: boolean }) {
+  if (!due) return null
+  const tone = dueTone(due, done)
+  return (
+    <span className={cx(s.due, tone !== 'normal' && s[tone])} data-tone={tone}>
+      <CalendarClock size={13} />{dueText(due)}
+    </span>
+  )
+}
+
+/** value는 0~1. null이면 하위가 없어 진행률을 셀 수 없음 → 그리지 않는다 */
+export function ProgressBar({ value, width = 80 }: { value: number | null; width?: number }) {
+  if (value === null) return null
+  const pct = Math.round(Math.min(1, Math.max(0, value)) * 100)
+  return (
+    <span className={s.pwrap} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+      <span className={s.pbar} style={{ width }}><i style={{ width: `${pct}%` }} /></span>
+      <span className={s.pct}>{pct}%</span>
+    </span>
+  )
+}
+
+export function Tag({ tone, children }: { tone?: 'on' | 'ok' | 'pri'; children: ReactNode }) {
+  return <span className={cx(s.tag, tone && s[tone])}>{children}</span>
+}
+
+export function Kbd({ children }: { children: ReactNode }) {
+  return <kbd className={s.kbd}>{children}</kbd>
+}
+
+/** 안 읽은 수 등. 0이면 그리지 않는다, 99 넘으면 99+ */
+export function CountBadge({ count, muted }: { count: number; muted?: boolean }) {
+  if (count <= 0) return null
+  return <span className={cx(s.cnt, muted && s.mute)}>{count > 99 ? '99+' : count}</span>
+}
+
+export function EmptyState({ icon: Icon, text, children }: { icon?: LucideIcon; text: string; children?: ReactNode }) {
+  return <div className={s.empty}>{Icon && <Icon size={26} strokeWidth={1.5} />}<span>{text}</span>{children}</div>
+}

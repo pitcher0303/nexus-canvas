@@ -1,0 +1,11 @@
+/* 호버 안내 (목업 round8.css .tip) */
+.wrap { display: contents; }
+.tip { position: fixed; z-index: 400; max-width: 320px; padding: 8px 11px; border-radius: 9px; background: #1b1e2e; color: #e8e9f3; font-size: 12px; line-height: 1.45; box-shadow: var(--sh-3); pointer-events: none; animation: tip-in .14s ease; }
+.tip > b { display: block; color: #fff; font-weight: 650; }
+.tip > b + span { margin-top: 2px; }
+.tip > span { display: block; color: #b9bcd4; }
+.keys { display: flex; flex-direction: column; gap: 3px; margin-top: 4px; }
+.keys:first-child { margin-top: 0; }
+.keys > span { display: flex; align-items: center; gap: 6px; color: #d3d5e6; }
+.keys kbd { min-width: 44px; text-align: center; font-family: inherit; padding: 1px 5px; border-radius: 4px; border: 1px solid #3a3f5c; background: #2c3048; color: #fff; font-size: 10.5px; font-weight: 650; }
+@keyframes tip-in { from { opacity: 0; transform: translateY(3px); } }

@@ -1,0 +1,20 @@
+/* 마크다운 본문 (목업 chat.css .md-*, features.css .md-*) */
+.md { line-height: 1.65; overflow-wrap: anywhere; }
+.md :global(p) { margin: 0 0 6px; }
+.md :global(p:last-child) { margin-bottom: 0; }
+.md :global(h1), .md :global(h2), .md :global(h3) { font-weight: 750; letter-spacing: -.02em; margin: 8px 0 4px; }
+.md :global(h1) { font-size: 18px; } .md :global(h2) { font-size: 16px; } .md :global(h3) { font-size: 14.5px; }
+.md :global(code) { font-family: var(--mono); font-size: 12.5px; padding: 1px 5px; border-radius: 5px; background: #eceef6; border: 1px solid #e2e4ee; color: #c02659; }
+.md :global(pre) { margin: 6px 0; padding: 10px 14px; background: #161827; color: #e3e5f3; border-radius: 9px; overflow: auto; font: 12.5px/1.6 var(--mono); }
+.md :global(pre code) { background: none; border: 0; padding: 0; color: inherit; font-size: inherit; }
+.md :global(ul), .md :global(ol) { margin: 4px 0; padding-left: 20px; }
+.md :global(li) { margin: 2px 0; }
+.md :global(blockquote) { margin: 4px 0; padding: 2px 10px; border-left: 3px solid #c9ccdb; color: var(--text-2); }
+.md :global(a) { color: var(--pri); text-decoration: underline; text-underline-offset: 2px; }
+.md :global(hr) { border: 0; border-top: 1px solid var(--line); margin: 8px 0; }
+.md :global(table) { border-collapse: collapse; margin: 6px 0; }
+.md :global(th), .md :global(td) { border: 1px solid var(--line); padding: 4px 8px; }
+.md :global(.md-node) { display: inline-flex; padding: 1px 7px; border: 1px solid var(--line); border-left: 3px solid var(--pri); border-radius: 6px; background: #fff; font: 700 11.5px var(--mono); color: var(--pri); cursor: pointer; vertical-align: 1px; }
+.md :global(.md-tid) { font: 700 11.5px var(--mono); color: var(--pri); }
+.md :global(.md-mention) { color: var(--pri); background: var(--pri-soft); border-radius: 5px; padding: 1px 4px; font-weight: 600; }
+.md :global(.md-me) { background: #fff1d6; color: #9a5a06; }
