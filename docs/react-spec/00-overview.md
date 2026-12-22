@@ -27,19 +27,25 @@
 6. **폐쇄망 전제.** 외부 CDN·웹폰트·외부 API 금지. 아이콘은 인라인 SVG, npm 패키지는 사내 미러에서 받는다.
 7. **드래그는 마우스(포인터) 이벤트로.** 목업에서 HTML5 드래그 앤 드롭이 동작하지 않은 사례가 있어 `usePointerDrag` 하나로 통일한다.
 
-## 기술 기반 (제안 — 확인 필요 항목은 ⚠)
-| 항목 | 제안 |
+## 기술 기반 (확정 — 남은 ⚠는 백엔드 설계 때 정함)
+| 항목 | 결정 |
 |---|---|
-| 언어·빌드 | React 18 + TypeScript + Vite |
-| 라우팅 | React Router v6 (경로는 03-app-shell.md) |
-| 서버 데이터 | TanStack Query (조회·캐시·낙관적 갱신) |
-| 화면 상태 | Zustand (사이드바 접힘, 미리보기, 작은 창, 검색, 가족 강조, 분할 너비) |
+| 런타임·패키지 | Node 26, pnpm 12 (`frontend/webapp/pnpm-workspace.yaml`에 사내망 설정) |
+| 언어·빌드 | React 19 + TypeScript 6.0 + Vite 8, React Compiler(Babel 프리셋) |
+| 라우팅 | React Router 8 (`react-router` 패키지, 경로는 03-app-shell.md) |
+| 서버 데이터 | TanStack Query 5 (조회·캐시·낙관적 갱신) |
+| 화면 상태 | Zustand 5 (사이드바 접힘, 미리보기, 작은 창, 검색, 가족 강조, 분할 너비) |
 | 실시간 | Spring WebSocket(STOMP) 구독 훅 `useRealtime` ⚠ 백엔드 설계 시 확정 |
-| 스타일 | CSS Modules + CSS 변수 디자인 토큰 (목업 `css/base.css` 변수 이식) ⚠ |
-| 마크다운 | 목업 `md.js` 방식(먼저 이스케이프 → 허용 문법만 변환) 이식, 또는 `marked` + `DOMPurify` ⚠ |
-| 날짜 | `date-fns` |
-| 테스트 | Vitest + Testing Library, 화면 흐름은 Playwright ⚠ (폐쇄망 브라우저 설치 확인 필요) |
-| 품질 | ESLint + Prettier |
+| 스타일 | CSS Modules + CSS 변수 디자인 토큰 (`src/design/tokens.css`, 목업 `css/base.css` 이식) |
+| 아이콘 | `lucide-react` (인라인 SVG로 그려져 외부 요청 없음) |
+| 마크다운 | `marked` + `DOMPurify` |
+| 날짜 | `date-fns` 4 |
+| 가짜 API | MSW (`src/mocks/`) |
+| 컴포넌트 미리보기 | 자체 미리보기 페이지 `/dev/preview` (개발 모드에서만, 배포 빌드에 안 들어감) |
+| 테스트 | Vitest + Testing Library (jsdom). Playwright는 폐쇄망에서 브라우저 설치가 안 되어 쓰지 않는다. 화면 흐름도 Testing Library로 검증 |
+| 품질 | ESLint 10 + typescript-eslint + Prettier |
+
+> TypeScript 7은 typescript-eslint가 아직 지원하지 않아(`<6.1.0`) 6.0을 쓴다. 지원되면 올린다.
 
 ## 폴더 구조 (제안)
 ```

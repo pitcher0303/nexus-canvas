@@ -14,7 +14,7 @@
 ## 컴포넌트
 | 컴포넌트 | Props | 메모 (목업) |
 |---|---|---|
-| `Icon` | `name: IconName; size?: number` | 인라인 SVG 세트 (`js/icons.js`) |
+| `Icon` | `lucide-react` 컴포넌트를 바로 쓴다 (`IconName` 대신 `LucideIcon` 타입) | 인라인 SVG로 그려짐 (목업 `js/icons.js` 대체) |
 | `Button` | `variant?: 'default'\|'primary'\|'ghost'; size?: 'sm'\|'md'\|'lg'; icon?: IconName; loading?` | 누르면 살짝 줄어듦 |
 | `IconButton` | `icon; label` (hint로 사용) `; size?; bordered?; active?` | `label`은 반드시 넣는다 → ActionHint |
 | `Avatar` / `AvatarStack` | `userId; size?` / `userIds; max?` | |
@@ -42,5 +42,5 @@
 | `MemberPicker` | `value: Id[]; onChange; fixed?: Id[]` | 이름 알약 토글 (프로젝트 생성) |
 
 ```ts
-type MenuItem = { icon: IconName; label: string; kbd?: string; danger?: boolean; run: () => void } | 'separator';
+type MenuItem = { icon: LucideIcon; label: string; kbd?: string; danger?: boolean; run: () => void } | 'separator';
 ```
