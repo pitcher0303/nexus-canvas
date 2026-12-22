@@ -1,0 +1,49 @@
+// 도메인 타입 (docs/react-spec/01-domain-types.md). 백엔드 API와 화면이 같이 쓴다
+export type Id = string
+export type IsoDate = string // '2025-03-14'
+export type IsoDateTime = string // '2025-03-14T09:12:00+09:00'
+
+export interface User { id: Id; loginId: string; name: string; role: 'admin' | 'user'; color: string; online?: boolean }
+
+export interface Status { id: Id; name: string; done?: boolean }
+export interface Project {
+  id: Id; key: string; name: string; desc: string
+  members: Id[]; pinned: boolean; statuses: Status[]
+}
+
+export type Priority = 'high' | 'mid' | 'low'
+export interface Node {
+  id: string; projectId: Id; title: string; desc: string
+  parentId: string | null; order: number
+  statusId: Id; assigneeId: Id; priority: Priority
+  start: IsoDate | null; due: IsoDate | null
+}
+
+export interface Activity {
+  id: Id; nodeId: string; userId: Id | 'system'; at: IsoDateTime
+  kind: 'system' | 'comment' | 'chat'; text: string
+  messageId?: Id; channelId?: Id; how?: '언급' | '첨부' | '원본 메시지' | '스레드'
+}
+
+export interface Sprint { id: Id; projectId: Id; name: string; start: IsoDate; end: IsoDate }
+
+export interface Todo { id: Id; ownerId: Id; title: string; date: IsoDate; end: IsoDate | null; done: boolean; nodeIds: string[] }
+
+export type ChannelType = 'self' | 'dm' | 'group' | 'channel' | 'thread'
+export interface Channel {
+  id: Id; type: ChannelType; projectId: Id | null; name: string; members: Id[]
+  nodeId?: string; closed?: boolean
+  unread: number; muted: boolean; hidden: boolean
+}
+
+export interface FileRef { id: Id; name: string; size: number; mime: string }
+export interface Message {
+  id: Id; channelId: Id; userId: Id | 'system'; at: IsoDateTime; text: string
+  files: FileRef[]; replyTo: Id | null; fromThreadNodeId?: string; readBy: number
+}
+
+export type NotificationType = 'mention' | 'thread' | 'node' | 'assign' | 'due'
+export interface Notification {
+  id: Id; type: NotificationType; text: string; at: IsoDateTime; read: boolean
+  target: { kind: 'room' | 'thread' | 'node'; id: Id }
+}

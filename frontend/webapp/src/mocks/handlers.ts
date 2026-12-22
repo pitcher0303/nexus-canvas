@@ -1,0 +1,37 @@
+// 가짜 API (MSW). 백엔드가 생기면 이 파일만 끄고 같은 경로를 Spring이 응답한다
+// 경로 규칙: /api/<자원>. 응답은 도메인 타입 그대로 (docs/react-spec/01-domain-types.md)
+import { http, HttpResponse, delay } from 'msw'
+import { ME, projects, sprints, users } from './seed/base'
+import { channels, messages, notifications } from './seed/chat'
+import { nodes, todos } from './seed/nodes'
+
+// 화면 확인용 지연 (로딩 상태가 보이도록 아주 짧게)
+const wait = () => delay(80)
+const db = { users, projects, sprints, nodes, todos, channels, messages, notifications }
+
+export const handlers = [
+  http.get('/api/me', async () => { await wait(); return HttpResponse.json(db.users.find((u) => u.id === ME)) }),
+  http.get('/api/users', async () => { await wait(); return HttpResponse.json(db.users) }),
+  http.get('/api/projects', async () => {
+    await wait()
+    return HttpResponse.json(db.projects.filter((p) => p.members.includes(ME)))
+  }),
+  http.get('/api/projects/:pid/nodes', async ({ params }) => {
+    await wait()
+    return HttpResponse.json(db.nodes.filter((n) => n.projectId === params.pid))
+  }),
+  http.get('/api/projects/:pid/sprints', async ({ params }) => {
+    await wait()
+    return HttpResponse.json(db.sprints.filter((s) => s.projectId === params.pid))
+  }),
+  http.get('/api/todos', async () => { await wait(); return HttpResponse.json(db.todos.filter((t) => t.ownerId === ME)) }),
+  http.get('/api/channels', async () => {
+    await wait()
+    return HttpResponse.json(db.channels.filter((c) => c.members.includes(ME) && !c.hidden))
+  }),
+  http.get('/api/channels/:cid/messages', async ({ params }) => {
+    await wait()
+    return HttpResponse.json(db.messages.filter((m) => m.channelId === params.cid))
+  }),
+  http.get('/api/notifications', async () => { await wait(); return HttpResponse.json(db.notifications) }),
+]
