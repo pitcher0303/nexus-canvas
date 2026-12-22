@@ -1,4 +1,6 @@
 // 해시 라우터 + 수신 메시지 시뮬레이션 (실제로는 WebSocket으로 수신)
+// 다시 그려도 스크롤을 유지할 영역 (채팅 메시지 목록은 각 화면의 after()가 맨 아래로 맞춘다)
+NX.scrollAreas = ['.content', '.board-wrap', '.g-right', '.g-left', '.ch-list', '.hp-list', '.home-main', '.cal-side', '.th-inbox', '.activity'];
 NX.render = () => {
   const [route, ...params] = location.hash.replace(/^#\/?/, '').split('/');
   const r = NX.views[route] ? route : 'dashboard', view = NX.views[r];
@@ -7,9 +9,12 @@ NX.render = () => {
   // 스레드 작은 창을 펼친 채 채팅으로 오면 같은 스레드를 채팅 옆 패널로 옮긴다 (다른 작은 창은 채팅을 나가면 다시 보인다)
   if (r === 'chat' && NX.thWin.id) { NX.state.chat.thread = NX.thWin.id; NX.mini.close(NX.mini.active); }
   NX.menuClose();
+  // 같은 화면을 다시 그릴 때(고정·필터·상태 변경 등)는 스크롤 위치를 그대로 유지한다. 다른 화면으로 갈 때만 맨 위에서 시작
+  const keep = !changed ? NX.scrollAreas.map((s) => { const el = NX.$(s); return el && [el.scrollTop, el.scrollLeft]; }) : [];
   const html = view.render(...params);
   NX.$('#app').innerHTML = view.bare ? html : NX.shell(r, html);
   if (view.after) view.after(...params);
+  keep.forEach((p, i) => { const el = p && NX.$(NX.scrollAreas[i]); if (el) { el.scrollTop = p[0]; el.scrollLeft = p[1]; } });
   NX.motion.apply(changed);
   NX.peek.render(false);   // 열려 있는 미리보기도 최신 데이터로 갱신
   NX.thWin.render();       // 떠 있는 스레드 창도 갱신

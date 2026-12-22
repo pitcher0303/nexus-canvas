@@ -1,0 +1,19 @@
+/* ── 작은 창: 머리를 끌어 이동, 가장자리·모서리를 끌어 크기 조절 ── */
+.thwin .th-head { cursor: move; user-select: none; }
+.thwin .th-head button, .thwin .th-head a { cursor: pointer; }
+.thwin.moving { transition: none; box-shadow: 0 30px 70px rgba(17, 19, 31, .3), 0 0 0 2px #c4b5fd; }
+.thwin.moved { height: auto; }
+.thwin .rz { position: absolute; z-index: 6; }
+.thwin .rz-n, .thwin .rz-s { left: 10px; right: 10px; height: 6px; cursor: ns-resize; }
+.thwin .rz-n { top: 0; } .thwin .rz-s { bottom: 0; }
+.thwin .rz-e, .thwin .rz-w { top: 10px; bottom: 10px; width: 6px; cursor: ew-resize; }
+.thwin .rz-e { right: 0; } .thwin .rz-w { left: 0; }
+.thwin .rz-ne, .thwin .rz-nw, .thwin .rz-se, .thwin .rz-sw { width: 14px; height: 14px; }
+.thwin .rz-ne { top: 0; right: 0; cursor: nesw-resize; } .thwin .rz-sw { bottom: 0; left: 0; cursor: nesw-resize; }
+.thwin .rz-nw { top: 0; left: 0; cursor: nwse-resize; } .thwin .rz-se { bottom: 0; right: 0; cursor: nwse-resize; }
+/* 오른쪽 아래 모서리에 크기 조절 표시 */
+.thwin .rz-se::after { content: ''; position: absolute; right: 3px; bottom: 3px; width: 8px; height: 8px; border-right: 2px solid #c3c7d6; border-bottom: 2px solid #c3c7d6; border-radius: 0 0 3px 0; }
+.thwin:hover .rz-se::after { border-color: #9333ea; }
+/* ── 메시지 간격: 이어진 메시지도 줄 사이가 너무 붙지 않게 ── */
+.msg.cont { padding-top: 3px; padding-bottom: 3px; }
+.msg { padding-top: 7px; padding-bottom: 7px; }

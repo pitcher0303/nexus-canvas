@@ -111,7 +111,8 @@ NX.views.chat = {
 NX.views.chat.msg = (m, i, arr) => {
   if (m.user === 'system') return `<div class="msg-sys"><span>${NX.ui.richText(m.text)}</span><span class="muted">${m.time}</span></div>`;
   const prev = arr && arr[i - 1], mine = m.user === NX.data.me, u = NX.user(m.user);
-  const cont = prev && prev.user === m.user && !m.replyTo;
+  // 이어진 메시지로 묶는 건 같은 사람이 같은 시각에 연달아 보낸 경우만 (나와의 대화처럼 한 사람만 있는 방이 다 붙지 않게)
+  const cont = prev && prev.user === m.user && prev.time === m.time && !m.replyTo;
   const ref = m.replyTo && NX.findMsg(m.replyTo);
   const refHtml = m.replyTo ? `<button class="reply-ref" data-act="jump-msg" data-id="${m.replyTo}" title="원글로 이동">${NX.icon('reply', 12)}
     <b>${ref ? NX.esc(NX.user(ref.user).name) : ''}</b><span class="ellipsis">${ref ? NX.esc(NX.mdPlain(ref.text, 46)) : '삭제된 메시지입니다'}</span></button>` : '';

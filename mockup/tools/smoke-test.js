@@ -286,6 +286,27 @@ run('gantt highlights my nodes', () => {
   if (!h.includes('mine-only')) throw new Error('only mode');
   NX.state.sch.mine = 'mark';
 });
+run('re-render on same view restores scroll (pin does not jump to top)', () => {
+  go('kanban'); const c = nodes['.content'];
+  c.scrollTop = 640;
+  const orig = document.querySelector; let reset = false;
+  document.querySelector = (s) => { const el = orig(s); if (s === '#app' && !reset) { reset = true; c.scrollTop = 0; } return el; };   // innerHTML 교체로 스크롤이 0이 되는 상황 흉내
+  NX.state.kanban.focus = 'NX-110'; NX.render();
+  document.querySelector = orig; NX.state.kanban.focus = null;
+  if (c.scrollTop !== 640) throw new Error(`scrollTop ${c.scrollTop}`);
+});
+run('self chat messages are not glued together', () => {
+  go('chat/self'); const h = nodes['#app'].innerHTML;
+  if ((h.match(/class="msg mine cont/g) || []).length) throw new Error('self messages collapsed');
+});
+run('mini window geometry: drag/resize clamp + style', () => {
+  const g = NX.mini.clamp({ left: -50, top: 9999, w: 100, h: 100 });
+  if (g.w < 320 || g.h < 280 || g.left < 8) throw new Error('clamp');
+  NX.mini.geo = { left: 100, top: 80, w: 420, h: 500 };
+  go('kanban'); NX.openRoomMini('c1');
+  const h = nodes['#thwin-root'].innerHTML; if (!h.includes('left:100px') || !h.includes('data-rz="se"')) throw new Error('geo not applied');
+  NX.mini.geo = null; NX.mini.wins = []; NX.mini.active = null;
+});
 run('brand renamed', () => { go('dashboard'); if (!nodes['#app'].innerHTML.includes('Canvas')) throw new Error('no Nexus Canvas'); });
 console.log(fail ? `${fail} FAILED` : 'ALL PASSED');
 process.exitCode = fail ? 1 : 0;

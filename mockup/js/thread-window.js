@@ -52,7 +52,8 @@ NX.mini.render = (anim) => {
   const body = w && (w.kind === 'thread' ? NX.views.chat.thread(w.id, NX.nodeRoom(w.id).ch, { win: true }) : NX.mini.room(NX.data.channels.find((c) => c.id === w.id)));
   root.innerHTML = `${dock.length ? `<div class="mini-dock" style="right:${right}px">${dock.map((x) => `<div class="thwin-bar" data-act="mini-open" data-kind="${x.kind}" data-id="${x.id}" title="펼치기">
       ${NX.mini.barHtml(x)}<button class="icon-btn sm" data-act="mini-close" data-key="${x.key}" title="닫기">${NX.icon('x', 12)}</button></div>`).join('')}</div>` : ''}
-    ${w ? `<div class="thwin ${anim ? 'enter' : ''}" style="right:${right}px;bottom:${dock.length ? 66 : 20}px">${body}</div>` : ''}`;
+    ${w ? `<div class="thwin ${anim ? 'enter' : ''} ${NX.mini.geo ? 'moved' : ''}" style="${NX.mini.style(right, dock.length ? 66 : 20)}">${body}
+      ${['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].map((d) => `<i class="rz rz-${d}" data-rz="${d}"></i>`).join('')}</div>` : ''}`;
   const m = root.querySelector('.th-msgs'); if (m) m.scrollTop = m.scrollHeight;
   if (NX.mini.focus || NX.state.chat.thFocus) { NX.mini.focus = false; NX.state.chat.thFocus = false; const ta = root.querySelector('#th-input, .mini-input'); if (ta) ta.focus(); }
 };
@@ -66,5 +67,41 @@ NX.on('keydown', '.mini-input', (e, el) => {
   NX.postMessage(el.value.trim(), [], null, el.dataset.room); el.value = '';
   NX.mini.focus = true; NX.mini.render();
 });
+// 위치·크기: 처음엔 오른쪽 아래 고정. 머리를 끌어 옮기거나 가장자리·모서리를 끌어 크기를 바꾸면 그 값을 기억한다 (모든 작은 창 공통)
+NX.mini.geo = null;   // { left, top, w, h }
+NX.mini.style = (right, bottom) => {
+  const g = NX.mini.geo;
+  return g ? `left:${g.left}px;top:${g.top}px;width:${g.w}px;height:${g.h}px` : `right:${right}px;bottom:${bottom}px`;
+};
+NX.mini.clamp = (g) => {
+  const W = window.innerWidth, H = window.innerHeight;
+  g.w = Math.max(320, Math.min(g.w, W - 16)); g.h = Math.max(280, Math.min(g.h, H - 16));
+  g.left = Math.max(8, Math.min(g.left, W - g.w - 8)); g.top = Math.max(8, Math.min(g.top, H - g.h - 8));
+  return g;
+};
+NX.mini.drag = (e, win, dir) => {
+  e.preventDefault();
+  const r = win.getBoundingClientRect(), x0 = e.clientX, y0 = e.clientY, s = { left: r.left, top: r.top, w: r.width, h: r.height };
+  win.classList.add('moving', 'moved'); document.body.classList.add('is-resizing');
+  const move = (ev) => {
+    const dx = ev.clientX - x0, dy = ev.clientY - y0, g = { ...s };
+    if (!dir) { g.left += dx; g.top += dy; }
+    if (dir && dir.includes('e')) g.w += dx;
+    if (dir && dir.includes('s')) g.h += dy;
+    if (dir && dir.includes('w')) { g.w -= dx; g.left += dx; }
+    if (dir && dir.includes('n')) { g.h -= dy; g.top += dy; }
+    if (dir && dir.includes('w') && g.w < 320) { g.left -= 320 - g.w; }
+    if (dir && dir.includes('n') && g.h < 280) { g.top -= 280 - g.h; }
+    NX.mini.geo = NX.mini.clamp(g);
+    Object.assign(win.style, { left: `${g.left}px`, top: `${g.top}px`, width: `${g.w}px`, height: `${g.h}px`, right: 'auto', bottom: 'auto' });
+  };
+  const up = () => { win.classList.remove('moving'); document.body.classList.remove('is-resizing'); document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); };
+  document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
+};
+NX.on('mousedown', '.thwin .th-head', (e, el) => { if (e.button === 0 && !e.target.closest('button, a, input')) NX.mini.drag(e, el.closest('.thwin'), null); });
+NX.on('mousedown', '.thwin [data-rz]', (e, el) => { if (e.button === 0) NX.mini.drag(e, el.closest('.thwin'), el.dataset.rz); });
+// 머리를 두 번 누르면 원래 자리·크기(오른쪽 아래)로
+document.addEventListener('dblclick', (e) => { const h = e.target.closest && e.target.closest('.thwin .th-head'); if (h && !e.target.closest('button, a')) { NX.mini.geo = null; NX.mini.render(); } });
+window.addEventListener('resize', () => { if (NX.mini.geo) { NX.mini.clamp(NX.mini.geo); NX.mini.render(); } });
 // 노드 상세·노드 화면의 [스레드] 버튼도 작은 창으로 연다
 NX.on('click', '[data-act=open-thread]', (e, el) => NX.openThread(el.dataset.id));
