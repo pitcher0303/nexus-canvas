@@ -1,0 +1,56 @@
+// 3단계 앱 틀: 검색·명령 창, 작은 창, 알림 벨
+import { act, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { openThread } from '@/shared/openThread'
+import { renderRoute } from '@/test/render'
+
+const ready = async (path = '/') => { const r = renderRoute(path); await screen.findByText('NX · Nexus 플랫폼'); return r }
+
+describe('CommandPalette', () => {
+  it('Ctrl+K로 열고 # 범위로 노드를 찾아 Enter로 미리보기를 연다', async () => {
+    await ready()
+    await userEvent.keyboard('{Control>}k{/Control}')
+    const dialog = await screen.findByRole('dialog', { name: '검색·명령' })
+    await userEvent.type(within(dialog).getByLabelText('검색어'), '#칸반')
+    expect(await within(dialog).findByRole('option', { name: /NX-110 칸반 보드/ })).toHaveAttribute('aria-selected', 'true')
+    await userEvent.keyboard('{Enter}')
+    expect(screen.queryByRole('dialog', { name: '검색·명령' })).not.toBeInTheDocument()
+    expect(await screen.findByRole('complementary', { name: '노드 미리보기' })).toBeInTheDocument()
+  })
+
+  it('입력 중이 아닐 때 > 를 누르면 명령 범위로 열리고, 명령을 실행한다', async () => {
+    const { router } = await ready()
+    await userEvent.keyboard('>')
+    const input = await screen.findByLabelText('검색어')
+    expect(input).toHaveValue('>')
+    await userEvent.type(input, '일정관리{Enter}')
+    expect(router.state.location.pathname).toBe('/schedule')
+  })
+})
+
+describe('작은 창', () => {
+  it('채팅 밖에서 스레드를 열면 작은 창으로 뜨고, 최소화하면 독으로 간다', async () => {
+    await ready()
+    act(() => openThread('NX-103'))
+    const win = await screen.findByRole('region', { name: '작은 창' })
+    expect(await within(win).findByText('채팅 UI 1차 구현 완료했습니다. 리뷰 부탁드려요')).toBeInTheDocument()
+    await userEvent.type(within(win).getByLabelText('메시지 입력'), '확인했어요{Enter}')
+    expect(await within(win).findByText('확인했어요')).toBeInTheDocument()
+    await userEvent.click(within(win).getByRole('button', { name: '최소화' }))
+    expect(screen.queryByRole('region', { name: '작은 창' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'NX-103 스레드' }))
+    expect(await screen.findByRole('region', { name: '작은 창' })).toBeInTheDocument()
+  })
+})
+
+describe('알림 벨', () => {
+  it('안 읽은 수를 보여 주고 누르면 최근 알림과 모든 알림 보기가 나온다', async () => {
+    await ready()
+    const bell = await screen.findByRole('button', { name: '알림 2개' })
+    await userEvent.click(bell)
+    const pop = screen.getByRole('region', { name: '최근 알림' })
+    expect(within(pop).getByText('NX-103 상태가 리뷰로 변경되었습니다')).toBeInTheDocument()
+    expect(within(pop).getByRole('link', { name: '모든 알림 보기' })).toHaveAttribute('href', '/notifications')
+  })
+})

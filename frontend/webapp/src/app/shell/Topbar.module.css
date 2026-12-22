@@ -11,6 +11,22 @@
 .grow { flex: 1; }
 .primary { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--pri-2); border-radius: var(--r-sm); padding: 6px 11px; font-size: 13px; font-weight: 550; color: #fff; background: linear-gradient(180deg, #6767f3, var(--pri)); cursor: pointer; }
 .primary:disabled { opacity: .6; cursor: default; }
-.bell { position: relative; padding: 8px; border-radius: 8px; color: var(--text-2); display: flex; }
+.bellWrap { position: relative; }
+.bell { position: relative; padding: 8px; border-radius: 8px; color: var(--text-2); display: flex; border: 0; background: none; cursor: pointer; }
+.ring > svg { animation: ring .8s ease; transform-origin: 50% 2px; }
+@keyframes ring { 15% { transform: rotate(14deg); } 30% { transform: rotate(-12deg); } 45% { transform: rotate(9deg); } 60% { transform: rotate(-6deg); } 75% { transform: rotate(3deg); } }
+.pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 90; width: 360px; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--sh-3); padding: 6px; animation: pop .18s var(--ease); }
+@keyframes pop { from { opacity: 0; transform: translateY(-4px); } }
+.popHead { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px 8px; }
+.popHead > button { border: 0; background: none; color: var(--pri); font-size: 12px; font-weight: 600; cursor: pointer; }
+.noti { width: 100%; display: flex; align-items: flex-start; gap: 9px; border: 0; background: none; text-align: left; padding: 8px; border-radius: 8px; cursor: pointer; font-size: 13px; color: var(--text-2); }
+.noti:hover { background: #f5f6fb; }
+.noti > span { flex: 1; line-height: 1.45; }
+.noti > time { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.noti > svg { margin-top: 2px; color: var(--muted); flex-shrink: 0; }
+.unread { color: var(--text); font-weight: 550; }
+.unread > svg { color: var(--pri); }
+.none { padding: 18px; text-align: center; color: var(--muted); font-size: 13px; }
+.all { display: block; text-align: center; padding: 8px; margin-top: 4px; border-top: 1px solid var(--line-2); font-size: 12.5px; font-weight: 600; }
 .bell:hover { background: #f1f2f7; }
 .cnt { position: absolute; top: 2px; right: 0; background: #f04444; color: #fff; border: 2px solid #fff; border-radius: 9px; font-size: 11px; font-weight: 700; line-height: 14px; padding: 0 5px; }

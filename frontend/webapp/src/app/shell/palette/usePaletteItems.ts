@@ -1,0 +1,105 @@
+// 검색 결과 만들기. 노드·Todo·대화방·사람은 캐시에서, 메시지는 서버 검색 API
+import { useQuery } from '@tanstack/react-query'
+import { ChartGantt, CalendarDays, Check, CircleCheck, ExternalLink, Folder, Hash, House, LayoutTemplate, ListPlus, MessageSquare, MessagesSquare, PanelLeft, Pin, Plus, SquareKanban, Bell, CalendarArrowUp, type LucideIcon, User } from 'lucide-react'
+import { useNavigate } from 'react-router'
+import { api, useAllNodes, useChannels, useMe, useProjects, useTodos, useUsers } from '@/domain/api'
+import type { Message } from '@/domain/types'
+import { roomIcon, roomName } from '@/features/chat/room'
+import { useNodeActions } from '@/features/node/useNodeActions'
+import { todoDateText } from '@/features/todo/todoMenu'
+import { todayIso, useTodoActions } from '@/features/todo/useTodoActions'
+import type { MenuItem } from '@/shared/contextMenu'
+import { openRoom } from '@/shared/openRoom'
+import { toast } from '@/design/toast'
+import { parseQuery } from '@/stores/palette'
+import { useUiStore } from '@/stores/ui'
+
+export interface PaletteItem {
+  kind: 'node' | 'room' | 'person' | 'message' | 'todo' | 'command'
+  id: string
+  icon: LucideIcon
+  label: string
+  sub?: string
+  primary: () => void
+  actions?: MenuItem[]
+}
+
+const GROUP: Record<PaletteItem['kind'], string> = { node: '노드', room: '대화방', person: '사람', message: '메시지', todo: 'Todo', command: '명령' }
+export const groupName = (k: PaletteItem['kind']) => GROUP[k]
+
+const has = (q: string, ...texts: (string | undefined)[]) => !q || texts.some((t) => t?.toLowerCase().includes(q.toLowerCase()))
+
+export function usePaletteItems(query: string): PaletteItem[] {
+  const [scope, q] = parseQuery(query)
+  const navigate = useNavigate()
+  const nodes = useAllNodes()
+  const projects = useProjects().data ?? []
+  const channels = useChannels().data ?? []
+  const users = useUsers().data ?? []
+  const todos = useTodos().data ?? []
+  const me = useMe().data
+  const na = useNodeActions()
+  const ta = useTodoActions()
+  const ui = useUiStore.getState
+  const searchMsgs = (scope === '$' || scope === '') && q.length >= 2
+  const msgs = useQuery({ queryKey: ['search', 'messages', q], queryFn: () => api<Message[]>(`/search/messages?q=${encodeURIComponent(q)}`), enabled: searchMsgs }).data ?? []
+  const limit = scope ? 30 : 5
+  const want = (s: string) => !scope || scope === s
+
+  const nodeItems: PaletteItem[] = !want('#') ? [] : nodes.filter((n) => has(q, n.id, n.title)).slice(0, limit).map((n) => ({
+    kind: 'node', id: n.id, icon: Hash, label: `${n.id} ${n.title}`, sub: projects.find((p) => p.id === n.projectId)?.name,
+    primary: () => na.open(n.id),
+    actions: [
+      { icon: ExternalLink, label: '상세', run: () => na.open(n.id) },
+      { icon: MessagesSquare, label: '스레드 작은 창', run: () => na.openThread(n.id) },
+      { icon: ListPlus, label: 'Todo로 추가', run: () => na.addTodo(n.id, n.title) },
+      { icon: Pin, label: '칸반에서 가족 강조해 보기', run: () => { ui().setProject(n.projectId); void na.toggleFamilyFocus(n.id); navigate('/kanban') } },
+      { icon: LayoutTemplate, label: '노드 화면', run: () => navigate(`/nodes/${n.id}`) },
+    ],
+  }))
+  const roomItems: PaletteItem[] = !want('@') ? [] : channels.filter((c) => c.type !== 'thread' && has(q, roomName(c, users, me?.id))).slice(0, limit).map((c) => ({
+    kind: 'room', id: c.id, icon: roomIcon(c), label: roomName(c, users, me?.id), sub: projects.find((p) => p.id === c.projectId)?.name,
+    primary: () => openRoom(c.id, { mini: true }),
+    actions: [
+      { icon: MessageSquare, label: '작은 창으로 열기', run: () => openRoom(c.id, { mini: true }) },
+      { icon: ExternalLink, label: '채팅에서 열기', run: () => openRoom(c.id) },
+    ],
+  }))
+  const dmOf = (uid: string) => channels.find((c) => c.type === 'dm' && c.members.includes(uid))
+  const personItems: PaletteItem[] = !want('@') ? [] : users.filter((u) => u.id !== me?.id && has(q, u.name, u.loginId)).slice(0, limit).map((u) => ({
+    kind: 'person', id: u.id, icon: User, label: u.name, sub: u.loginId,
+    primary: () => { const dm = dmOf(u.id); if (dm) openRoom(dm.id, { mini: true }); else toast(`${u.name}님과의 1:1 대화는 채팅 화면에서 만들 수 있어요`) },
+  }))
+  const msgItems: PaletteItem[] = !searchMsgs ? [] : msgs.slice(0, limit).map((m) => {
+    const c = channels.find((x) => x.id === m.channelId)
+    return {
+      kind: 'message', id: m.id, icon: MessageSquare, label: m.text.replace(/\s+/g, ' ').slice(0, 80),
+      sub: `${roomName(c, users, me?.id)} · ${users.find((u) => u.id === m.userId)?.name ?? ''}`,
+      primary: () => openRoom(m.channelId, { mini: true }),
+      actions: [
+        { icon: MessageSquare, label: '작은 창에서 보기', run: () => openRoom(m.channelId, { mini: true }) },
+        { icon: ExternalLink, label: '채팅에서 원글 보기', run: () => navigate(`/chat/${m.channelId}?m=${m.id}`) },
+      ],
+    }
+  })
+  const todoItems: PaletteItem[] = !want('!') ? [] : todos.filter((t) => has(q, t.title)).slice(0, limit).map((t) => ({
+    kind: 'todo', id: t.id, icon: CircleCheck, label: t.title, sub: `${todoDateText(t)}${t.done ? ' · 완료' : ''}`,
+    primary: () => ta.open(t.id),
+    actions: [
+      { icon: Check, label: t.done ? '완료 되돌리기' : '완료', run: () => void ta.toggleDone(t.id) },
+      { icon: CalendarArrowUp, label: '오늘로 옮기기', run: () => void ta.moveTo(t.id, todayIso()) },
+    ],
+  }))
+  const go = (path: string) => () => navigate(path)
+  const commands: [string, LucideIcon, () => void][] = [
+    ['새 노드', Plus, () => na.addRoot()], ['새 Todo', ListPlus, () => ta.openQuickAdd()],
+    ['홈으로', House, go('/')], ['채팅', MessageSquare, go('/chat')], ['칸반', SquareKanban, go('/kanban')],
+    ['Todo · 캘린더', CalendarDays, go('/calendar')], ['일정관리', ChartGantt, go('/schedule')], ['프로젝트', Folder, go('/projects')], ['알림', Bell, go('/notifications')],
+    ['밀린 할 일 오늘로', CalendarArrowUp, () => void ta.moveOverdueToToday()], ['사이드바 접기/펼치기', PanelLeft, () => ui().toggleNav()],
+    ...projects.map((p): [string, LucideIcon, () => void] => [`프로젝트 전환: ${p.key} · ${p.name}`, Folder, () => ui().setProject(p.id)]),
+  ]
+  const cmdItems: PaletteItem[] = !want('>') ? [] : commands.filter(([l]) => has(q, l)).slice(0, scope ? 40 : 5)
+    .map(([label, icon, run]) => ({ kind: 'command', id: label, icon, label, primary: run }))
+
+  return [...nodeItems, ...roomItems, ...personItems, ...msgItems, ...todoItems, ...cmdItems]
+}

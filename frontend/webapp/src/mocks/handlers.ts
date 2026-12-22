@@ -3,6 +3,7 @@
 import { http, HttpResponse, delay } from 'msw'
 import { ME, projects, sprints, users } from './seed/base'
 import { channels, messages, notifications } from './seed/chat'
+import { chatHandlers } from './chatMutations'
 import { mutationHandlers, store } from './mutations'
 
 // 화면 확인용 지연 (로딩 상태가 보이도록 아주 짧게)
@@ -16,6 +17,7 @@ const db = {
 
 export const handlers = [
   ...mutationHandlers,
+  ...chatHandlers,
   http.get('/api/me', async () => { await wait(); return HttpResponse.json(db.users.find((u) => u.id === ME)) }),
   http.get('/api/users', async () => { await wait(); return HttpResponse.json(db.users) }),
   http.get('/api/projects', async () => {
