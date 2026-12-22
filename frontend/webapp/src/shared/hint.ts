@@ -1,5 +1,5 @@
 // 호버 안내 등록부 (목업 js/tip.js). 요소 → 안내 내용. 버튼은 data-hint="제목|설명" 으로도 된다
-import { useEffect, type RefObject } from 'react'
+import { useEffect, useState, type RefObject } from 'react'
 
 export interface Hint {
   title?: string
@@ -18,6 +18,17 @@ export function useActionHint(ref: RefObject<Element | null>, hint: Hint | null)
     registry.set(el, hint)
     return () => { registry.delete(el) }
   }, [ref, hint])
+}
+
+/** 콜백 ref 버전: 돌려준 함수를 요소의 ref에 넣으면 안내가 붙는다 (createElement로 그릴 때) */
+export function useHintRef(hint: Hint | null) {
+  const [el, setEl] = useState<Element | null>(null)
+  useEffect(() => {
+    if (!el || !hint) return
+    registry.set(el, hint)
+    return () => { registry.delete(el) }
+  }, [el, hint])
+  return setEl
 }
 
 /** 마우스 아래 요소에서 가장 가까운 안내를 찾는다 */

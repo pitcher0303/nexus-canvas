@@ -1,0 +1,20 @@
+/* 노드 칩 · 트리 · 미리보기 (목업 components.css .tchip, peek.css) */
+.chip { --c: var(--pri); display: inline-flex; align-items: center; gap: 7px; max-width: 100%; padding: 3px 9px 3px 8px; margin: 1px 2px; border: 1px solid var(--line); border-left: 3px solid var(--c); border-radius: 7px; background: #fff; color: var(--text); font-size: 13px; vertical-align: middle; box-shadow: var(--sh-1); cursor: pointer; transition: transform .15s var(--ease), box-shadow .15s; outline: none; }
+.chip:hover, .chip:focus-visible { transform: translateY(-1px); box-shadow: var(--sh-2); }
+.chip > b { font: 700 11.5px var(--mono); color: var(--pri); white-space: nowrap; }
+.chipTitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.chipDone .chipTitle { color: var(--muted); text-decoration: line-through; }
+
+.tree { list-style: none; margin: 0; padding: 0; }
+.tree .tree { margin-left: 13px; border-left: 1px dashed #dfe2ec; padding-left: 6px; }
+.row { display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 8px; cursor: pointer; transition: background .15s; outline: none; font-size: 13px; }
+.row:hover, .row:focus-visible { background: #f6f7fb; }
+.row.current { background: var(--pri-soft); }
+.row > b { font: 700 11.5px var(--mono); color: var(--pri); white-space: nowrap; }
+.rowTitle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rowDone .rowTitle { color: var(--muted); text-decoration: line-through; }
+.tog { width: 20px; height: 20px; border: 0; background: none; cursor: pointer; color: var(--muted); padding: 0; flex-shrink: 0; display: inline-grid; place-items: center; border-radius: 5px; }
+.tog:hover { background: #eceef4; color: var(--pri); }
+.tog > svg { transition: transform .22s var(--ease); }
+.tog[aria-expanded='true'] > svg { transform: rotate(90deg); }
+.togSpace { width: 20px; flex-shrink: 0; }

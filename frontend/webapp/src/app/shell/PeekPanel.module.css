@@ -1,0 +1,8 @@
+/* 미리보기 패널 (목업 peek.css) */
+.panel { position: fixed; top: 0; right: 0; bottom: 0; z-index: 60; display: flex; background: var(--panel); border-left: 1px solid var(--line); box-shadow: -12px 0 32px rgba(17, 19, 31, .08); animation: slide-in .28s var(--ease); }
+.panel > div:first-child { margin: 0 0 0 -10px; }
+.body { position: relative; flex: 1; min-width: 0; overflow: auto; padding: 18px 22px 40px 14px; animation: fade-in .2s; }
+.close { position: absolute; top: 12px; right: 12px; z-index: 1; }
+.body > :last-child { padding-right: 32px; }
+@keyframes slide-in { from { transform: translateX(40px); opacity: 0; } }
+@keyframes fade-in { from { opacity: 0; } }

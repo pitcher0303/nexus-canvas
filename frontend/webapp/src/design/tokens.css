@@ -24,6 +24,9 @@ input, select, textarea, button { font: inherit; color: inherit; letter-spacing:
 ::placeholder { color: #a3a8bd; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: #d7dae6; border-radius: 10px; border: 3px solid transparent; background-clip: content-box; }
+/* 끌기: 원래 자리는 흐리게, 놓을 대상은 점선 테두리 (usePointerDrag) */
+[data-drag-source] { opacity: .4; }
+[data-drop-target] { outline: 2px dashed var(--pri); outline-offset: 2px; }
 /* 크기 조절·끌기 중: 커서 고정, 글자 선택 막기 (useSplitter, usePointerDrag) */
 body[data-dragging], body[data-dragging] * { cursor: grabbing !important; user-select: none; }
 @media (prefers-reduced-motion: reduce) {

@@ -17,4 +17,8 @@
 - Windows는 파일 이름 대소문자를 구분하지 않는다. `markdown.ts`와 `Markdown.tsx`처럼 대소문자만 다른 이름을 만들지 않는다.
 
 ## 진행 상황
-- `docs/react-spec/11-build-order.md` 기준. 0단계(기반)와 1단계(기본 UI, `/dev/preview`) 완료. 다음은 2단계 공용 도메인.
+- `docs/react-spec/11-build-order.md` 기준. 0단계(기반), 1단계(기본 UI, `/dev/preview`), 2단계(공용 도메인) 완료. 다음은 3단계 앱 틀.
+- 사용자 요청: 단계마다 묻지 말고 끝까지 이어서 진행한다.
+- 규칙은 `src/domain/nodeRules.ts`, `todoRules.ts` 순수 함수 하나로 두고, 가짜 API(`mocks/mutations.ts`)와 화면(낙관적 갱신)이 같이 쓴다.
+- 스레드 열기는 `shared/openThread.ts` 하나. 작은 창·채팅 단계에서 `setThreadOpener`로 실제 동작을 등록한다.
+- 백그라운드 터미널(`control_pwsh_process`)로 `bash.exe ./run.sh`를 띄우면 앞 터미널이 막혀도 실행된다.

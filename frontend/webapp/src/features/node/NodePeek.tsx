@@ -1,0 +1,91 @@
+// NodePeek: 미리보기 패널 안의 노드 내용 (docs/react-spec/04-node.md)
+import { differenceInCalendarDays, parseISO } from 'date-fns'
+import { Ellipsis, ListPlus, Maximize2, MessagesSquare, Pencil } from 'lucide-react'
+import { useState } from 'react'
+import { useNavigate } from 'react-router'
+import { Button, IconButton } from '@/design/Button'
+import { EmptyState, ProgressBar } from '@/design/display'
+import { DateInput, Select } from '@/design/inputs'
+import { useUsers } from '@/domain/api'
+import type { Priority } from '@/domain/types'
+import { openMenu } from '@/shared/contextMenu'
+import { Markdown } from '@/shared/Markdown'
+import { MarkdownEditor } from '@/shared/MarkdownEditor'
+import { useUiStore } from '@/stores/ui'
+import { nodeMenuItems } from './nodeMenu'
+import { NodeTree } from './NodeTree'
+import { useNodeActions } from './useNodeActions'
+import { useNodeInfo } from './useNodeInfo'
+import s from './NodePeek.module.css'
+
+const PRIO: [Priority, string][] = [['high', '높음'], ['mid', '보통'], ['low', '낮음']]
+
+export function NodePeek({ nodeId }: { nodeId: string }) {
+  const info = useNodeInfo(nodeId)
+  const actions = useNodeActions()
+  const users = useUsers().data ?? []
+  const familyFocus = useUiStore((st) => st.familyFocus)
+  const navigate = useNavigate()
+  const [editDesc, setEditDesc] = useState<string | null>(null)
+  if (!info.node) return <EmptyState text={info.loading ? '불러오는 중…' : `${nodeId} 노드를 찾을 수 없어요`} />
+  const { node, project } = info
+  const days = node.start && node.due ? differenceInCalendarDays(parseISO(node.due), parseISO(node.start)) + 1 : null
+  return (
+    <div className={s.peek}>
+      <div className={s.head}>
+        <span className={s.path}>
+          <span>{project.key}</span>
+          {info.ancestors.map((a) => <button key={a.id} type="button" onClick={() => actions.open(a.id)}>› {a.id}</button>)}
+          <b>› {node.id}</b>
+        </span>
+        <Button size="sm" icon={ListPlus} onClick={() => actions.addTodo(node.id, node.title)}>Todo로 추가</Button>
+        <IconButton icon={MessagesSquare} label="노드 스레드" onClick={() => actions.openThread(node.id)} />
+        <IconButton icon={Ellipsis} label="노드 메뉴" onClick={(e) => openMenu(e, nodeMenuItems(actions, node, project, info.nodes, familyFocus), `${node.id} ${node.title}`)} />
+        <IconButton icon={Maximize2} label="전체 화면" onClick={() => navigate(`/nodes/${node.id}`)} />
+      </div>
+      <h2 className={s.title}>{node.title}</h2>
+      <dl className={s.meta}>
+        <dt>상태</dt>
+        <dd><Select aria-label="상태" value={node.statusId} onChange={(e) => void actions.setStatus(node.id, e.target.value)} style={{ borderLeft: `3px solid ${info.statusColor}` }}>
+          {project.statuses.map((st) => <option key={st.id} value={st.id}>{st.name}</option>)}
+        </Select></dd>
+        <dt>담당자</dt>
+        <dd><Select aria-label="담당자" value={node.assigneeId} onChange={(e) => void actions.update(node.id, { assigneeId: e.target.value })}>
+          {users.filter((u) => project.members.includes(u.id) || u.id === node.assigneeId).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+        </Select></dd>
+        <dt>우선순위</dt>
+        <dd><Select aria-label="우선순위" value={node.priority} onChange={(e) => void actions.update(node.id, { priority: e.target.value as Priority })}>
+          {PRIO.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </Select></dd>
+        <dt>기간</dt>
+        <dd className={s.period}>
+          <DateInput aria-label="시작" value={node.start ?? ''} onChange={(e) => void actions.setPeriod(node.id, e.target.value || null, node.due)} />
+          <span>→</span>
+          <DateInput aria-label="마감" value={node.due ?? ''} onChange={(e) => void actions.setPeriod(node.id, node.start, e.target.value || null)} />
+          <span className={s.muted}>{days ? `${days}일` : '일정 없음'}</span>
+        </dd>
+        <dt>스프린트</dt>
+        <dd className={s.muted}>{info.sprint?.name ?? '백로그'} <small>(시작일 기준)</small></dd>
+        {info.progress !== null && <><dt>진행률</dt><dd><ProgressBar value={info.progress} width={140} /></dd></>}
+      </dl>
+
+      <section className={s.sec}>
+        <h3>상세 내용 {editDesc === null && <IconButton icon={Pencil} size="sm" label="편집" onClick={() => setEditDesc(node.desc)} />}</h3>
+        {editDesc !== null ? (
+          <>
+            <MarkdownEditor value={editDesc} onChange={setEditDesc} rows={8} />
+            <div className={s.row}>
+              <Button size="sm" variant="ghost" onClick={() => setEditDesc(null)}>취소</Button>
+              <Button size="sm" variant="primary" onClick={() => { void actions.update(node.id, { desc: editDesc }); setEditDesc(null) }}>저장</Button>
+            </div>
+          </>
+        ) : node.desc.trim() ? <Markdown source={node.desc} onNodeClick={(id) => actions.open(id)} /> : <p className={s.muted}>내용이 없어요</p>}
+      </section>
+
+      <section className={s.sec}>
+        <h3>가족 트리</h3>
+        {info.root && <NodeTree rootId={info.root.id} currentId={node.id} nodes={info.nodes} project={project} />}
+      </section>
+    </div>
+  )
+}

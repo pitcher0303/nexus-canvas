@@ -3,13 +3,19 @@
 import { http, HttpResponse, delay } from 'msw'
 import { ME, projects, sprints, users } from './seed/base'
 import { channels, messages, notifications } from './seed/chat'
-import { nodes, todos } from './seed/nodes'
+import { mutationHandlers, store } from './mutations'
 
 // 화면 확인용 지연 (로딩 상태가 보이도록 아주 짧게)
 const wait = () => delay(80)
-const db = { users, projects, sprints, nodes, todos, channels, messages, notifications }
+// 노드·Todo는 쓰기가 반영되는 store에서 읽는다
+const db = {
+  users, projects, sprints, channels, messages, notifications,
+  get nodes() { return store.nodes },
+  get todos() { return store.todos },
+}
 
 export const handlers = [
+  ...mutationHandlers,
   http.get('/api/me', async () => { await wait(); return HttpResponse.json(db.users.find((u) => u.id === ME)) }),
   http.get('/api/users', async () => { await wait(); return HttpResponse.json(db.users) }),
   http.get('/api/projects', async () => {

@@ -3,6 +3,7 @@ import { Bell, Check, ChevronDown, Folder, Plus, Search } from 'lucide-react'
 import { Link } from 'react-router'
 import { useNotifications, useProjects } from '@/domain/api'
 import { openMenu } from '@/shared/contextMenu'
+import { openDialog } from '@/stores/dialogs'
 import { useUiStore } from '@/stores/ui'
 import s from './Topbar.module.css'
 
@@ -21,7 +22,7 @@ export function Topbar() {
         <Search size={15} /><span>검색하거나 명령 실행…</span><span className={s.pfx}>#</span><span className={s.pfx}>@</span><span className={s.pfx}>$</span><kbd>Ctrl</kbd><kbd>K</kbd>
       </button>
       <span className={s.grow} />
-      <button className={s.primary} disabled title="새 노드 (2단계에서 연결)"><Plus size={15} />새 노드</button>
+      <button type="button" className={s.primary} onClick={() => openDialog('nodeCreate', { parentId: null })}><Plus size={15} />새 노드</button>
       <Link to="/notifications" className={s.bell} aria-label="알림">
         <Bell size={19} />{unread > 0 && <span className={s.cnt}>{unread}</span>}
       </Link>

@@ -1,12 +1,13 @@
 // 컴포넌트 미리보기 (/dev/preview, 개발 모드 전용). 새 기본 컴포넌트를 만들면 여기에 한 칸 추가한다
 import { Link } from 'react-router'
 import { BasicsSections } from './PreviewBasics'
+import { DomainSections } from './PreviewDomain'
 import { OverlaySections } from './PreviewOverlays'
 import s from './Preview.module.css'
 
 const SECTIONS = [
   ['buttons', '버튼'], ['inputs', '입력'], ['choice', '선택'], ['display', '표시'],
-  ['modal', '모달'], ['toast', '토스트'], ['menu', '메뉴·안내'], ['splitter', '분할'], ['markdown', '마크다운'],
+  ['modal', '모달'], ['toast', '토스트'], ['menu', '메뉴·안내'], ['splitter', '분할'], ['markdown', '마크다운'], ['domain', '노드·Todo'],
 ] as const
 
 export function Preview() {
@@ -21,6 +22,7 @@ export function Preview() {
       <div className={s.body}>
         <BasicsSections />
         <OverlaySections />
+        <DomainSections />
       </div>
     </div>
   )

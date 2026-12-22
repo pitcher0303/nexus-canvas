@@ -1,0 +1,18 @@
+/* Todo 행 (목업 components.css .todo-row, round9 두 줄 행) */
+.row { display: flex; align-items: flex-start; gap: 10px; padding: 7px 8px; margin: 0 -8px; border-radius: 8px; cursor: pointer; transition: background .15s; outline: none; }
+.row:hover, .row:focus-visible { background: #f5f6fb; }
+.check { display: inline-flex; padding-top: 1px; }
+.body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: color .2s; }
+.done .title { text-decoration: line-through; color: var(--muted); }
+.meta { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; }
+.late { color: var(--bad); font-weight: 600; }
+.nid { font: 700 10.5px var(--mono); color: var(--pri); background: var(--pri-soft); border-radius: 4px; padding: 0 4px; }
+
+/* TodoPeek */
+.peekHead { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.peekTitle { flex: 1; font-size: 17px; font-weight: 650; border: 1px solid transparent; border-radius: 7px; padding: 4px 6px; margin-left: -6px; background: none; outline: none; min-width: 0; }
+.peekTitle:hover { border-color: var(--line); }
+.peekTitle:focus { border-color: var(--pri); box-shadow: 0 0 0 3px var(--pri-ring); }
+.links { display: flex; flex-direction: column; gap: 6px; }
+.link { display: flex; align-items: center; gap: 6px; }
