@@ -4,8 +4,8 @@ NX.render = () => {
   const r = NX.views[route] ? route : 'dashboard', view = NX.views[r];
   const key = `${r}/${params.join('/')}/${NX.state.project}`, changed = key !== NX.state.viewKey;
   NX.state.route = r; NX.state.viewKey = key;
-  // 스레드 창을 띄운 채 채팅으로 오면 같은 스레드를 채팅 옆 패널로 옮긴다
-  if (r === 'chat' && NX.thWin.id) { NX.state.chat.thread = NX.thWin.id; NX.thWin.id = null; }
+  // 스레드 작은 창을 펼친 채 채팅으로 오면 같은 스레드를 채팅 옆 패널로 옮긴다 (다른 작은 창은 채팅을 나가면 다시 보인다)
+  if (r === 'chat' && NX.thWin.id) { NX.state.chat.thread = NX.thWin.id; NX.mini.close(NX.mini.active); }
   NX.menuClose();
   const html = view.render(...params);
   NX.$('#app').innerHTML = view.bare ? html : NX.shell(r, html);
@@ -24,11 +24,11 @@ NX.simIncoming = () => {
   NX.motion.mark(m.id, 'fresh');
   NX.linkMessage('NX-105', m, '언급');
   NX.data.notifications.unshift({ id: NX.uid('n'), type: 'mention', text: '이서연님이 #nexus-frontend에서 회원님을 멘션했습니다', time: '방금', day: 0, read: false, link: '#/chat/c2' });
-  NX.ui.push('이서연 · #nexus-frontend', m.text, '#/chat/c2');
+  NX.ui.push('이서연 · #nexus-frontend', m.text, '#/chat/c2', { kind: 'room', id: 'c2' });
   const viewing = NX.state.route === 'chat' && NX.state.chat.channel === 'c2';
   if (viewing) { NX.render(); return; }
   NX.data.channels.find((c) => c.id === 'c2').unread += 1;
-  NX.ui.refreshBell();
+  NX.ui.refreshBell(); NX.mini.render();   // 그 방이 작은 창으로 떠 있으면 바로 보인다
 };
 setTimeout(NX.simIncoming, 15000);
 // 스레드 새 답글 시뮬레이션: 채팅 메뉴·스레드 모아보기 숫자 + 알림
@@ -40,8 +40,8 @@ NX.simThread = () => {
   const viewing = NX.state.route === 'chat' && NX.state.chat.thread === 'NX-104';
   if (!viewing) th.unread = (th.unread || 0) + 1;
   NX.data.notifications.unshift({ id: NX.uid('n'), type: 'thread', text: '최유나님이 NX-104 스레드에 답글을 남겼습니다', time: '방금', day: 0, read: false, link: '#/chat/th-NX-104' });
-  NX.ui.push('최유나 · NX-104 스레드', m.text, '#/chat/th-NX-104');
-  if (NX.state.route === 'chat') NX.render(); else NX.ui.refreshBell();
+  NX.ui.push('최유나 · NX-104 스레드', m.text, '#/chat/th-NX-104', { kind: 'thread', id: 'NX-104' });
+  if (NX.state.route === 'chat') NX.render(); else { NX.ui.refreshBell(); NX.mini.render(); }
 };
 setTimeout(NX.simThread, 30000);
 

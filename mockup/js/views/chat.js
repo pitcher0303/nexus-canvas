@@ -192,8 +192,8 @@ NX.on('click', '[data-act=insert]', (e, el) => {
 });
 NX.stripTags = (text) => text.replace(/[#@]\S+/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
 NX.sysMessage = (text) => NX.data.messages.push({ id: NX.uid('m'), channel: NX.state.chat.channel, user: 'system', time: NX.now(), text, files: [], readBy: 0 });
-NX.postMessage = (text, files = [], replyTo = null) => {
-  const m = { id: NX.uid('m'), channel: NX.state.chat.channel, user: NX.data.me, time: NX.now(), text, files, readBy: 0, replyTo };
+NX.postMessage = (text, files = [], replyTo = null, channel = NX.state.chat.channel) => {
+  const m = { id: NX.uid('m'), channel, user: NX.data.me, time: NX.now(), text, files, readBy: 0, replyTo };
   NX.data.messages.push(m);
   NX.motion.mark(m.id, 'fresh');
   NX.tagsIn(text).forEach((id) => NX.linkMessage(id, m, '언급'));

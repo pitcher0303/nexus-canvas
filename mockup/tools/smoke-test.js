@@ -244,7 +244,8 @@ run('thread window opens in place (no jump to chat), moves to side panel in chat
   go('kanban'); NX.openThread('NX-104');
   if (NX.state.route !== 'kanban') throw new Error('navigated away');
   const h = nodes['#thwin-root'].innerHTML; if (!h.includes('thwin') || !h.includes('data-tid="NX-104"') || !h.includes('thwin-close')) throw new Error('no window');
-  NX.thWin.min = true; NX.thWin.render(); if (!nodes['#thwin-root'].innerHTML.includes('thwin-bar')) throw new Error('minimize');
+  NX.mini.minimize(); if (!nodes['#thwin-root'].innerHTML.includes('thwin-bar')) throw new Error('minimize');
+  NX.mini.open('thread', 'NX-104');
   go('chat/c1'); if (NX.state.chat.thread !== 'NX-104' || NX.thWin.id) throw new Error('not moved to side panel');
   NX.state.chat.thread = null;
 });
@@ -257,6 +258,33 @@ run('hover hints describe actions', () => {
 run('todo row is two-line (title + meta)', () => {
   const h = NX.ui.todoRow(NX.data.todos.find((t) => t.tickets.length > 1));
   if (!h.includes('todo-title') || !h.includes('todo-meta')) throw new Error('layout');
+});
+run('mini windows: room + thread, one open, rest docked', () => {
+  go('kanban'); NX.openRoomMini('c2'); NX.openThread('NX-104'); NX.openRoomMini('self');
+  const h = nodes['#thwin-root'].innerHTML;
+  if (!h.includes('mini-room') || !h.includes('mini-dock') || (h.match(/class="thwin-bar"/g) || []).length !== 2) throw new Error('dock');
+  const n = NX.data.messages.length; NX.postMessage('작은 창에서 보냄', [], null, 'self');
+  if (NX.data.messages.length !== n + 1 || NX.data.messages[n].channel !== 'self') throw new Error('send to room');
+  NX.mini.wins = []; NX.mini.active = null;
+});
+run('spotlight: scopes, results, per-item actions', () => {
+  NX.spot.show('#NX-10'); let it = NX.spot.items;
+  if (!it.length || !it[0].actions.some((a) => a.label.includes('스레드'))) throw new Error('node scope');
+  NX.spot.q = '@이서연'; NX.spot.update(); it = NX.spot.items;
+  if (!it.length || !it[0].actions.some((a) => a.label.includes('작은 창'))) throw new Error('room scope');
+  NX.spot.q = '$컨텍스트'; NX.spot.update(); if (!NX.spot.items.length) throw new Error('message scope');
+  NX.spot.q = '!리뷰'; NX.spot.update(); if (!NX.spot.items.length) throw new Error('todo scope');
+  NX.spot.q = '>칸반'; NX.spot.update(); if (!NX.spot.items.length) throw new Error('command scope');
+  NX.spot.q = '채팅'; NX.spot.update(); if (new Set(NX.spot.search('', '채팅').map((g) => g.label)).size < 2) throw new Error('mixed');
+  const before = NX.data.channels.length; NX.spot.q = '@'; NX.spot.update();
+  if (NX.data.channels.length !== before) throw new Error('search must not create rooms');
+  NX.spot.close();
+});
+run('gantt highlights my nodes', () => {
+  NX.state.sch.tab = 'gantt'; NX.state.sch.mine = 'only'; go('schedule'); const h = nodes['#app'].innerHTML;
+  if (!h.includes('g-bar  mine') && !h.includes('mine" data-bar') && !h.includes(' mine"')) throw new Error('no mine class');
+  if (!h.includes('mine-only')) throw new Error('only mode');
+  NX.state.sch.mine = 'mark';
 });
 run('brand renamed', () => { go('dashboard'); if (!nodes['#app'].innerHTML.includes('Canvas')) throw new Error('no Nexus Canvas'); });
 console.log(fail ? `${fail} FAILED` : 'ALL PASSED');

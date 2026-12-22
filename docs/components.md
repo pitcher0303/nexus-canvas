@@ -31,7 +31,9 @@
 | `RoomContextMenu` | `NX.roomMenu` | 채팅 헤더 ⋯, 대화 목록 우클릭 |
 | `SprintMenu` | `NX.sprintMenu` | 스프린트 보드 컬럼 머리, 간트 스프린트 띠 |
 | `ThreadPanel` | `NX.views.chat.thread(tid, room, { win })` | 채팅 옆 패널, 스레드 창 (같은 내용, 머리 버튼만 다름) |
-| `ThreadWindow` | `js/thread-window.js` `NX.openThread` | 채팅 밖 어디서든 "스레드 열기" → 오른쪽 아래 창(최소화 가능). 채팅으로 가면 옆 패널로 옮겨짐 |
+| `MiniWindowDock`, `MiniWindow` | `js/thread-window.js` `NX.mini`, `NX.openThread`, `NX.openRoomMini` | 대화방·노드 스레드를 어디서든 작은 창으로. 여러 개 열림, 하나만 펼침, 나머지는 아래 독에 최소화. 채팅 화면에선 숨김(스레드는 옆 패널로) |
+| `CommandPalette` | `js/spotlight.js` `NX.spot` | Ctrl+K · / · 범위 기호(# 노드, @ 사람·대화방, $ 메시지, ! Todo, > 명령)로 화면 가운데에서 검색. 결과 Enter = 기본 동작, → / 우클릭 / ⋯ = 결과별 동작 메뉴(작은 창으로 열기 등) |
+| `PushNotice` | `NX.ui.push(title, body, link, mini)` | 채팅·스레드 알림. 누르면 작은 창으로 열림(채팅 화면에서는 그 대화로 이동) |
 | `ActionHint` | `js/tip.js` | 노드·Todo·대화방·스프린트에 마우스를 올리면 클릭/우클릭/끌기로 할 수 있는 일, 버튼은 `title="제목|설명"` |
 
 ## 규칙

@@ -96,10 +96,12 @@ NX.ui.toast = (text, kind = 'info', link) => {
 };
 NX.ui.toastReopen = (list) => (list || []).forEach((a) => NX.ui.toast(`완료된 ${a.id}이(가) 다시 열렸습니다 (Reopened)`, 'warn', `#/ticket/${a.id}`));
 // 폐쇄망: WebSocket 수신 → Notification API. 목업에서는 화면 우하단에 OS 알림 모양으로 표시
-NX.ui.push = (title, body, link) => {
+// mini = { kind: 'room' | 'thread', id } 이면 누를 때 화면 이동 대신 작은 창으로 연다 (채팅 화면에서는 그 대화로 이동)
+NX.ui.push = (title, body, link, mini) => {
   const el = document.createElement('div');
   el.className = 'toast push';
-  el.innerHTML = `<a href="${link}"><div class="push-app"><span class="logo-mark xs">${NX.icon('layers', 11)}</span>Nexus Canvas · 브라우저 알림<span class="grow"></span>지금</div><b>${NX.esc(title)}</b><div class="push-body">${NX.ui.richText(body, true)}</div></a>`;
+  const open = mini ? `data-act="push-open" data-kind="${mini.kind}" data-id="${mini.id}" data-link="${link}"` : '';
+  el.innerHTML = `<a href="${mini ? 'javascript:void 0' : link}" ${open}><div class="push-app"><span class="logo-mark xs">${NX.icon('layers', 11)}</span>Nexus Canvas · 브라우저 알림<span class="grow"></span>지금</div><b>${NX.esc(title)}</b><div class="push-body">${NX.ui.richText(body, true)}</div></a>`;
   NX.$('#toast-root').appendChild(el);
   NX.ui.dismiss(el, 6500);
   NX.motion.ring();
@@ -109,6 +111,12 @@ NX.ui.push = (title, body, link) => {
     else if (Notification.permission === 'default') Notification.requestPermission();
   } catch (e) { /* 목업: 무시 */ }
 };
+NX.on('click', '[data-act=push-open]', (e, el) => {
+  e.preventDefault();
+  if (NX.state.route === 'chat') { location.hash = el.dataset.link; return; }
+  NX.mini.open(el.dataset.kind, el.dataset.id);
+  el.closest('.toast').remove();
+});
 NX.ui.refreshBell = () => {
   const n = NX.data.notifications.filter((x) => !x.read).length, b = NX.$('#bell-count');
   if (b) { b.textContent = n; b.style.display = n ? '' : 'none'; }
