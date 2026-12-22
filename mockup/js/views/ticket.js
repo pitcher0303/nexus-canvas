@@ -28,14 +28,14 @@ NX.views.ticket = {
       ${F('스프린트', sp ? `${sp.name} <span class="muted small">(시작일 기준 자동)</span>` : '<span class="muted">백로그</span>')}
       ${F('상위 노드', t.parent ? NX.ui.ticketChip(t.parent) : '<span class="muted">없음 (대표 노드)</span>')}
       ${F('연결된 Todo', todos.map(NX.ui.todoRow).join('') || '<span class="muted small">없음</span>')}
-      <button class="btn sm block ghost" data-act="tk-todo" data-id="${t.id}">${NX.icon('todo', 14)}오늘 내 Todo에 추가</button>
+      <button class="btn sm block ghost" data-act="tk-todo" data-id="${t.id}">${NX.icon('todo', 14)}Todo로 추가…</button>
     </aside></div>`;
   },
   field: (label, html) => `<div class="field"><label>${label}</label><div>${html}</div></div>`,
 };
 NX.views.ticket.tree = (id, depth) => NX.children(id).map((c) => {
   const kids = NX.children(c.id).length, open = !NX.state.closed[c.id];
-  return `<div class="tree-row" data-flash="${c.id}" style="padding-left:${depth * 22 + 4}px">
+  return `<div class="tree-row" data-flash="${c.id}" data-node="${c.id}" style="padding-left:${depth * 22 + 4}px">
     ${kids ? NX.ui.tog(c.id, open, 'toggle-tree') : '<span class="tog"></span>'}
     <input type="checkbox" class="cb" data-act="tk-done" data-id="${c.id}" ${NX.isDone(c) ? 'checked' : ''} title="완료 처리">
     <a href="#/ticket/${c.id}" class="tid">${c.id}</a><span class="grow ${NX.isDone(c) ? 'strike' : ''}">${NX.esc(c.title)}</span>
@@ -111,4 +111,4 @@ NX.on('click', '[data-act=desc-edit]', (e, el) => {
   }, '저장');
 });
 NX.on('click', '[data-act=open-thread]', (e, el) => { location.hash = `#/chat/${NX.threadFor(el.dataset.id).id}`; });
-NX.on('click', '[data-act=tk-todo]', (e, el) => { const t = NX.ticket(el.dataset.id); NX.ui.todoAdded(NX.addTodo(t.title, NX.d(0), t.id)); NX.render(); });
+NX.on('click', '[data-act=tk-todo]', (e, el) => { const t = NX.ticket(el.dataset.id); NX.ui.todoQuickAdd({ title: t.title, nodes: [t.id] }); });

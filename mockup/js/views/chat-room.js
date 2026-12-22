@@ -3,13 +3,13 @@ NX.curRoom = () => NX.data.channels.find((c) => c.id === NX.state.chat.channel);
 NX.roomSys = (c, text) => NX.data.messages.push({ id: NX.uid('m'), channel: c.id, user: 'system', time: NX.now(), text, files: [], readBy: 0 });
 // 같은 메뉴를 헤더 ⋯ 버튼과 대화 목록 우클릭에서 쓴다
 NX.roomMenu = (e, c, withOpen) => {
-  const dm = c.type === 'dm';
+  const dm = NX.isPersonal(c), self = c.type === 'self';
   NX.state.chat.memRoom = c.id;
   NX.ctx.open(e, [
     ...(withOpen && c.id !== NX.state.chat.channel ? [{ icon: 'arrowR', label: '대화 열기', run: () => { location.hash = `#/chat/${c.id}`; } }, '-'] : []),
     ...(c.unread ? [{ icon: 'check', label: '읽음으로 표시', run: () => { c.unread = 0; NX.render(); } }] : []),
-    { icon: 'users', label: `멤버 보기 (${c.members.length}명)`, run: () => NX.roomMembers(c) },
-    { icon: 'userPlus', label: dm ? '사람 추가해 그룹 만들기' : '멤버 초대', run: () => NX.roomMembers(c, true) },
+    ...(self ? [] : [{ icon: 'users', label: `멤버 보기 (${c.members.length}명)`, run: () => NX.roomMembers(c) },
+      { icon: 'userPlus', label: dm ? '사람 추가해 그룹 만들기' : '멤버 초대', run: () => NX.roomMembers(c, true) }]),
     ...(dm ? [] : [{ icon: 'edit', label: '대화방 이름 변경', run: () => NX.roomRename(c) }]),
     { icon: c.muted ? 'bell' : 'bellOff', label: c.muted ? '알림 다시 켜기' : '이 대화방 알림 끄기', run: () => { c.muted = !c.muted; NX.ui.toast(c.muted ? '이 대화방 알림을 껐습니다' : '알림을 다시 켰습니다', 'ok'); NX.render(); } },
     '-',
@@ -53,7 +53,7 @@ NX.roomRename = (c) => NX.ui.modal('대화방 이름 변경', `<label>이름<inp
 }, '저장');
 // 나가기: 그룹·채널은 멤버에서 빠지고, 1:1은 목록에서 숨긴다. 토스트의 되돌리기로 복구
 NX.roomLeave = (c) => {
-  const dm = c.type === 'dm';
+  const dm = NX.isPersonal(c);
   if (dm) c.hidden = true;
   else { c.members = c.members.filter((x) => x !== NX.data.me); NX.roomSys(c, `${NX.me().name}님이 나갔습니다`); }
   NX.state.chat.lastLeft = c.id;

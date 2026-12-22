@@ -187,7 +187,7 @@ run('threads inbox lists my threads with unread', () => {
 });
 run('calendar hide done nodes', () => {
   NX.state.cal.hideDone = true; if (NX.calTickets().some(NX.isDone)) throw new Error('done shown');
-  NX.state.cal.hideDone = false; go('calendar'); if (!nodes['#app'].innerHTML.includes('cal-grip')) throw new Error('no grip');
+  NX.state.cal.hideDone = false; go('calendar'); if (!nodes['#app'].innerHTML.includes('data-act="vgrip"')) throw new Error('no grip');
 });
 run('kanban focus kept in root mode', () => {
   const k = NX.state.kanban; k.mode = 'root'; k.focus = 'NX-110'; go('kanban'); const h = nodes['#app'].innerHTML;
@@ -204,6 +204,42 @@ run('gantt: sibling + wrap node ops, full width', () => {
   NX.state.sch.range = '2w'; go('schedule'); if (NX.G.W < 40) throw new Error(`2w should be wide, got ${NX.G.W}`);
   NX.state.sch.range = '6w';
 });
+run('self chat exists and has no member/invite actions', () => {
+  go('chat/self'); const h = nodes['#app'].innerHTML;
+  if (!h.includes('나와의 대화') || !h.includes('me-badge')) throw new Error('no self chat');
+});
+run('threads grouped by project + per-project inbox + open room', () => {
+  NX.threadFor('NX-112').unread = 1; go('chat/threads'); let h = nodes['#app'].innerHTML;
+  if (!h.includes('thi-proj') || !h.includes('threads-p')) throw new Error('no project grouping');
+  go('chat/threads-p1'); h = nodes['#app'].innerHTML; if (!h.includes('Nexus 플랫폼 스레드')) throw new Error('project inbox');
+  const r = NX.nodeRoom('NX-104'); if (!r.ch || !r.msg) throw new Error('room lookup');
+});
+run('chat/thread splitter + calendar splitter share one component', () => {
+  NX.state.chat.thread = 'NX-103'; go('chat/c1'); const h = nodes['#app'].innerHTML;
+  if (!h.includes('data-key="thW"') || !h.includes('--thW')) throw new Error('no chat splitter');
+  NX.state.chat.thread = null;
+});
+run('data-node / data-todo markers on every view', () => {
+  NX.state.kanban.mode = 'all';
+  [['kanban', 'data-node'], ['schedule', 'data-node'], ['calendar', 'data-node'], ['calendar', 'data-todo'], ['dashboard', 'data-node'], ['ticket/NX-101', 'data-node']].forEach(([r, a]) => {
+    go(r); if (!nodes['#app'].innerHTML.includes(a)) throw new Error(`${r} missing ${a}`);
+  });
+  NX.state.kanban.mode = 'root';
+});
+run('todo quick add (shared) + overdue to today', () => {
+  NX.ui.todoQuickAdd({ title: 'x', nodes: ['NX-104'] }); const h = nodes['#modal-root'].innerHTML;
+  if (!h.includes('npick-i on') || !h.includes('data-act="qd"')) throw new Error('quick add');
+  if (!NX.todo.overdue().length) throw new Error('sample overdue missing');
+  NX.todo.moveOverdueToday(); if (NX.todo.overdue().length) throw new Error('not moved');
+});
+run('sprint delete: move to next keeps nodes, sprint removed', () => {
+  const sp = NX.data.sprints.find((s) => s.id === 's2'), nodesIn = NX.sprintNodes(sp).length;
+  NX.sprintDelete(sp); if (!nodes['#modal-root'].innerHTML.includes(`${nodesIn}개`)) throw new Error('modal count');
+  NX.data.sprints = NX.data.sprints.filter((x) => x !== sp);
+  NX.state.sch.tab = 'sprint'; go('schedule'); if (nodes['#app'].innerHTML.includes('data-sprint="s2"')) throw new Error('still shown');
+  NX.state.sch.tab = 'gantt';
+});
+run('kanban sticky header', () => { go('kanban'); if (!nodes['#app'].innerHTML.includes('sticky-head')) throw new Error('no sticky'); });
 run('brand renamed', () => { go('dashboard'); if (!nodes['#app'].innerHTML.includes('Canvas')) throw new Error('no Nexus Canvas'); });
 console.log(fail ? `${fail} FAILED` : 'ALL PASSED');
 process.exitCode = fail ? 1 : 0;

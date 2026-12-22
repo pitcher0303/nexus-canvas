@@ -26,7 +26,8 @@
 .thi-last { font-size: 13px; color: var(--text-2); }
 .thi.unread .thi-last span.grow { font-weight: 600; color: var(--text); }
 /* ── 캘린더 오른쪽 패널 너비 조절 ── */
-.cal-side { width: var(--side-w, 300px); }
+.cal-side { width: var(--calW, 300px); }
+.ch-thread { width: var(--thW, 380px); }
 .vgrip { position: sticky; top: 0; align-self: stretch; width: 12px; margin: 0 -8px; display: flex; align-items: center; justify-content: center; z-index: 3; }
 .vgrip-btn { width: 20px; height: 48px; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--muted); box-shadow: var(--sh-1); cursor: grab; display: grid; place-items: center; position: sticky; top: 45vh; transition: height .2s var(--ease), color .15s, border-color .15s; }
 .vgrip-btn:hover { color: var(--pri); border-color: #cfd1f7; height: 60px; }
@@ -52,3 +53,24 @@ body.is-resizing, body.is-resizing * { cursor: grabbing !important; user-select:
 .g-ladd { width: 100%; height: 40px; display: flex; align-items: center; gap: 6px; padding: 0 14px; border: 0; border-top: 1px dashed var(--line); background: #fcfcfe; color: var(--pri); font-weight: 600; font-size: 13px; cursor: pointer; text-align: left; }
 .g-ladd:hover { background: var(--pri-soft); }
 .g-empty { height: 40px; border-top: 1px dashed var(--line); }
+/* ── 칸반: 제목·필터 바는 스크롤해도 위에 떠 있음 (대표 노드로 이동 버튼을 항상 쓸 수 있게) ── */
+.sticky-head { position: sticky; top: -22px; z-index: 15; margin: -22px -26px 0; padding: 22px 26px 2px; background: rgba(245, 246, 250, .94); backdrop-filter: blur(6px); }
+.sticky-head .filterbar { margin-bottom: 12px; }
+.sticky-head::after { content: ''; position: absolute; left: 0; right: 0; bottom: -8px; height: 8px; background: linear-gradient(rgba(17, 19, 31, .06), transparent); pointer-events: none; }
+/* ── 나와의 대화 ── */
+.me-badge { position: absolute; right: -4px; bottom: -3px; font-style: normal; font-size: 9px; font-weight: 800; color: #fff; background: var(--pri); border: 2px solid #fafbfd; border-radius: 8px; padding: 0 3px; line-height: 12px; }
+/* ── 프로젝트별 스레드 ── */
+.ch-item.threads-p { padding-left: 16px; color: #9333ea; font-weight: 600; }
+.ch-item.threads-p .hash { color: #9333ea; }
+.thi-proj { display: flex; align-items: center; gap: 8px; margin: 10px 2px 2px; font-size: 13px; }
+.thi-proj:first-child { margin-top: 0; }
+.thi-proj .link-btn { margin-left: auto; }
+.thi-meta .link-btn { font-weight: 600; }
+/* ── 공용: 밀린 할 일 버튼, 스프린트 메뉴, 라디오 목록 ── */
+.overdue-btn { color: var(--bad); border-color: #f5c2c2; background: #fff5f5; padding: 3px 9px; font-size: 12px; }
+.overdue-btn:hover { background: #fdeaea; border-color: var(--bad); }
+.sp-more { order: 99; margin-left: auto; }
+.col-head .sp-more + b { margin-right: 0; }
+.radio-list { display: flex; flex-direction: column; gap: 2px; margin: 8px 0; }
+.qd { display: flex; gap: 6px; margin: -6px 0 14px; }
+.g-sprint { cursor: context-menu; }

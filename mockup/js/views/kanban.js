@@ -25,7 +25,7 @@ NX.views.kanban = {
     const lanes = k.group === 'assignee' ? p.members.map((u) => ({ key: u, head: `${NX.ui.avatar(u, 24)}<b>${NX.user(u).name}</b>`, test: (t) => t.assignee === u }))
       : k.group === 'family' ? NX.roots(p.id).map((r) => ({ key: r.id, head: `<i class="fam-dot" style="--f:${NX.famColor(r)}"></i><b class="tid">${r.id}</b><b>${NX.esc(r.title)}</b>${NX.ui.progressBar(NX.progress(r.id))}`, test: (t) => NX.rootOf(t).id === r.id }))
         : [{ key: '', test: () => true }];
-    return `<div class="page-head"><h1>${NX.esc(p.name)} 칸반</h1>
+    return `<div class="sticky-head"><div class="page-head"><h1>${NX.esc(p.name)} 칸반</h1>
       ${NX.ui.seg([['root', '대표 노드만'], ['all', '전체 노드']], all ? 'all' : 'root', 'kb-mode')}
       <span class="seg-label">묶어 보기</span>${NX.ui.seg([['none', '상태'], ['assignee', '담당자별'], ['family', '대표 노드별']], k.group, 'kb-group')}
       <span class="grow"></span><button class="btn sm ghost" data-act="kb-cols">${NX.icon('sliders', 14)}컬럼 관리</button><button class="btn sm primary" data-act="quick-ticket">${NX.icon('plus', 14)}새 노드</button></div>
@@ -38,7 +38,7 @@ NX.views.kanban = {
       ${fsel('root', '대표 노드', NX.roots(p.id).map((r) => [r.id, `${r.id} ${r.title}`]))}
       ${NX.kbFilterCount() ? `<button class="btn sm ghost" data-act="kb-reset">${NX.icon('x', 13)}필터 ${NX.kbFilterCount()}개 지우기</button>` : ''}
       <span class="grow"></span>${all ? `<button class="fchip ${k.lines ? 'on' : ''}" data-act="kb-lines" style="--c:#5b5bf0" title="상위→하위 연결선">${NX.icon('link', 12)}연결선</button>` : ''}
-      ${NX.ui.focusChip(all ? '카드 위쪽의 연결 표시를 누르면 같은 대표 노드가 계속 강조됩니다' : '카드의 핀을 누르면 강조가 고정되고, 전체 노드로 바꿔도 유지됩니다')}</div>
+      ${NX.ui.focusChip(all ? '카드 위쪽의 연결 표시를 누르면 같은 대표 노드가 계속 강조됩니다' : '카드의 핀을 누르면 강조가 고정되고, 전체 노드로 바꿔도 유지됩니다')}</div></div>
     ${NX.views.kanban.board(p, pool, vis, lanes, all)}`;
   },
   // 스윔레인: 담당자별 / 대표 노드별 행 × 상태 열. 그룹이 없으면 일반 칸반
@@ -64,7 +64,7 @@ NX.views.kanban = {
     const kids = NX.children(t.id), open = expandable && NX.state.open[t.id], root = NX.rootOf(t), fam = NX.famColor(t);
     const path = t.parent ? [...NX.ancestors(t.id).map((a) => a.id)].join(' › ') : '';
     const focus = NX.state.kanban.focus;
-    return `<div class="kcard ${NX.isDone(t) ? 'is-done' : ''} ${expandable ? '' : 'fam'} ${t.parent ? '' : 'fam-root'} ${focus && focus === root.id ? 'in-fam' : ''}" data-drag="${t.id}" data-flash="${t.id}" data-fam="${root.id}" style="--c:${NX.ui.stColor(t)};--f:${fam}">
+    return `<div class="kcard ${NX.isDone(t) ? 'is-done' : ''} ${expandable ? '' : 'fam'} ${t.parent ? '' : 'fam-root'} ${focus && focus === root.id ? 'in-fam' : ''}" data-drag="${t.id}" data-node="${t.id}" data-flash="${t.id}" data-fam="${root.id}" style="--c:${NX.ui.stColor(t)};--f:${fam}">
       ${!expandable ? `<button class="fam-tag" data-act="fam-focus" data-id="${root.id}" title="이 대표 노드의 연결을 계속 강조 (다시 누르면 해제)">${t.parent ? `${NX.icon('sub', 12)}<span class="ellipsis">${path}</span><span class="ellipsis muted">${NX.esc(NX.ticket(t.parent).title)}</span>` : `${NX.icon('layers', 12)}<b>대표 노드</b><span class="muted">하위 ${NX.descendants(t.id).length}개</span>`}${NX.icon('pin', 11, 'fam-pin')}</button>` : ''}
       <div class="kc-top"><a href="#/ticket/${t.id}" class="tid">${t.id}</a><span class="grow"></span>${NX.ui.prio(t.priority)}
         ${expandable ? `<button class="pin-mini ${focus === root.id ? 'on' : ''}" data-act="fam-focus" data-id="${root.id}" title="${focus === root.id ? '강조 해제' : '이 대표 노드 강조 고정'}">${NX.icon('pin', 12)}</button>` : ''}</div>
@@ -74,7 +74,7 @@ NX.views.kanban = {
         ${kids.length && expandable ? `<button class="tog-btn ${open ? 'open' : ''}" data-act="toggle" data-id="${t.id}">${NX.icon('chevR', 12)}${NX.icon('layers', 12)}${NX.descendants(t.id).length}</button>` : ''}</div>
       ${open ? `<div class="kc-sub" data-flash="sub-${t.id}">${NX.views.kanban.sub(t.id, 0)}</div>` : ''}</div>`;
   },
-  sub: (id, depth) => NX.children(id).map((c) => `<div class="sub-row" data-drag="${c.id}" style="padding-left:${depth * 14 + 2}px">
+  sub: (id, depth) => NX.children(id).map((c) => `<div class="sub-row" data-drag="${c.id}" data-node="${c.id}" style="padding-left:${depth * 14 + 2}px">
       ${NX.children(c.id).length ? NX.ui.tog(c.id, NX.state.open[c.id]) : '<span class="tog"></span>'}
       <a href="#/ticket/${c.id}" class="tid">${c.id}</a><span class="grow ellipsis">${NX.esc(c.title)}</span>${NX.ui.statusBadge(c)}</div>
       ${NX.state.open[c.id] ? `<div data-flash="sub-${c.id}">${NX.views.kanban.sub(c.id, depth + 1)}</div>` : ''}`).join(''),

@@ -19,7 +19,7 @@ NX.ui.prio = (p) => `<span class="prio prio-${{ 높음: 'h', 보통: 'm', 낮음
 NX.ui.ticketChip = (id) => {
   const t = NX.ticket(id);
   if (!t) return `#${NX.esc(id)}`;
-  return `<a class="tchip" href="#/ticket/${t.id}" style="--c:${NX.ui.stColor(t)}"><b>${t.id}</b>${NX.esc(t.title)}<span class="badge" style="--c:${NX.ui.stColor(t)}">${NX.esc(NX.status(t).name)}</span></a>`;
+  return `<a class="tchip" href="#/ticket/${t.id}" data-node="${t.id}" style="--c:${NX.ui.stColor(t)}"><b>${t.id}</b>${NX.esc(t.title)}<span class="badge" style="--c:${NX.ui.stColor(t)}">${NX.esc(NX.status(t).name)}</span></a>`;
 };
 // 마감일 표시: 지남(빨강) / 2일 이내(주황) / 여유(회색)
 NX.ui.due = (t) => {
@@ -34,7 +34,7 @@ NX.ui.richText = (text, plain) => (plain ? NX.md(NX.mdPlain(text, 200), { plain:
 // Todo 행: 체크박스는 완료 토글, 나머지 영역 클릭은 상세 미리보기
 NX.ui.todoRow = (t) => {
   const links = NX.todoLinks(t);
-  return `<div class="todo-row ${t.done ? 'done' : ''}" data-flash="${t.id}" data-act="peek-todo" data-id="${t.id}">
+  return `<div class="todo-row ${t.done ? 'done' : ''}" data-flash="${t.id}" data-act="peek-todo" data-id="${t.id}" data-todo="${t.id}">
   <input type="checkbox" class="cb" data-act="todo-toggle" data-id="${t.id}" ${t.done ? 'checked' : ''}><span class="grow">${NX.esc(t.title)}</span>
   ${links.slice(0, 2).map((x) => `<a class="tid" href="#/ticket/${x}">${x}</a>`).join('')}${links.length > 2 ? `<span class="tag">+${links.length - 2}</span>` : ''}
   <span class="muted small ${NX.isRange(t) ? 'todo-range' : ''}">${NX.isRange(t) ? `${NX.fmt(t.date)}~${NX.fmt(t.end)}` : NX.fmt(t.date)}</span></div>`;

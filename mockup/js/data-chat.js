@@ -6,6 +6,8 @@ NX.data.channels = [
   { id: 'c4', project: 'p2', type: 'channel', name: 'portal-general' },
   { id: 'th-NX-103', project: 'p1', type: 'ticket', ticket: 'NX-103' },
   { id: 'th-NX-112', project: 'p1', type: 'ticket', ticket: 'NX-112', unread: 1 },
+  // 나와의 대화(self): 메모·링크·할 일 초안을 남기는 개인 공간
+  { id: 'self', project: null, type: 'self', name: '나와의 대화', members: ['u1'] },
   // 프로젝트에 속하지 않는 대화: 1:1(dm), 그룹(group)
   { id: 'dm-u2', project: null, type: 'dm', members: ['u1', 'u2'], unread: 1 },
   { id: 'dm-u3', project: null, type: 'dm', members: ['u1', 'u3'] },
@@ -29,6 +31,8 @@ NX.data.messages = [
   NX.M('th-NX-103', 'u2', '어제', '채팅 UI 1차 구현 완료했습니다. 리뷰 부탁드려요'),
   NX.M('th-NX-103', 'u1', '어제', '메시지 hover 액션 위치만 조정하면 될 것 같아요'),
   NX.M('th-NX-112', 'u1', '08:50', '드롭 시 컬럼 하이라이트 추가했습니다'),
+  NX.M('self', 'u1', '어제', '**이번 주 메모**\n- #NX-112 리뷰 코멘트 정리\n- 포털 시안 피드백 다시 보기'),
+  NX.M('self', 'u1', '08:30', '회의 끝나고 #NX-104 정렬 기준 결정하기'),
   NX.M('dm-u2', 'u2', '08:40', '민준님 오늘 오후 3시에 잠깐 시간 되세요?'),
   NX.M('dm-u3', 'u1', '어제', '서버 증설 건 견적 받으면 공유 부탁드려요'),
   NX.M('dm-u3', 'u3', '어제', '네 내일 오전 중으로 드릴게요'),

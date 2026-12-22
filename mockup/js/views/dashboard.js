@@ -48,12 +48,12 @@ NX.views.dashboard = {
         ${stat('chat', '#ea580c', '안 읽은 메시지', s.unr + NX.thUnread(p.id), '채널 + 스레드', pch[0] ? `#/chat/${pch[0].id}` : '#/chat')}</div>
       <div class="grid-2">
         <div class="card"><div class="card-head"><h3>내 노드</h3><span class="muted small">${mine.length}건</span></div>
-          ${mine.map((t) => `<a class="row-link" href="#/ticket/${t.id}"><b class="tid">${t.id}</b><span class="grow ellipsis">${NX.esc(t.title)}</span>${NX.ui.statusBadge(t)}${NX.ui.due(t)}</a>`).join('') || NX.ui.empty('ticket', '진행 중인 내 노드가 없습니다')}</div>
-        <div class="card"><div class="card-head"><h3>오늘 할 일</h3><a href="#/calendar" class="small">캘린더 ${NX.icon('arrowR', 12)}</a></div>
+          ${mine.map((t) => `<a class="row-link" href="#/ticket/${t.id}" data-node="${t.id}"><b class="tid">${t.id}</b><span class="grow ellipsis">${NX.esc(t.title)}</span>${NX.ui.statusBadge(t)}${NX.ui.due(t)}</a>`).join('') || NX.ui.empty('ticket', '진행 중인 내 노드가 없습니다')}</div>
+        <div class="card"><div class="card-head"><h3>오늘 할 일</h3><span class="grow"></span>${NX.ui.overdueBtn()}<a href="#/calendar" class="small">캘린더 ${NX.icon('arrowR', 12)}</a></div>
           ${todos.map(NX.ui.todoRow).join('') || NX.ui.empty('todo', '오늘 할 일이 없습니다')}</div>
         <div class="card"><div class="card-head"><h3>${sp ? `${sp.name} 진행 현황` : '진행 중인 스프린트 없음'}</h3><a href="#/schedule" class="small">일정관리 ${NX.icon('arrowR', 12)}</a></div>
           ${sp ? `<p class="muted small">${NX.fmt(sp.start)} ~ ${NX.fmt(sp.end)} · ${spDone} / ${spT.length} 노드 완료</p><div class="big-progress">${NX.ui.progressBar(spT.length ? Math.round((spDone / spT.length) * 100) : 0)}</div>
-          ${spT.filter((t) => !NX.isDone(t)).slice(0, 4).map((t) => `<a class="row-link" href="#/ticket/${t.id}"><b class="tid">${t.id}</b><span class="grow ellipsis">${NX.esc(t.title)}</span>${NX.ui.avatar(t.assignee, 20)}</a>`).join('')}` : NX.ui.empty('gantt', '스프린트가 없습니다')}</div>
+          ${spT.filter((t) => !NX.isDone(t)).slice(0, 4).map((t) => `<a class="row-link" href="#/ticket/${t.id}" data-node="${t.id}"><b class="tid">${t.id}</b><span class="grow ellipsis">${NX.esc(t.title)}</span>${NX.ui.avatar(t.assignee, 20)}</a>`).join('')}` : NX.ui.empty('gantt', '스프린트가 없습니다')}</div>
         <div class="card"><div class="card-head"><h3>최근 대화</h3></div>
           ${recent.map((m) => `<a class="row-link" href="#/chat/${m.channel}">${NX.ui.avatar(m.user, 22)}<span class="grow ellipsis">${NX.ui.richText(m.text, true)}</span><span class="muted small">${m.time}</span></a>`).join('') || NX.ui.empty('chat', '최근 대화가 없습니다')}</div>
       </div></section></div>`;

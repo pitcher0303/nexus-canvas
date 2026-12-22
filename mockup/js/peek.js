@@ -24,7 +24,7 @@ NX.peek.head = (path, actions) => `<div class="peek-head"><div class="peek-path"
 // 대표 노드부터 전체 가족 트리를 그리고 현재 노드를 강조 → 어디에 연결된 노드인지 한눈에
 NX.peek.lineage = (t) => {
   const root = NX.ancestors(t.id)[0] || t;
-  const row = (x, d) => `<button class="pk-row ${x.id === t.id ? 'cur' : ''}" data-act="peek" data-id="${x.id}" style="padding-left:${10 + d * 18}px">
+  const row = (x, d) => `<button class="pk-row ${x.id === t.id ? 'cur' : ''}" data-act="peek" data-id="${x.id}" data-node="${x.id}" style="padding-left:${10 + d * 18}px">
     ${d ? NX.icon('sub', 12, 'pk-sub') : NX.icon('layers', 12, 'pk-sub')}<i class="dot" style="background:${NX.ui.stColor(x)}"></i><b class="tid">${x.id}</b>
     <span class="grow ellipsis">${NX.esc(x.title)}</span>${NX.children(x.id).length ? NX.ui.progressBar(NX.progress(x.id)) : NX.ui.statusBadge(x)}${NX.ui.avatar(x.assignee, 18)}</button>`
     + NX.children(x.id).map((c) => row(c, d + 1)).join('');
@@ -37,7 +37,9 @@ NX.peek.ticket = (id) => {
   const p = NX.project(t.project), sp = NX.sprintOf(t), chats = t.activity.filter((a) => a.type === 'chat');
   const opt = (list, cur) => list.map(([v, l]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${l}</option>`).join('');
   const path = `<span class="tag">${p.key}</span>${NX.ancestors(t.id).map((a) => `<button class="crumb-b" data-act="peek" data-id="${a.id}">${a.id}</button>${NX.icon('chevR', 12)}`).join('')}<b class="tid">${t.id}</b>`;
-  return `${NX.peek.head(path, `<button class="icon-btn" data-act="peek-full" data-id="${t.id}" title="전체 화면으로 열기">${NX.icon('expand', 16)}</button>`)}
+  return `${NX.peek.head(path, `<button class="icon-btn" data-act="tk-todo" data-id="${t.id}" title="Todo로 추가">${NX.icon('todo', 16)}</button>
+    <button class="icon-btn" data-act="node-more" data-id="${t.id}" title="노드 메뉴 (우클릭과 같음)">${NX.icon('more', 16)}</button>
+    <button class="icon-btn" data-act="peek-full" data-id="${t.id}" title="전체 화면으로 열기">${NX.icon('expand', 16)}</button>`)}
   <div class="peek-body"><h2 class="peek-title">${NX.esc(t.title)}</h2>
     ${NX.peek.meta([
       ['zap', '상태', `<select class="pill-sel" data-act="tk-status" data-id="${t.id}" style="--c:${NX.ui.stColor(t)}">${opt(p.statuses.map((s) => [s.id, s.name]), t.status)}</select>`],
@@ -125,10 +127,7 @@ NX.on('click', '[data-act=todo-unlink]', (e, el) => {
   const t = NX.data.todos.find((x) => x.id === el.dataset.id);
   t.tickets = t.tickets.filter((x) => x !== el.dataset.x); NX.render();
 });
-NX.on('click', '[data-act=todo-links]', (e, el) => {
-  const t = NX.data.todos.find((x) => x.id === el.dataset.id);
-  NX.ui.modal(`'${NX.esc(t.title)}' 연결 노드`, NX.ui.nodePicker('links', NX.todoLinks(t)), (m) => { t.tickets = NX.ui.pickedNodes(m); NX.ui.toast(`노드 ${t.tickets.length}개를 연결했습니다`, 'ok'); }, '저장');
-});
+NX.on('click', '[data-act=todo-links]', (e, el) => NX.todo.links(NX.data.todos.find((x) => x.id === el.dataset.id)));
 NX.on('click', '[data-act=todo-del]', (e, el) => {
   NX.data.todos = NX.data.todos.filter((x) => x.id !== el.dataset.id);
   NX.peek.close(); NX.ui.toast('Todo를 삭제했습니다'); NX.render();
