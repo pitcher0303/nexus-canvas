@@ -2,8 +2,3 @@ node_modules/
 dist/
 *.tsbuildinfo
 coverage/
-# Yarn 4: 실행 파일(.yarn/releases)만 저장소에 둔다
-.yarn/*
-!.yarn/releases
-!.yarn/patches
-.pnp.*

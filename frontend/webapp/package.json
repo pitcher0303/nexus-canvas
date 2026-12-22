@@ -14,7 +14,7 @@
     "test": "vitest run",
     "test:watch": "vitest"
   },
-  "packageManager": "yarn@4.19.0",
+  "packageManager": "pnpm@12.30.1",
   "dependencies": {
     "@tanstack/react-query": "^5.108.9",
     "date-fns": "^4.4.0",
