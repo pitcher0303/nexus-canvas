@@ -4,7 +4,7 @@ import { format, parseISO } from 'date-fns'
 import { Copy, Ellipsis, ExternalLink, FileText, Forward, Link2, ListPlus, Maximize2, MessagesSquare, Reply, SquarePlus, Trash2 } from 'lucide-react'
 import { useEffect, useRef, type MouseEvent } from 'react'
 import { Avatar } from '@/design/display'
-import { mainTag, tagText } from '@/design/userTags'
+import { tagText } from '@/design/userTags'
 import { cx } from '@/design/cx'
 import { toast } from '@/design/toast'
 import { useChannels, useMe, useUsers } from '@/domain/api'
@@ -90,7 +90,7 @@ export function MessageList({ messages, compact, room }: { messages: Message[]; 
             onContextMenu={room ? (e) => openMenu(e, menuFor(m), `${user?.name ?? ''} · ${format(parseISO(m.at), 'HH:mm')}`) : undefined}>
             {!grouped && !mine && <Avatar user={user ?? { name: '?', color: '#9ca3af' }} size={compact ? 26 : 32} />}
             <div className={s.bubbleCol}>
-              {!grouped && <div className={s.who}>{!mine && <b>{user?.name ?? '알 수 없음'}</b>}{!mine && mainTag(user) && <span className={s.whoTag} title={tagText(user)}>{mainTag(user)}</span>}<time>{format(parseISO(m.at), 'HH:mm')}</time></div>}
+              {!grouped && <div className={s.who}>{!mine && <b>{user?.name ?? '알 수 없음'}</b>}{!mine && tagText(user) && <span className={s.whoTag} title={(user?.tags ?? []).map((t) => `#${t}`).join(' ')}>{tagText(user)}</span>}<time>{format(parseISO(m.at), 'HH:mm')}</time></div>}
               {m.fromThreadNodeId && <div className={s.from}>{m.fromThreadNodeId} 스레드에서 보낸 답글</div>}
               {m.sharedFrom && (
                 <div className={s.from}>

@@ -2,7 +2,7 @@
 import { format, parseISO } from 'date-fns'
 import { Copy, Forward, Link2 } from 'lucide-react'
 import { Button } from '@/design/Button'
-import { Avatar } from '@/design/display'
+import { AvatarWithTag } from '@/design/display'
 import { Modal } from '@/design/Modal'
 import { useChannels, useMe, useUsers } from '@/domain/api'
 import type { Message } from '@/domain/types'
@@ -30,7 +30,7 @@ export function MessageViewDialog({ message: m, onClose }: { message: Message; o
         <Button variant="primary" onClick={onClose}>닫기</Button>
       </>}>
       <div className={s.viewHead}>
-        {user && <Avatar user={user} size={28} />}
+        {user && <AvatarWithTag user={user} size={28} />}
         <b>{user?.name ?? ''}</b>
         <small>{roomName(channel, users, me?.id)} · {format(parseISO(m.at), 'yyyy-MM-dd HH:mm')}</small>
       </div>

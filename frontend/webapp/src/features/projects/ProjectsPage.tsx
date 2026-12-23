@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router'
 import { useState } from 'react'
 import { Button, IconButton } from '@/design/Button'
 import { cx } from '@/design/cx'
-import { Avatar, AvatarStack, ProgressBar, Tag } from '@/design/display'
+import { AvatarStack, AvatarWithTag, ProgressBar, Tag } from '@/design/display'
 import { useAllNodes, useMe, useProjects, useUsers } from '@/domain/api'
 import { isDone } from '@/domain/nodeRules'
 import { useProjectActions } from '@/domain/projects'
@@ -57,7 +57,7 @@ export function ProjectsPage() {
             <h3>멤버 {current.members.length} <Button size="sm" icon={UserPlus} onClick={() => setInvite(true)}>멤버 초대</Button></h3>
             {users.filter((u) => current.members.includes(u.id)).map((u) => (
               <div key={u.id} className={s.member}>
-                <Avatar user={u} size={28} /><b>{u.name}</b>{u.role === 'admin' && <Tag tone="pri">관리자</Tag>}
+                <AvatarWithTag user={u} size={28} /><b>{u.name}</b>{u.role === 'admin' && <Tag tone="pri">관리자</Tag>}
                 <small>진행 중 노드 {nodesOf(current.id).filter((n) => n.assigneeId === u.id && !isDone(current, n)).length}</small>
                 <span style={{ flex: 1 }} />
                 {u.id !== me?.id && <Button size="sm" variant="ghost" icon={UserMinus}

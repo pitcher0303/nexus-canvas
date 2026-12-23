@@ -6,7 +6,7 @@ import { Link, useNavigate } from 'react-router'
 import { IconButton } from '@/design/Button'
 import { FilterChip } from '@/design/choice'
 import { cx } from '@/design/cx'
-import { Avatar, CountBadge } from '@/design/display'
+import { AvatarWithTag, CountBadge } from '@/design/display'
 import { SearchInput, Select } from '@/design/inputs'
 import { useChannels, useMe, useMessages, useProjects, useUsers } from '@/domain/api'
 import { mdPlain } from '@/shared/renderMarkdown'
@@ -112,7 +112,7 @@ function Item({ c, current, name, sub }: { c: Channel; current: string; name: st
     <div ref={ref} role="link" tabIndex={0} className={cx(s.item, sub && s.sub, c.id === current && s.on)} data-room={c.id}
       onClick={() => navigate(`/chat/${c.id}`)} onKeyDown={(e) => { if (e.key === 'Enter') navigate(`/chat/${c.id}`) }}
       onContextMenu={(e) => me && openMenu(e, roomMenuItems(chat, c, me.id, { fromList: true }), name)}>
-      {other ? <span className={s.av}><Avatar user={other} size={26} />{c.type === 'dm' && other.online !== false && <i className={s.online} />}</span>
+      {other ? <AvatarWithTag user={other} size={26} badge={c.type === 'dm' && other.online !== false ? <i className={s.online} /> : undefined} />
         : <span className={s.roomIc}>{createElement(roomIcon(c), { size: 15 })}</span>}
       <span className={s.itemBody}>
         <span className={s.itemName}>{c.type === 'self' ? '나와의 대화' : name}{c.type === 'group' && <small> {c.members.length}</small>}</span>

@@ -6,7 +6,7 @@ import { Activity as ActivityIcon, CornerUpRight, MessageCircle, Send } from 'lu
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { IconButton } from '@/design/Button'
-import { Avatar } from '@/design/display'
+import { AvatarWithTag } from '@/design/display'
 import { api, send, useChannels, useMe, useUsers } from '@/domain/api'
 import type { Activity, Node } from '@/domain/types'
 import { roomName } from '@/features/chat/room'
@@ -27,7 +27,7 @@ function LinkedChat({ a, user, room, meName, onJump, onNode }: LinkedChatProps) 
   const long = a.text.length > 140 || a.text.split('\n').length > 3
   return (
     <div className={s.lc}>
-      {user && <Avatar user={user} size={26} />}
+      {user && <AvatarWithTag user={user} size={26} />}
       <div className={s.lcCol}>
         <div className={s.lcHead}>
           <b>{user?.name ?? ''}</b><small>{room} · {a.how} · {ago(a.at)}</small>

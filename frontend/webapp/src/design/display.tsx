@@ -4,7 +4,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import type { IsoDate, Priority, User } from '@/domain/types'
 import { cx } from './cx'
 import { dueText, dueTone } from './due'
-import { avatarText, MAX_SHOWN_TAGS, nameWithTags } from './userTags'
+import { avatarText, mainTag, MAX_SHOWN_TAGS, nameWithTags } from './userTags'
 import s from './display.module.css'
 
 /** 사용자 태그 알약 '#선임 #프론트엔드 +1'. 최대 3개 (전체는 마우스를 올리면) */
@@ -28,6 +28,21 @@ export function Avatar({ user, size = 24 }: { user: AvatarUser; size?: number })
     <span className={s.avatar} title={nameWithTags(user)} aria-label={user.name}
       style={{ width: size, height: size, fontSize: Math.round(size * (text.length > 1 ? 0.36 : 0.45)), background: user.color }}>
       {text}
+    </span>
+  )
+}
+
+/**
+ * 아바타 + 아래에 대표 태그(첫 태그) 한 줄. 세로 공간이 있는 곳(대화 목록·활동·멤버 목록)에 쓴다.
+ * 좁은 곳(카드·간트·칩)과 이름 옆에 태그를 이미 쓰는 곳은 그냥 Avatar.
+ */
+export function AvatarWithTag({ user, size = 28, badge }: { user: AvatarUser; size?: number; badge?: ReactNode }) {
+  const tag = mainTag(user)
+  return (
+    <span className={s.avatarTag} style={{ width: Math.max(size + 18, 44) }}>
+      {/* badge: 아바타 모서리에 붙는 표시 (접속 점 등) */}
+      <span className={s.avatarWrap}><Avatar user={user} size={size} />{badge}</span>
+      {tag && <small title={`#${tag}`}>{tag}</small>}
     </span>
   )
 }

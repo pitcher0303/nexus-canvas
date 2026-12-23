@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { Button } from '@/design/Button'
 import { cx } from '@/design/cx'
-import { Avatar } from '@/design/display'
+import { Avatar, AvatarWithTag } from '@/design/display'
 import { SearchInput, TextInput } from '@/design/inputs'
 import { Modal } from '@/design/Modal'
 import { useMe, useProjects, useUsers } from '@/domain/api'
@@ -86,7 +86,7 @@ export function InviteDialog({ project, onClose }: { project: Project; onClose: 
       <SearchInput placeholder="이름·아이디로 찾기" value={q} onChange={(e) => setQ(e.target.value)} aria-label="사람 찾기" style={{ width: '100%', marginBottom: 10 }} />
       {list.map((u) => (
         <div key={u.id} className={s.member}>
-          <Avatar user={u} size={26} /><b>{u.name}</b><small>{u.loginId}</small><span style={{ flex: 1 }} />
+          <AvatarWithTag user={u} size={26} /><b>{u.name}</b><small>{u.loginId}</small><span style={{ flex: 1 }} />
           <Button size="sm" variant="primary" onClick={() => void pa.setMembers(project.id, [...project.members, u.id], `${u.name}님을 초대했어요`)}>초대</Button>
         </div>
       ))}
