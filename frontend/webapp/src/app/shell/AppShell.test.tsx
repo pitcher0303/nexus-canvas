@@ -7,7 +7,7 @@ describe('AppShell', () => {
   it('가짜 API의 로그인 사용자(프로브)와 프로젝트를 보여 준다', async () => {
     renderRoute('/')
     expect(await screen.findByText('프로브')).toBeInTheDocument()
-    expect(await screen.findByText('Nexus 플랫폼', { selector: '[aria-label="프로젝트 전환"] span' })).toBeInTheDocument()
+    expect(await screen.findByText('Nexus 플랫폼', { selector: '[aria-label="스페이스 전환"] span' })).toBeInTheDocument()
     expect(await screen.findByText(/노드 28개/)).toBeInTheDocument()   // p1 노드 수
   })
 
@@ -22,23 +22,32 @@ describe('AppShell', () => {
     expect(await within(me).findByText('#플랫폼팀 #선임 #모바일 결재 +1')).toBeInTheDocument()
   })
 
-  it('프로젝트 전환 메뉴로 현재 프로젝트를 바꾼다', async () => {
+  it('스페이스 전환 메뉴로 현재 프로젝트를 바꾼다', async () => {
     renderRoute('/')
-    await screen.findByText('Nexus 플랫폼', { selector: '[aria-label="프로젝트 전환"] span' })
-    await userEvent.click(screen.getByRole('button', { name: '프로젝트 전환' }))
+    await screen.findByText('Nexus 플랫폼', { selector: '[aria-label="스페이스 전환"] span' })
+    await userEvent.click(screen.getByRole('button', { name: '스페이스 전환' }))
     const items = screen.getAllByRole('menuitem')
     const other = items.find((b) => !b.textContent?.startsWith('NX'))!
     const label = other.textContent!
     await userEvent.click(other)
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '프로젝트 전환' })).toHaveTextContent(label)
+    expect(screen.getByRole('button', { name: '스페이스 전환' })).toHaveTextContent(label)
   })
 
   it('메뉴로 경로를 이동한다', async () => {
     const { router } = renderRoute('/')
-    await userEvent.click(await screen.findByRole('link', { name: '칸반' }))
+    await userEvent.click(await screen.findByRole('link', { name: '노드 보드' }))
     expect(router.state.location.pathname).toBe('/kanban')
-    expect(screen.getByRole('heading', { name: '칸반' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '노드 보드' })).toBeInTheDocument()
+  })
+
+  it('메뉴 이름은 허브 · 채팅 · 포커스 · 노드 보드 · 타임라인 · 알림 · 스페이스', async () => {
+    renderRoute('/')
+    const nav = await screen.findByRole('link', { name: '허브' })
+    const names = ['허브', '채팅', '포커스', '노드 보드', '타임라인', '알림', '스페이스']
+    // 채팅·알림은 뒤에 안 읽은 수가 붙는다
+    for (const name of names) expect(screen.getAllByRole('link', { name: new RegExp(`^${name}`) }).length).toBeGreaterThan(0)
+    expect(nav).toHaveAttribute('href', '/')
   })
 
   it('사이드바를 접으면 상태가 바뀌고 다시 펼 수 있다', async () => {

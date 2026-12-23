@@ -29,7 +29,7 @@ export function ProjectsPage() {
   return (
     <div className={s.page}>
       <div className={s.titleBar}>
-        <h1>프로젝트</h1><span className={s.sub}>{projects.length}개</span>
+        <h1>스페이스</h1><span className={s.sub}>{projects.length}개</span>
         <span style={{ flex: 1 }} />
         <Button size="sm" variant="primary" icon={Plus} onClick={() => setParams({ new: '1' })}>새 프로젝트</Button>
       </div>

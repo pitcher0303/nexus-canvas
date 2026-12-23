@@ -25,7 +25,7 @@ export function SchedulePage() {
   return (
     <div className={s.page}>
       <div className={s.titleBar}>
-        <h1>일정관리</h1>{project && <span className={s.sub}><ProjectKey project={project} /></span>}
+        <h1>타임라인</h1>{project && <span className={s.sub}><ProjectKey project={project} /></span>}
         <SegmentedControl label="보기" value={tab} onChange={(v) => set('tab', v)} items={[['gantt', '간트'], ['sprint', '스프린트']]} />
         <span className={s.sub}>간트와 스프린트는 같은 데이터를 두 가지로 봅니다. 한쪽에서 바꾸면 다른 쪽과 칸반·캘린더에 바로 반영됩니다.</span>
         <span style={{ flex: 1 }} />

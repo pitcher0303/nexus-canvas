@@ -8,7 +8,7 @@ import { renderRoute } from '@/test/render'
 
 const peek = async (id: string) => {
   renderRoute('/')
-  await screen.findByText('Nexus 플랫폼', { selector: '[aria-label="프로젝트 전환"] span' })
+  await screen.findByText('Nexus 플랫폼', { selector: '[aria-label="스페이스 전환"] span' })
   act(() => useUiStore.getState().openPeek({ kind: 'node', id }))
   return screen.findByRole('complementary', { name: '노드 미리보기' })
 }
@@ -50,7 +50,7 @@ describe('노드 미리보기', () => {
 describe('Todo 추가 창', () => {
   it('같은 날 같은 제목이 있으면 연결만 합친다고 알려 준다', async () => {
     renderRoute('/')
-    await screen.findByText('Nexus 플랫폼', { selector: '[aria-label="프로젝트 전환"] span' })
+    await screen.findByText('Nexus 플랫폼', { selector: '[aria-label="스페이스 전환"] span' })
     act(() => openDialog('todoAdd', { title: '주간 회의 자료 정리' }))
     const dialog = await screen.findByRole('dialog', { name: 'Todo 추가' })
     expect(await within(dialog).findByRole('button', { name: '연결만 합치기' })).toBeInTheDocument()

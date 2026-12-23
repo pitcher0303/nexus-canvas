@@ -32,7 +32,7 @@ export function KanbanPage() {
   const [filter, setFilter] = useViewState('kanban:filter', emptyFilter())
   const [lines, setLines] = useViewState('kanban:lines', true)
   const [columns, setColumns] = useState(false)
-  if (!project) return <div className={s.page}><div className={s.sticky}><h1>칸반</h1></div><EmptyState text="프로젝트를 불러오는 중…" /></div>
+  if (!project) return <div className={s.page}><div className={s.sticky}><h1>노드 보드</h1></div><EmptyState text="프로젝트를 불러오는 중…" /></div>
 
   const roots = rootsOf(nodes, project.id)
   // 카드 순서 = 트리 순서 (대표 노드 → 그 하위들)
@@ -59,7 +59,7 @@ export function KanbanPage() {
     <div className={s.page}>
       <div className={s.sticky}>
         <div className={s.titleBar}>
-          <h1>칸반</h1><span className={s.sub}><ProjectKey project={project} /></span>
+          <h1>노드 보드</h1><span className={s.sub}><ProjectKey project={project} /></span>
           <span style={{ flex: 1 }} />
           <SegmentedControl label="보기" value={mode} onChange={setMode} items={[['root', '대표 노드만'], ['all', '전체 노드']]} />
           <SegmentedControl label="묶어 보기" value={groupBy} onChange={setGroupBy} items={[['status', '상태'], ['assignee', '담당자별'], ['family', '대표 노드별']]} />

@@ -41,7 +41,7 @@ export function HomePage() {
     <div className={s.home}>
       <aside className={s.list} aria-label="프로젝트 목록">
         <div className={s.listHead}>
-          <h1>프로젝트</h1>
+          <h1>스페이스</h1>
           <Button size="sm" icon={Plus} onClick={() => navigate('/projects?new=1')}>새 프로젝트</Button>
         </div>
         <SearchInput placeholder="프로젝트 찾기" value={q} onChange={(e) => setQ(e.target.value)} aria-label="프로젝트 찾기" />

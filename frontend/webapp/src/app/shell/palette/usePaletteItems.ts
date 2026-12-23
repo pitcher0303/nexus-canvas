@@ -117,14 +117,15 @@ export function usePaletteItems(query: string): PaletteItem[] {
     ],
   }))
   const go = (path: string) => () => navigate(path)
-  const commands: [string, LucideIcon, () => void][] = [
+  // [이름, 아이콘, 실행, 옛 이름(검색만)]. 메뉴 이름을 바꿔도 옛 이름으로 찾을 수 있게 둔다
+  const commands: [string, LucideIcon, () => void, string?][] = [
     ['새 노드', Plus, () => na.addRoot()], ['새 Todo', ListPlus, () => ta.openQuickAdd()],
-    ['홈으로', House, go('/')], ['채팅', MessageSquare, go('/chat')], ['칸반', SquareKanban, go('/kanban')],
-    ['Todo · 캘린더', CalendarDays, go('/calendar')], ['일정관리', ChartGantt, go('/schedule')], ['프로젝트', Folder, go('/projects')], ['알림', Bell, go('/notifications')],
+    ['허브로', House, go('/'), '홈'], ['채팅', MessageSquare, go('/chat')], ['노드 보드', SquareKanban, go('/kanban'), '칸반'],
+    ['포커스 · 캘린더', CalendarDays, go('/calendar'), 'Todo'], ['타임라인', ChartGantt, go('/schedule'), '일정관리 간트 스프린트'], ['스페이스', Folder, go('/projects'), '프로젝트'], ['알림', Bell, go('/notifications')],
     ['밀린 할 일 오늘로', CalendarArrowUp, () => void ta.moveOverdueToToday()], ['사이드바 접기/펼치기', PanelLeft, () => ui().toggleNav()],
-    ...projects.map((p): [string, LucideIcon, () => void] => [`프로젝트 전환: ${p.key} · ${p.name}`, Folder, () => ui().setProject(p.id)]),
+    ...projects.map((p): [string, LucideIcon, () => void, string] => [`스페이스 전환: ${p.key} · ${p.name}`, Folder, () => ui().setProject(p.id), '프로젝트 전환']),
   ]
-  const cmdItems: PaletteItem[] = !want('>') ? [] : commands.filter(([l]) => has(q, l)).slice(0, scope ? 40 : 5)
+  const cmdItems: PaletteItem[] = !want('>') ? [] : commands.filter(([l, , , old]) => has(q, l, old ?? '')).slice(0, scope ? 40 : 5)
     .map(([label, icon, run]) => ({ kind: 'command', id: label, icon, label, primary: run }))
 
   return [...nodeItems, ...roomItems, ...personItems, ...msgItems, ...todoItems, ...cmdItems]

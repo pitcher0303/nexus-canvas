@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { openThread } from '@/shared/openThread'
 import { renderRoute } from '@/test/render'
 
-const ready = async (path = '/') => { const r = renderRoute(path); await screen.findByText('Nexus 플랫폼', { selector: '[aria-label="프로젝트 전환"] span' }); return r }
+const ready = async (path = '/') => { const r = renderRoute(path); await screen.findByText('Nexus 플랫폼', { selector: '[aria-label="스페이스 전환"] span' }); return r }
 
 describe('CommandPalette', () => {
   it('Ctrl+K로 열고 # 범위로 노드를 찾아 Enter로 미리보기를 연다', async () => {
@@ -24,6 +24,7 @@ describe('CommandPalette', () => {
     await userEvent.keyboard('>')
     const input = await screen.findByLabelText('검색어')
     expect(input).toHaveValue('>')
+    // 옛 이름(일정관리)으로 찾아도 새 이름 [타임라인] 명령이 실행된다
     await userEvent.type(input, '일정관리{Enter}')
     expect(router.state.location.pathname).toBe('/schedule')
   })

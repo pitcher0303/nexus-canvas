@@ -30,11 +30,11 @@ export function Topbar() {
   return (
     <header className={s.bar}>
       <div ref={wrap} className={s.projWrap}>
-        <button type="button" className={s.proj} aria-label="프로젝트 전환" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
-          {current ? <ProjectKey project={current} /> : <span>프로젝트</span>}<ChevronDown size={14} />
+        <button type="button" className={s.proj} aria-label="스페이스 전환" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {current ? <ProjectKey project={current} /> : <span>스페이스</span>}<ChevronDown size={14} />
         </button>
         {open && (
-          <div className={s.projPop} role="menu" aria-label="프로젝트 전환">
+          <div className={s.projPop} role="menu" aria-label="스페이스 전환">
             {projects.map((p) => (
               <button key={p.id} type="button" role="menuitem" className={cx(s.projItem, p.id === currentProjectId && s.projOn)} onClick={() => { setProject(p.id); setOpen(false) }}>
                 <ProjectKey project={p} />
@@ -43,7 +43,7 @@ export function Topbar() {
               </button>
             ))}
             <div className={s.projSep} role="separator" />
-            <button type="button" role="menuitem" className={s.projItem} onClick={() => { setOpen(false); navigate('/projects') }}><FolderCog size={15} />프로젝트 관리</button>
+            <button type="button" role="menuitem" className={s.projItem} onClick={() => { setOpen(false); navigate('/projects') }}><FolderCog size={15} />스페이스 관리</button>
           </div>
         )}
       </div>

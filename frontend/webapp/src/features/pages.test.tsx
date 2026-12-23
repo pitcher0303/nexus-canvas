@@ -49,7 +49,7 @@ describe('로그인', () => {
     await userEvent.clear(screen.getByLabelText('아이디'))
     await userEvent.type(screen.getByLabelText('아이디'), 'probe')
     await userEvent.click(screen.getByRole('button', { name: '로그인' }))
-    await screen.findByText('Nexus 플랫폼', { selector: '[aria-label="프로젝트 전환"] span' })
+    await screen.findByText('Nexus 플랫폼', { selector: '[aria-label="스페이스 전환"] span' })
     expect(router.state.location.pathname).toBe('/')
   })
 })
