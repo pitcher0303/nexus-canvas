@@ -178,8 +178,17 @@ export function GanttView({ project, nodes, sprints }: { project: Project; nodes
                   {user && <Avatar user={user} size={20} />}
                 </NodeTarget>
                 <div className={s.track} style={{ width: tl }} onContextMenu={(e) => { if (e.target === e.currentTarget) emptyMenu(e) }}>
-                  {bs && be ? <Bar node={node} project={project} nodes={nodes} sprints={sprints} start={bs} due={be} left={x(bs)} width={(offsetOf(bs, be) + 1) * dw}
-                    isParent={kids.length > 0} mine={mine !== 'none' && mineRow} onDrag={bars.start} />
+                  {bs && be ? (() => {
+                    // 보기 범위 밖으로 나가는 부분은 잘라서 그리고, 잘린 쪽에 화살표 표시. 범위 밖에만 있으면 가장자리 표시로
+                    const l0 = x(bs), r0 = x(be) + dw
+                    if (r0 <= 0 || l0 >= tl) return (
+                      <button type="button" className={cx(s.offRange, r0 <= 0 ? s.offLeft : s.offRight)} onClick={() => actions.open(node.id)}
+                        title={`${bs} ~ ${be} (보기 범위 밖)`}>{r0 <= 0 ? `← ${format(parseISO(be), 'M/d')} 마감` : `${format(parseISO(bs), 'M/d')} 시작 →`}</button>
+                    )
+                    const l = Math.max(0, l0), r = Math.min(tl, r0)
+                    return <Bar node={node} project={project} nodes={nodes} sprints={sprints} start={bs} due={be} left={l} width={r - l}
+                      cutLeft={l0 < 0} cutRight={r0 > tl} isParent={kids.length > 0} mine={mine !== 'none' && mineRow} onDrag={bars.start} />
+                  })()
                     : <button type="button" className={s.noDate} style={{ left: Math.max(0, x(today)) }} onClick={() => actions.editPeriod(node.id)}>일정 없음 · 눌러서 기간 지정</button>}
                 </div>
               </div>
@@ -196,23 +205,27 @@ export function GanttView({ project, nodes, sprints }: { project: Project; nodes
 interface BarProps {
   node: Node; project: Project; nodes: Node[]; sprints: Sprint[]
   start: string; due: string; left: number; width: number; isParent: boolean; mine: boolean
+  /** 보기 범위 밖으로 이어지는 쪽 */
+  cutLeft?: boolean; cutRight?: boolean
   onDrag: (e: RPointerEvent<HTMLElement>, node: Node, mode: 'move' | 'end') => void
 }
 
 /** 막대: 끌기 = 일정 이동(하위 함께), 오른쪽 끝 = 마감, 더블클릭 = 기간 편집, 클릭 = 미리보기. 상위는 꺾쇠 요약 막대 + 진행률 */
-function Bar({ node, project, nodes, sprints, start, due, left, width, isParent, mine, onDrag }: BarProps) {
+function Bar({ node, project, nodes, sprints, start, due, left, width, isParent, mine, cutLeft, cutRight, onDrag }: BarProps) {
   const actions = useNodeActions()
   const done = isDone(project, node)
   const progress = progressOf(nodes, project, node.id)
   const sp = sprintOf(sprints, { projectId: node.projectId, start })
   // 막대 색 = 상태 색 (칸반 카드·노드 칩과 같은 색)
   return (
-    <NodeTarget nodeId={node.id} context="ganttBar" className={cx(s.bar, isParent && s.parentBar, done && s.barDone, mine && s.barMine)}
+    <NodeTarget nodeId={node.id} context="ganttBar" className={cx(s.bar, isParent && s.parentBar, done && s.barDone, mine && s.barMine, cutLeft && s.cutLeft, cutRight && s.cutRight)}
       style={{ left, width: Math.max(width, 6), '--p': `${Math.round((progress ?? 0) * 100)}%`, '--c': statusColor(project, node.statusId) } as CSSProperties}
       extra={{ onPointerDown: (e: RPointerEvent<HTMLElement>) => onDrag(e, node, 'move'), onDoubleClick: () => actions.editPeriod(node.id), 'aria-label': `${node.id} ${start}~${due}${sp ? ` · ${sp.name}` : ''}` }}>
       {!isParent && <span className={s.barText}>{node.title}</span>}
       {mine && <span className={s.meTag}>나</span>}
-      <span className={s.handle} onPointerDown={(e) => onDrag(e, node, 'end')} aria-hidden="true" />
+      {/* 마감이 보기 범위 밖이면 끝 손잡이 대신 이어짐 화살표 */}
+      {cutRight ? <span className={s.cont} aria-hidden="true">›</span> : <span className={s.handle} onPointerDown={(e) => onDrag(e, node, 'end')} aria-hidden="true" />}
+      {cutLeft && <span className={cx(s.cont, s.contLeft)} aria-hidden="true">‹</span>}
       {isParent && <span className={s.barLabel}>{node.title}{progress !== null && ` · ${Math.round(progress * 100)}%`}</span>}
     </NodeTarget>
   )
