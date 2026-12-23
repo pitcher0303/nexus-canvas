@@ -43,7 +43,7 @@ export function Topbar() {
               </button>
             ))}
             <div className={s.projSep} role="separator" />
-            <button type="button" role="menuitem" className={s.projItem} onClick={() => { setOpen(false); navigate('/projects') }}><FolderCog size={15} />스페이스 관리</button>
+            <button type="button" role="menuitem" className={s.projItem} onClick={() => { setOpen(false); navigate('/spaces') }}><FolderCog size={15} />스페이스 관리</button>
           </div>
         )}
       </div>

@@ -32,7 +32,7 @@
 - 스레드는 열기만으로 만들지 않는다. ThreadPanel에서 [스레드 시작하기]를 눌러야 `POST /threads/:nodeId`.
 - `# @` 메뉴는 `features/chat/useMention.ts` + `MentionMenu.tsx` 하나를 Composer·SimpleComposer가 같이 쓴다.
 - 노드 활동(시스템 기록·댓글·언급한 대화) 가짜 API는 `mocks/activity.ts`.
-- 메뉴 이름: 허브(홈) · 채팅 · 포커스(Todo) · 노드 보드(칸반) · 타임라인(일정) · 알림 · 스페이스(프로젝트). 화면 글자는 새 이름, 코드·주소(`/kanban` 등)는 그대로 둔다.
+- 메뉴 이름: 허브(홈) · 채팅 · 포커스(Todo) · 노드 보드(칸반) · 타임라인(일정) · 알림 · 스페이스(프로젝트). 주소도 새 이름을 따른다: `/` 허브, `/board`, `/focus`, `/timeline`, `/spaces` (옛 주소 `/kanban` 등은 `router.tsx`의 `OLD_PATHS`로 넘긴다). 코드 이름(KanbanPage 등)은 그대로.
 - 사용자 태그: `#` 없이 저장, 최대 10개·20자, 다른 화면에는 3개 + `+N` (`design/userTags.ts`, `UserTags`). 팀·역할 표시 겸 동명이인 구분. 사이드바 아래 내 이름 → `ProfileDialog`.
   - 첫 태그 = 대표 태그(`mainTag`). 채팅 이름 옆에 흐리게. 고르는 곳(멘션·검색·필터·선택)은 3개, 읽는 곳(카드·간트)은 아바타만.
   - "같은 이름이 겹칠 때만 표시" 같은 조건 로직은 쓰지 않는다 (사용자 선호). 툴팁에만 의존하지 않는다.

@@ -55,9 +55,9 @@ export function ProjectSummary({ project: p }: { project: Project }) {
           <span className={s.heroKey}>{p.key}</span><h2>{p.name}</h2>
           <AvatarStack users={users.filter((u) => p.members.includes(u.id))} max={5} />
           <span style={{ flex: 1 }} />
-          <Link to="/kanban" className={s.jump}><SquareKanban size={14} />칸반</Link>
-          <Link to="/schedule" className={s.jump}><ChartGantt size={14} />일정</Link>
-          <Link to="/calendar" className={s.jump}><CalendarDays size={14} />캘린더</Link>
+          <Link to="/board" className={s.jump}><SquareKanban size={14} />노드 보드</Link>
+          <Link to="/timeline" className={s.jump}><ChartGantt size={14} />타임라인</Link>
+          <Link to="/focus" className={s.jump}><CalendarDays size={14} />포커스</Link>
           <Link to="/chat" className={s.jump}><MessageSquare size={14} />채팅</Link>
         </div>
         <p className={s.counts}>노드 {nodes.length}개 · 완료 {nodes.filter(done).length}개 · 컬럼 {p.statuses.length}개</p>

@@ -10,7 +10,7 @@ import { useNodeActions } from './useNodeActions'
 import { useNodeInfo } from './useNodeInfo'
 import s from './NodePage.module.css'
 
-const BACK: Record<string, string> = { '/': '허브', '/kanban': '노드 보드', '/schedule': '타임라인', '/calendar': '포커스', '/chat': '채팅', '/projects': '스페이스', '/notifications': '알림' }
+const BACK: Record<string, string> = { '/': '허브', '/board': '노드 보드', '/timeline': '타임라인', '/focus': '포커스', '/chat': '채팅', '/spaces': '스페이스', '/notifications': '알림' }
 
 export function NodePage() {
   const { nodeId = '' } = useParams()
@@ -27,7 +27,7 @@ export function NodePage() {
           {backKey ? `${BACK[backKey]}(으)로 돌아가기` : '돌아가기'}
         </Button>
         <nav className={s.crumbs} aria-label="위치">
-          {info.project && <Link to="/projects">{info.project.key} · {info.project.name}</Link>}
+          {info.project && <Link to="/spaces">{info.project.key} · {info.project.name}</Link>}
           {(info.node ? info.ancestors : []).map((a) => <span key={a.id}>› <Link to={`/nodes/${a.id}`} state={{ from }}>{a.id}</Link></span>)}
           <span>› <b>{nodeId}</b></span>
         </nav>

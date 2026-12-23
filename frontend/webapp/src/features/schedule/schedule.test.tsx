@@ -6,7 +6,7 @@ import { renderRoute } from '@/test/render'
 
 describe('간트 범위 늘리기', () => {
   it('2주 보기에서 › 를 누르면 시작은 그대로 두고 뒤로 7일이 더해지고, 오늘로 돌아온다', async () => {
-    renderRoute('/schedule')
+    renderRoute('/timeline')
     await screen.findByText('실시간 채팅 기능')
     await userEvent.click(screen.getByRole('button', { name: '2주' }))
     const label = () => screen.getByText(/^\d+\/\d+ ~ \d+\/\d+$/).textContent!
@@ -22,7 +22,7 @@ describe('간트 범위 늘리기', () => {
 
 describe('간트', () => {
   it('대표 노드 행을 보여 주고 펼치면 하위가 나오며, 일정 없는 노드는 기간 지정 버튼', async () => {
-    renderRoute('/schedule')
+    renderRoute('/timeline')
     expect(await screen.findByText('실시간 채팅 기능')).toBeInTheDocument()
     expect(screen.queryByText('WebSocket 메시지 서버')).not.toBeInTheDocument()
     await userEvent.click(screen.getAllByRole('button', { name: '펼치기' })[0]!)
@@ -34,7 +34,7 @@ describe('간트', () => {
 
 describe('스프린트 보드', () => {
   it('백로그와 스프린트 컬럼, 스프린트를 지우면서 노드를 백로그로 보낸다', async () => {
-    renderRoute('/schedule?tab=sprint')
+    renderRoute('/timeline?tab=sprint')
     const backlog = await screen.findByRole('region', { name: '백로그' })
     expect(await within(backlog).findByText('중요 알림 메일 발송')).toBeInTheDocument()
     const s3 = screen.getByRole('region', { name: 'Sprint 3' })

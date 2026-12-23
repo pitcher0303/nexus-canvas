@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { renderRoute } from '@/test/render'
@@ -37,8 +37,15 @@ describe('AppShell', () => {
   it('메뉴로 경로를 이동한다', async () => {
     const { router } = renderRoute('/')
     await userEvent.click(await screen.findByRole('link', { name: '노드 보드' }))
-    expect(router.state.location.pathname).toBe('/kanban')
+    expect(router.state.location.pathname).toBe('/board')
     expect(screen.getByRole('heading', { name: '노드 보드' })).toBeInTheDocument()
+  })
+
+  it('예전 주소는 새 주소로 넘어가고 뒤의 값은 유지된다', async () => {
+    const { router } = renderRoute('/schedule?tab=sprint')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/timeline'))
+    expect(router.state.location.search).toBe('?tab=sprint')
+    expect(await screen.findByRole('heading', { name: '타임라인' })).toBeInTheDocument()
   })
 
   it('메뉴 이름은 허브 · 채팅 · 포커스 · 노드 보드 · 타임라인 · 알림 · 스페이스', async () => {

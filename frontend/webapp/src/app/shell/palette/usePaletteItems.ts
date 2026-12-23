@@ -76,7 +76,7 @@ export function usePaletteItems(query: string): PaletteItem[] {
       { icon: ExternalLink, label: '상세', run: () => na.open(n.id) },
       { icon: MessagesSquare, label: '스레드 작은 창', run: () => na.openThread(n.id) },
       { icon: ListPlus, label: 'Todo로 추가', run: () => na.addTodo(n.id, n.title) },
-      { icon: Pin, label: '칸반에서 가족 강조해 보기', run: () => { ui().setProject(n.projectId); void na.toggleFamilyFocus(n.id); navigate('/kanban') } },
+      { icon: Pin, label: '칸반에서 가족 강조해 보기', run: () => { ui().setProject(n.projectId); void na.toggleFamilyFocus(n.id); navigate('/board') } },
       { icon: LayoutTemplate, label: '노드 화면', run: () => navigate(`/nodes/${n.id}`) },
     ],
   }))
@@ -120,8 +120,8 @@ export function usePaletteItems(query: string): PaletteItem[] {
   // [이름, 아이콘, 실행, 옛 이름(검색만)]. 메뉴 이름을 바꿔도 옛 이름으로 찾을 수 있게 둔다
   const commands: [string, LucideIcon, () => void, string?][] = [
     ['새 노드', Plus, () => na.addRoot()], ['새 Todo', ListPlus, () => ta.openQuickAdd()],
-    ['허브로', House, go('/'), '홈'], ['채팅', MessageSquare, go('/chat')], ['노드 보드', SquareKanban, go('/kanban'), '칸반'],
-    ['포커스 · 캘린더', CalendarDays, go('/calendar'), 'Todo'], ['타임라인', ChartGantt, go('/schedule'), '일정관리 간트 스프린트'], ['스페이스', Folder, go('/projects'), '프로젝트'], ['알림', Bell, go('/notifications')],
+    ['허브로', House, go('/'), '홈'], ['채팅', MessageSquare, go('/chat')], ['노드 보드', SquareKanban, go('/board'), '칸반'],
+    ['포커스 · 캘린더', CalendarDays, go('/focus'), 'Todo'], ['타임라인', ChartGantt, go('/timeline'), '일정관리 간트 스프린트'], ['스페이스', Folder, go('/spaces'), '프로젝트'], ['알림', Bell, go('/notifications')],
     ['밀린 할 일 오늘로', CalendarArrowUp, () => void ta.moveOverdueToToday()], ['사이드바 접기/펼치기', PanelLeft, () => ui().toggleNav()],
     ...projects.map((p): [string, LucideIcon, () => void, string] => [`스페이스 전환: ${p.key} · ${p.name}`, Folder, () => ui().setProject(p.id), '프로젝트 전환']),
   ]

@@ -16,7 +16,7 @@ describe('노드 화면', () => {
 
 describe('프로젝트', () => {
   it('새 프로젝트: 키 중복을 막고, 만들면 목록에 추가된다', async () => {
-    renderRoute('/projects?new=1')
+    renderRoute('/spaces?new=1')
     const dialog = await screen.findByRole('dialog', { name: '새 프로젝트' })
     await userEvent.type(within(dialog).getByLabelText('이름'), '모바일 앱')
     await userEvent.type(within(dialog).getByLabelText(/^키/), 'NX')

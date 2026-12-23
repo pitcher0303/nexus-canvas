@@ -26,7 +26,7 @@ describe('CommandPalette', () => {
     expect(input).toHaveValue('>')
     // 옛 이름(일정관리)으로 찾아도 새 이름 [타임라인] 명령이 실행된다
     await userEvent.type(input, '일정관리{Enter}')
-    expect(router.state.location.pathname).toBe('/schedule')
+    expect(router.state.location.pathname).toBe('/timeline')
   })
 })
 

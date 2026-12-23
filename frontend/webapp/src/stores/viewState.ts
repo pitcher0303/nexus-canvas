@@ -4,7 +4,7 @@ import { create } from 'zustand'
 
 interface ViewStore {
   values: Record<string, unknown>
-  /** 메뉴별 마지막 주소 ('/schedule' → '/schedule?tab=sprint') */
+  /** 메뉴별 마지막 주소 ('/timeline' → '/timeline?tab=sprint') */
   last: Record<string, string>
   setValue: (key: string, v: unknown) => void
   setLast: (section: string, path: string) => void

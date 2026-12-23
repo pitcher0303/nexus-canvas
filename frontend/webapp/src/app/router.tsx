@@ -9,9 +9,13 @@ import { NodePage } from '@/features/node/NodePage'
 import { NotificationsPage } from '@/features/notifications/NotificationsPage'
 import { ProjectsPage } from '@/features/projects/ProjectsPage'
 import { SchedulePage } from '@/features/schedule/SchedulePage'
+import { MovedTo } from './MovedTo'
 import { Placeholder } from './Placeholder'
 import { RootLayout } from './RootLayout'
 import { AppShell } from './shell/AppShell'
+
+/** 메뉴 이름을 바꾸기 전 주소 → 새 주소 */
+export const OLD_PATHS: Record<string, string> = { '/kanban': '/board', '/calendar': '/focus', '/schedule': '/timeline', '/projects': '/spaces' }
 
 // 컴포넌트 미리보기는 개발 모드에서만. 배포 빌드에서는 이 분기와 import가 빠진다
 const devRoutes: RouteObject[] = import.meta.env.DEV
@@ -30,11 +34,14 @@ export const routes: RouteObject[] = [
         children: [
           { index: true, element: <HomePage /> },
           { path: 'chat/:roomId?', element: <ChatPage /> },
-          { path: 'kanban', element: <KanbanPage /> },
-          { path: 'calendar', element: <CalendarPage /> },
-          { path: 'schedule', element: <SchedulePage /> },
+          // 주소는 메뉴 이름을 따른다: 노드 보드 /board · 포커스 /focus · 타임라인 /timeline · 스페이스 /spaces (허브는 /)
+          { path: 'board', element: <KanbanPage /> },
+          { path: 'focus', element: <CalendarPage /> },
+          { path: 'timeline', element: <SchedulePage /> },
           { path: 'nodes/:nodeId', element: <NodePage /> },
-          { path: 'projects', element: <ProjectsPage /> },
+          { path: 'spaces', element: <ProjectsPage /> },
+          // 예전 주소(즐겨찾기·저장된 마지막 주소)는 새 주소로 넘긴다. 뒤의 ?tab= 같은 값은 그대로
+          ...Object.entries(OLD_PATHS).map(([from, to]) => ({ path: from.slice(1), element: <MovedTo to={to} /> })),
           { path: 'notifications/:tab?', element: <NotificationsPage /> },
           { path: '*', element: <Placeholder title="없는 페이지" /> },
         ],

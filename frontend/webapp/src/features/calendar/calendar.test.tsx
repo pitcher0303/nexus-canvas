@@ -6,7 +6,7 @@ import { renderRoute } from '@/test/render'
 
 describe('캘린더', () => {
   it('월 보기에 노드 막대와 Todo가 보이고, 오른쪽 패널에 오늘 할 일·밀린 할 일', async () => {
-    renderRoute('/calendar')
+    renderRoute('/focus')
     expect((await screen.findAllByText('실시간 채팅 기능')).length).toBeGreaterThan(0)
     const side = screen.getByRole('complementary', { name: '일정 패널' })
     expect(within(side).getAllByText('주간 회의 자료 정리').length).toBeGreaterThan(0)
@@ -14,7 +14,7 @@ describe('캘린더', () => {
   })
 
   it('한 줄 입력으로 선택한 날에 Todo를 추가하고, 노드 필터를 끄면 막대가 사라진다', async () => {
-    renderRoute('/calendar')
+    renderRoute('/focus')
     await screen.findAllByText('실시간 채팅 기능')
     await userEvent.type(screen.getByLabelText('할 일 추가'), '캘린더에서 추가{Enter}')
     expect(await screen.findByText('Todo를 추가했어요: 캘린더에서 추가')).toBeInTheDocument()
@@ -23,7 +23,7 @@ describe('캘린더', () => {
   })
 
   it('큰 달력을 넘기면 미니 달력도 같이 넘어가고, 연·월 이동으로 다른 해로 간다', async () => {
-    renderRoute('/calendar')
+    renderRoute('/focus')
     await screen.findAllByText('실시간 채팅 기능')
     const now = new Date(), next = new Date(now.getFullYear(), now.getMonth() + 1, 1)
     await userEvent.click(screen.getByRole('button', { name: '다음' }))
@@ -37,7 +37,7 @@ describe('캘린더', () => {
   })
 
   it('Todo 미리보기에서 메모와 체크리스트를 쓰면 목록 줄에 진행(1/2)이 보인다', async () => {
-    renderRoute('/calendar')
+    renderRoute('/focus')
     const side = await screen.findByRole('complementary', { name: '일정 패널' })
     await userEvent.click((await within(side).findAllByText('주간 회의 자료 정리'))[0]!)
     const peek = await screen.findByRole('complementary', { name: 'Todo 미리보기' })
@@ -53,7 +53,7 @@ describe('캘린더', () => {
   })
 
   it('미니 달력에서 다른 달 날짜를 눌러도 보던 달은 그대로다', async () => {
-    renderRoute('/calendar')
+    renderRoute('/focus')
     await screen.findAllByText('실시간 채팅 기능')
     const now = new Date()
     const mini = screen.getByRole('grid', { name: `${now.getMonth() + 1}월 미니 달력` })
@@ -68,7 +68,7 @@ describe('캘린더', () => {
   })
 
   it('일 보기는 할 일 · 이날 마감 · 진행 기간 중 3열', async () => {
-    renderRoute('/calendar')
+    renderRoute('/focus')
     await screen.findAllByText('실시간 채팅 기능')
     await userEvent.click(screen.getByRole('button', { name: '일' }))
     expect(screen.getByRole('heading', { name: /진행 기간 중/ })).toBeInTheDocument()

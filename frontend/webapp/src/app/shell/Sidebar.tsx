@@ -12,11 +12,11 @@ const NAV: { to: string; label: string; icon: LucideIcon }[] = [
   // 메뉴 이름: 허브(홈) · 포커스(Todo) · 노드 보드(칸반) · 타임라인(일정) · 스페이스(프로젝트). 주소는 그대로
   { to: '/', label: '허브', icon: House },
   { to: '/chat', label: '채팅', icon: MessageSquare },
-  { to: '/calendar', label: '포커스', icon: CalendarDays },
-  { to: '/kanban', label: '노드 보드', icon: SquareKanban },
-  { to: '/schedule', label: '타임라인', icon: ChartGantt },
+  { to: '/focus', label: '포커스', icon: CalendarDays },
+  { to: '/board', label: '노드 보드', icon: SquareKanban },
+  { to: '/timeline', label: '타임라인', icon: ChartGantt },
   { to: '/notifications', label: '알림', icon: Bell },
-  { to: '/projects', label: '스페이스', icon: Folder },
+  { to: '/spaces', label: '스페이스', icon: Folder },
 ]
 
 export function Sidebar({ collapsed }: { collapsed: boolean }) {

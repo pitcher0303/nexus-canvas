@@ -54,7 +54,7 @@ export function OverlaySections() {
           <Button onClick={() => toast('알림 설정을 저장했어요')}>info</Button>
           <Button onClick={() => toast('노드를 완료했어요', { kind: 'ok' })}>ok</Button>
           <Button onClick={() => toast('마감이 지났어요', { kind: 'warn' })}>warn</Button>
-          <Button onClick={() => toast('NX-12를 만들었어요', { kind: 'ok', link: { label: '열기', to: '/kanban' } })}>링크</Button>
+          <Button onClick={() => toast('NX-12를 만들었어요', { kind: 'ok', link: { label: '열기', to: '/board' } })}>링크</Button>
           <Button onClick={() => toast('대화방을 나갔어요', { action: { label: '되돌리기', run: () => toast('다시 들어왔어요') } })}>버튼</Button>
         </Row>
       </Section>
