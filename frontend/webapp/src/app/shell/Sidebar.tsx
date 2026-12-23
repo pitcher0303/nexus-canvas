@@ -1,7 +1,7 @@
 import { Bell, CalendarDays, ChartGantt, ChevronLeft, ChevronRight, Folder, House, Layers, LogOut, MessageSquare, SquareKanban, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
-import { tagText } from '@/design/userTags'
+import { avatarText, tagText } from '@/design/userTags'
 import { ProfileDialog } from './ProfileDialog'
 import { useChannels, useMe } from '@/domain/api'
 import { useUiStore } from '@/stores/ui'
@@ -59,7 +59,7 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
       <div className={s.foot}>
         {/* 누르면 내 프로필(태그 편집) */}
         <button type="button" className={s.me} onClick={() => setProfile(true)} aria-label="내 프로필 · 태그 편집" title="내 프로필 · 태그 편집">
-          <span className={s.avatar} style={{ background: me?.color }}>{me?.name[0]}</span>
+          <span className={s.avatar} style={{ background: me?.color }}>{avatarText(me?.name ?? '')}</span>
           <div className={s.txt}><b>{me?.name}</b><small>{tagText(me) || `온라인 · ${me?.loginId ?? ''}`}</small></div>
         </button>
         <Link to="/login" className={`${s.logout} ${s.txt}`} title="로그아웃"><LogOut size={17} /></Link>

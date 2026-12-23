@@ -1,4 +1,4 @@
-// ProfileDialog: 내 프로필 · 태그 편집. 태그는 동명이인 구분용 (#선임, #모바일 결재). 다른 곳에서는 최대 3개만 보인다
+// ProfileDialog: 내 프로필 · 태그 편집. 태그는 팀·역할 표시와 동명이인 구분용 (#선임, #모바일 결재). 첫 태그가 대표 태그, 다른 곳에서는 최대 3개
 import { useQueryClient } from '@tanstack/react-query'
 import { X } from 'lucide-react'
 import { useState } from 'react'
@@ -63,7 +63,7 @@ function ProfileForm({ me, onClose }: { me: User; onClose: () => void }) {
             else if (e.key === 'Backspace' && !text && tags.length) setTags(tags.slice(0, -1))
           }} />
       </div>
-      <p className={s.note}>흐린 태그는 다른 화면에서 숨겨집니다. ‹ 로 순서를 바꿔 보일 태그를 고르세요.</p>
+      <p className={s.note}>첫 번째 태그가 대표 태그로, 채팅 이름 옆에 흐리게 붙습니다. 흐린 태그는 다른 화면에서 숨겨집니다. ‹ 로 순서를 바꾸세요.</p>
     </Modal>
   )
 }

@@ -1,10 +1,10 @@
 // KanbanFilterBar: 검색 · 담당자(여러 명) · 우선순위 · 마감 · 스프린트(백로그 포함) · 대표 노드 · 필터 지우기 · 연결선 토글
 import { Spline, X } from 'lucide-react'
 import { FilterChip } from '@/design/choice'
-import { Avatar } from '@/design/display'
 import { SearchInput, Select } from '@/design/inputs'
 import type { Node, Priority, Sprint, User } from '@/domain/types'
 import { FamilyFocusChip } from './FamilyFocusChip'
+import { KanbanPeopleFilter } from './KanbanPeopleFilter'
 import { activeCount, emptyFilter, type DueFilter, type KanbanFilter } from './kanbanFilter'
 import s from './kanban.module.css'
 
@@ -24,12 +24,7 @@ export function KanbanFilterBar({ filter: f, onChange, members, sprints, roots, 
   return (
     <div className={s.filterbar}>
       <SearchInput placeholder="번호·제목" value={f.q} onChange={(e) => onChange({ ...f, q: e.target.value })} aria-label="노드 찾기" style={{ width: 170 }} />
-      <span className={s.people} role="group" aria-label="담당자">
-        {members.map((u) => (
-          <button key={u.id} type="button" aria-pressed={f.assignees.includes(u.id)} aria-label={u.name} className={s.person}
-            onClick={() => onChange({ ...f, assignees: toggleIn(f.assignees, u.id) })}><Avatar user={u} size={24} /></button>
-        ))}
-      </span>
+      <KanbanPeopleFilter members={members} picked={f.assignees} onToggle={(id) => onChange({ ...f, assignees: toggleIn(f.assignees, id) })} />
       {(['high', 'mid', 'low'] as Priority[]).map((p) => (
         <FilterChip key={p} active={f.priorities.includes(p)} onToggle={() => onChange({ ...f, priorities: toggleIn(f.priorities, p) })}
           color={p === 'high' ? '#c22a2a' : p === 'mid' ? '#a15c07' : '#1d6a9a'}>{p === 'high' ? '높음' : p === 'mid' ? '보통' : '낮음'}</FilterChip>

@@ -4,7 +4,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import type { IsoDate, Priority, User } from '@/domain/types'
 import { cx } from './cx'
 import { dueText, dueTone } from './due'
-import { MAX_SHOWN_TAGS, nameWithTags } from './userTags'
+import { avatarText, MAX_SHOWN_TAGS, nameWithTags } from './userTags'
 import s from './display.module.css'
 
 /** 사용자 태그 알약 '#선임 #프론트엔드 +1'. 최대 3개 (전체는 마우스를 올리면) */
@@ -23,10 +23,11 @@ type AvatarUser = Pick<User, 'name' | 'color'> & Pick<Partial<User>, 'tags'>
 
 /** 아바타. 마우스를 올리면 이름 + 태그(최대 3개) */
 export function Avatar({ user, size = 24 }: { user: AvatarUser; size?: number }) {
+  const text = avatarText(user.name, size)
   return (
     <span className={s.avatar} title={nameWithTags(user)} aria-label={user.name}
-      style={{ width: size, height: size, fontSize: Math.round(size * 0.45), background: user.color }}>
-      {user.name.slice(0, 1)}
+      style={{ width: size, height: size, fontSize: Math.round(size * (text.length > 1 ? 0.36 : 0.45)), background: user.color }}>
+      {text}
     </span>
   )
 }

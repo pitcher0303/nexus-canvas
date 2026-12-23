@@ -29,6 +29,6 @@
 .me > div { flex: 1; min-width: 0; }
 .me small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 [data-collapsed] .me { flex: none; }
-.avatar { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 650; flex-shrink: 0; }
+.avatar { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 650; font-size: 12px; letter-spacing: -.03em; white-space: nowrap; flex-shrink: 0; }
 .logout { color: #7d82a0; padding: 6px; border-radius: 6px; display: flex; }
 .logout:hover { background: var(--side-2); color: #fff; }

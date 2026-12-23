@@ -1,5 +1,5 @@
 /* 아바타 · 배지 · 태그 · 진행률 · 마감 · 빈 화면 (목업 components.css, layout.css) */
-.avatar { display: inline-grid; place-items: center; border-radius: 50%; color: #fff; font-weight: 650; flex-shrink: 0; vertical-align: middle; box-shadow: 0 0 0 2px #fff; background: var(--muted); user-select: none; }
+.avatar { display: inline-grid; place-items: center; border-radius: 50%; color: #fff; font-weight: 650; flex-shrink: 0; vertical-align: middle; box-shadow: 0 0 0 2px #fff; background: var(--muted); user-select: none; letter-spacing: -.03em; white-space: nowrap; overflow: hidden; }
 .stack { display: inline-flex; align-items: center; }
 .stack > * + * { margin-left: -6px; }
 .more { background: #e3e5ee; color: var(--text-2); }
