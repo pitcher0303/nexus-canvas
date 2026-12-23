@@ -54,21 +54,34 @@ describe('채팅', () => {
     expect(within(list).getByText('나와의 대화')).toBeInTheDocument()
   })
 
-  it('다른 사람 메시지도 다른 대화방으로 옮기면 원래 방에서 빠지고 안내가 남는다', async () => {
+  it('다른 사람 메시지를 다른 대화방에 공유하면 원글은 그대로 남고 그 방에 공유 메시지가 생긴다', async () => {
+    const { router } = renderRoute('/chat/c1')
+    const r = await room()
+    fireEvent.contextMenu((await within(r).findByText('오늘 스탠드업은 10시에 진행합니다')).closest('[data-message]')!)
+    await userEvent.click(screen.getByRole('menuitem', { name: '다른 대화방에 공유…' }))
+    const dialog = await screen.findByRole('dialog', { name: '다른 대화방에 공유' })
+    await userEvent.click(within(dialog).getByRole('option', { name: '#nexus-backend' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: '공유' }))
+    expect(within(r).getByText('오늘 스탠드업은 10시에 진행합니다')).toBeInTheDocument()
+    act(() => { void router.navigate('/chat/c3') })
+    const backend = await screen.findByRole('region', { name: '#nexus-backend 대화' })
+    expect(await within(backend).findByText('오늘 스탠드업은 10시에 진행합니다')).toBeInTheDocument()
+    expect(within(backend).getByText(/님의 메시지 공유/)).toBeInTheDocument()
+  })
+
+  it('메시지를 기존 노드에 연결하면 메시지 아래 노드 칩이 붙고 노드 상세 연결된 대화에 나온다', async () => {
     renderRoute('/chat/c1')
     const r = await room()
-    const msg = (await within(r).findByText(/칸반 쪽은/)).closest('[data-message]')!
-    // 다른 사람(박지훈 등)이 쓴 메시지에도 옮기기 메뉴가 있다
     fireEvent.contextMenu((await within(r).findByText('오늘 스탠드업은 10시에 진행합니다')).closest('[data-message]')!)
-    expect(screen.getByRole('menuitem', { name: '다른 대화방으로 옮기기…' })).toBeInTheDocument()
-    await userEvent.keyboard('{Escape}')
-    fireEvent.contextMenu(msg)
-    await userEvent.click(screen.getByRole('menuitem', { name: '다른 대화방으로 옮기기…' }))
-    const dialog = await screen.findByRole('dialog', { name: '다른 대화방으로 옮기기' })
-    await userEvent.click(within(dialog).getByRole('option', { name: '#nexus-backend' }))
-    await userEvent.click(within(dialog).getByRole('button', { name: '옮기기' }))
-    expect(await within(r).findByText(/메시지를 #nexus-backend\(으\)로 옮겼습니다/)).toBeInTheDocument()
-    expect(within(r).queryByText(/칸반 쪽은/)).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('menuitem', { name: '기존 노드에 연결…' }))
+    const dialog = await screen.findByRole('dialog', { name: '기존 노드에 연결' })
+    await userEvent.click(await within(dialog).findByRole('option', { name: /NX-104/ }))
+    await userEvent.click(within(dialog).getByRole('button', { name: '연결' }))
+    const chips = await within(r).findByLabelText('연결된 노드')
+    expect(within(chips).getByText('NX-104')).toBeInTheDocument()
+    act(() => useUiStore.getState().openPeek({ kind: 'node', id: 'NX-104' }))
+    const peek = await screen.findByRole('complementary', { name: '노드 미리보기' })
+    expect((await within(peek).findAllByText('오늘 스탠드업은 10시에 진행합니다')).length).toBeGreaterThan(0)
   })
 
   it('채팅 화면에서 노드 상세의 스레드 열기를 누르면 상세가 닫히고 옆 패널에 스레드가 열린다', async () => {

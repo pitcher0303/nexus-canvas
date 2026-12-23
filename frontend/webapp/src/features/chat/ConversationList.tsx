@@ -61,7 +61,7 @@ export function ConversationList({ current }: { current: string }) {
           <div className={s.tier}>개인 대화</div>
           {personal.map((c) => <Item key={c.id} c={c} current={current} name={name(c)} />)}
           {hidden.length > 0 && <>
-            <button type="button" className={cx(s.section, s.hiddenHead)} aria-expanded={folded.__hidden === false} onClick={() => setFolded({ ...folded, __hidden: folded.__hidden !== false })}>
+            <button type="button" className={cx(s.section, s.hiddenHead)} aria-expanded={folded.__hidden === false} onClick={() => setFolded({ ...folded, __hidden: folded.__hidden === false })}>
               <ChevronRight size={13} /><EyeOff size={13} /><span>숨긴 대화 {hidden.length}</span>
             </button>
             {folded.__hidden === false && hidden.map((c) => (

@@ -3,7 +3,7 @@
 import { http, HttpResponse, delay } from 'msw'
 import { ME, projects, sprints, users } from './seed/base'
 import { channels, messages, notifications } from './seed/chat'
-import { activityHandlers } from './activity'
+import { activityHandlers, linksOf } from './activity'
 import { chatHandlers } from './chatMutations'
 import { mutationHandlers, store } from './mutations'
 
@@ -49,7 +49,11 @@ export const handlers = [
   }),
   http.get('/api/channels/:cid/messages', async ({ params }) => {
     await wait()
-    return HttpResponse.json(db.messages.filter((m) => m.channelId === params.cid))
+    // 기존 노드에 연결한 메시지는 linkedNodeIds를 붙여 보낸다
+    return HttpResponse.json(db.messages.filter((m) => m.channelId === params.cid).map((m) => {
+      const ids = linksOf(m.id)
+      return ids.length ? { ...m, linkedNodeIds: ids } : m
+    }))
   }),
   http.get('/api/notifications', async () => { await wait(); return HttpResponse.json(db.notifications) }),
 ]

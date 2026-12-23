@@ -22,7 +22,7 @@ export interface Node {
 export interface Activity {
   id: Id; nodeId: string; userId: Id | 'system'; at: IsoDateTime
   kind: 'system' | 'comment' | 'chat'; text: string
-  messageId?: Id; channelId?: Id; how?: '언급' | '첨부' | '원본 메시지' | '스레드'
+  messageId?: Id; channelId?: Id; how?: '언급' | '첨부' | '원본 메시지' | '스레드' | '연결'
 }
 
 export interface Sprint { id: Id; projectId: Id; name: string; start: IsoDate; end: IsoDate }
@@ -47,8 +47,10 @@ export interface FileRef { id: Id; name: string; size: number; mime: string }
 export interface Message {
   id: Id; channelId: Id; userId: Id | 'system'; at: IsoDateTime; text: string
   files: FileRef[]; replyTo: Id | null; fromThreadNodeId?: string; readBy: number
-  /** 다른 대화방에서 옮겨 온 메시지면 원래 대화방 ID */
-  movedFrom?: Id
+  /** 다른 대화방 메시지를 공유한 것이면 원글 정보 (userId = 공유한 사람, sharedFrom.userId = 원래 쓴 사람) */
+  sharedFrom?: { channelId: Id; messageId: Id; userId: Id; at: IsoDateTime }
+  /** 이 메시지를 연결한 노드 (#언급과 별개로 "기존 노드에 연결"로 붙인 것). 서버가 계산해 준다 */
+  linkedNodeIds?: string[]
 }
 
 export type NotificationType = 'mention' | 'thread' | 'node' | 'assign' | 'due'

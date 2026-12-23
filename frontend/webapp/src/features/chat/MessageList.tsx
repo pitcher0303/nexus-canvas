@@ -1,7 +1,7 @@
 // 메시지 목록. 같은 사람이 같은 분에 연달아 보낸 메시지만 묶는다. 새 메시지가 오면 맨 아래로, 원글 이동 시 노란 강조
 // room을 주면(채팅 화면) hover 동작 · 우클릭 메뉴 · 답장 원글 · 노드 스레드 링크가 붙는다
 import { format, parseISO } from 'date-fns'
-import { Copy, Ellipsis, ExternalLink, FileText, ListPlus, MessagesSquare, MoveRight, Reply, SquarePlus, Trash2 } from 'lucide-react'
+import { Copy, Ellipsis, ExternalLink, FileText, Forward, Link2, ListPlus, MessagesSquare, Reply, SquarePlus, Trash2 } from 'lucide-react'
 import { useEffect, useRef, type MouseEvent } from 'react'
 import { Avatar } from '@/design/display'
 import { cx } from '@/design/cx'
@@ -10,6 +10,7 @@ import { useChannels, useMe, useUsers } from '@/domain/api'
 import { useChatActions } from '@/domain/chat'
 import { nodeIdsInText } from '@/domain/todoRules'
 import type { Message } from '@/domain/types'
+import { NodeChip } from '@/features/node/NodeChip'
 import { useNodeActions } from '@/features/node/useNodeActions'
 import { useTodoActions } from '@/features/todo/useTodoActions'
 import { openMenu, useContextMenuStore, type MenuItem } from '@/shared/contextMenu'
@@ -62,7 +63,8 @@ export function MessageList({ messages, compact, room }: { messages: Message[]; 
     { icon: SquarePlus, label: '이 메시지로 노드 만들기', run: () => makeNode(m) },
     { icon: ListPlus, label: 'Todo로 추가…', run: () => addTodo(m) },
     { icon: Copy, label: '텍스트 복사', run: () => { void navigator.clipboard?.writeText(m.text); toast('복사했어요') } },
-    { icon: MoveRight, label: '다른 대화방으로 옮기기…', run: () => openDialog('messageMove', m) },
+    { icon: Link2, label: '기존 노드에 연결…', run: () => openDialog('messageLink', m) },
+    { icon: Forward, label: '다른 대화방에 공유…', run: () => openDialog('messageShare', m) },
     ...(m.userId === me?.id ? ['separator' as const, { icon: Trash2, label: '삭제', danger: true, run: () => void chat.deleteMessage(m.channelId, m.id) }] : []),
   ]
   // 노드를 처음 언급한 메시지 아래에만 스레드 링크
@@ -86,16 +88,25 @@ export function MessageList({ messages, compact, room }: { messages: Message[]; 
             <div className={s.bubbleCol}>
               {!grouped && <div className={s.who}>{!mine && <b>{user?.name ?? '알 수 없음'}</b>}<time>{format(parseISO(m.at), 'HH:mm')}</time></div>}
               {m.fromThreadNodeId && <div className={s.from}>{m.fromThreadNodeId} 스레드에서 보낸 답글</div>}
-              {m.movedFrom && <div className={s.from}><MoveRight size={11} /> {roomName(channels.find((c) => c.id === m.movedFrom), users, me?.id)}에서 옮겨 온 메시지</div>}
+              {m.sharedFrom && (
+                <div className={s.from}>
+                  <Forward size={11} /> {users.find((u) => u.id === m.sharedFrom!.userId)?.name ?? ''}님의 메시지 공유 · {roomName(channels.find((c) => c.id === m.sharedFrom!.channelId), users, me?.id)} · {format(parseISO(m.sharedFrom.at), 'M/d HH:mm')}
+                </div>
+              )}
               {orig && (
                 <button type="button" className={s.replyRef} onClick={() => flashMessage(box.current, orig.id)}>
                   <b>{users.find((u) => u.id === orig.userId)?.name}</b> {mdPlain(orig.text, 40)}
                 </button>
               )}
-              <div className={s.bubble}>
+              <div className={cx(s.bubble, m.sharedFrom && s.shared)}>
                 <Markdown source={m.text} meName={me?.name} onNodeClick={onNode} />
                 {m.files.map((f) => <span key={f.id} className={s.file}><FileText size={14} />{f.name}<small>{size(f.size)}</small></span>)}
               </div>
+              {!!m.linkedNodeIds?.length && (
+                <div className={s.linked} aria-label="연결된 노드">
+                  <Link2 size={12} />{m.linkedNodeIds.map((id) => <NodeChip key={id} nodeId={id} />)}
+                </div>
+              )}
               {links.map((id) => <ThreadLink key={id} nodeId={id} />)}
             </div>
             {room && (
@@ -103,6 +114,8 @@ export function MessageList({ messages, compact, room }: { messages: Message[]; 
                 <button type="button" aria-label="답장" data-hint="답장" onClick={() => room.onReply(m)}><Reply size={14} /></button>
                 <button type="button" aria-label="이 메시지로 노드 만들기" data-hint="노드 생성" onClick={() => makeNode(m)}><SquarePlus size={14} /></button>
                 <button type="button" aria-label="Todo로 추가" data-hint="Todo" onClick={() => addTodo(m)}><ListPlus size={14} /></button>
+                <button type="button" aria-label="기존 노드에 연결" data-hint="노드에 연결" onClick={() => openDialog('messageLink', m)}><Link2 size={14} /></button>
+                <button type="button" aria-label="다른 대화방에 공유" data-hint="공유" onClick={() => openDialog('messageShare', m)}><Forward size={14} /></button>
                 <button type="button" aria-label="메시지 메뉴" onClick={(e) => openMenu(e, menuFor(m), '메시지')}><Ellipsis size={14} /></button>
               </div>
             )}

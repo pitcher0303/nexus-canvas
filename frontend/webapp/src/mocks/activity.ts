@@ -6,6 +6,11 @@ import { channels, messages } from './seed/chat'
 
 let seq = 1
 const log: Activity[] = []
+/** "기존 노드에 연결"로 붙인 메시지 ↔ 노드 (#언급과 별개) */
+const links: { messageId: string; nodeId: string }[] = []
+
+/** 메시지에 연결된 노드 (메시지 조회 응답의 linkedNodeIds) */
+export const linksOf = (messageId: string) => links.filter((l) => l.messageId === messageId).map((l) => l.nodeId)
 
 /** 노드 수정 때 시스템 기록 남기기 */
 export function logActivity(nodeId: string, text: string, userId: string = ME) {
@@ -16,13 +21,24 @@ export function logActivity(nodeId: string, text: string, userId: string = ME) {
 function chatOf(nodeId: string): Activity[] {
   const re = new RegExp(`#${nodeId}(?![\\d-])`)
   const mine = new Map(channels.filter((c) => c.members.includes(ME) && !(c.type === 'thread' && c.nodeId === nodeId)).map((c) => [c.id, c]))
-  return messages.filter((m) => mine.has(m.channelId) && m.userId !== 'system' && re.test(m.text)).map((m) => ({
+  const linked = new Set(links.filter((l) => l.nodeId === nodeId).map((l) => l.messageId))
+  return messages.filter((m) => mine.has(m.channelId) && m.userId !== 'system' && (re.test(m.text) || linked.has(m.id))).map((m) => ({
     id: `chat-${m.id}`, nodeId, userId: m.userId, at: m.at, kind: 'chat', text: m.text, messageId: m.id, channelId: m.channelId,
-    how: mine.get(m.channelId)!.type === 'thread' ? '스레드' : '언급',
+    how: linked.has(m.id) && !re.test(m.text) ? '연결' : mine.get(m.channelId)!.type === 'thread' ? '스레드' : '언급',
   }))
 }
 
 export const activityHandlers = [
+  // 메시지를 기존 노드에 연결 (목록 통째로 교체). 응답 = 연결된 노드 ID 목록
+  http.put<{ mid: string }, { nodeIds: string[] }>('/api/messages/:mid/links', async ({ params, request }) => {
+    await delay(50)
+    const m = messages.find((x) => x.id === params.mid)
+    if (!m || m.userId === 'system') return HttpResponse.json({ message: '연결할 수 없는 메시지입니다' }, { status: 400 })
+    const ids = [...new Set((await request.json()).nodeIds)]
+    for (let i = links.length - 1; i >= 0; i--) if (links[i]!.messageId === m.id) links.splice(i, 1)
+    links.push(...ids.map((nodeId) => ({ messageId: m.id, nodeId })))
+    return HttpResponse.json(ids)
+  }),
   http.get<{ id: string }>('/api/nodes/:id/activity', async ({ params }) => {
     await delay(50)
     const all = [...log.filter((a) => a.nodeId === params.id), ...chatOf(params.id)]
@@ -38,4 +54,4 @@ export const activityHandlers = [
   }),
 ]
 
-export function resetActivity() { log.splice(0, log.length) }
+export function resetActivity() { log.splice(0, log.length); links.splice(0, links.length) }

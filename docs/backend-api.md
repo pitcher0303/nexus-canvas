@@ -33,7 +33,7 @@
 | Sprint | id, projectId, name, start, end |
 | Todo | id, ownerId, title, date, end(null = 하루), done, nodeIds[], memo?(마크다운), checklist?[{id, text, done}] |
 | Channel | id, type(`self`/`dm`/`group`/`channel`/`thread`), projectId(개인 대화는 null), name, members[], nodeId?(스레드), closed?(스레드 종료), unread(내 안 읽은 수), muted, hidden |
-| Message | id, channelId, userId(또는 `system`), at, text(마크다운), files[FileRef], replyTo(답장 원글 ID), fromThreadNodeId?(스레드에서 채널로 같이 보낸 답글), movedFrom?(옮겨 온 원래 방), readBy |
+| Message | id, channelId, userId(또는 `system`), at, text(마크다운), files[FileRef], replyTo(답장 원글 ID), fromThreadNodeId?(스레드에서 채널로 같이 보낸 답글), sharedFrom?{channelId, messageId, userId, at}(다른 방 메시지를 공유한 것), linkedNodeIds?(기존 노드에 연결. 서버가 계산), readBy |
 | Activity | id, nodeId, userId(또는 `system`), at, kind(`system`/`comment`/`chat`), text, messageId?, channelId?, how?(`언급`/`첨부`/`원본 메시지`/`스레드`) |
 | Notification | id, type(`mention`/`thread`/`node`/`assign`/`due`), text, at, read, target{kind(`room`/`thread`/`node`), id} |
 
@@ -69,7 +69,7 @@
 | PUT | `/nodes/:id/period` | `{ start, due, withChildren? }` | Node[] | 기간 규칙 |
 | POST | `/nodes/:id/move` | `{ targetId, after }` | `{ updated, reopened }` | target 앞/뒤로. 자기 하위로는 400 |
 | POST | `/nodes/:id/wrap` | `{ title, assigneeId }` | `{ created, updated, reopened }` (201) | 새 상위로 묶기 |
-| GET | `/nodes/:id/activity` | | Activity[] (최신순) | 시스템 기록 + 댓글 + 이 노드를 `#노드ID`로 언급한 메시지(내가 속한 방, 그 노드의 스레드 자체는 제외) |
+| GET | `/nodes/:id/activity` | | Activity[] (최신순) | 시스템 기록 + 댓글 + 이 노드를 `#노드ID`로 언급했거나 이 노드에 연결한 메시지(내가 속한 방, 그 노드의 스레드 자체는 제외). how = `언급` / `스레드` / `연결` |
 | POST | `/nodes/:id/comments` | `{ text }` | Activity (201) | 빈 값 400 |
 
 `NewNodeInput` = `{ projectId, title, desc?, assigneeId, priority?, start?, due?, parentId, near?: { id, after } }`
@@ -121,7 +121,8 @@
 | PATCH | `/channels/:cid` | `{ name?, muted?, hidden? }` | Channel | name 빈 값이면 바꾸지 않음. muted·hidden은 사용자별 값 |
 | PUT | `/channels/:cid/members` | `{ members[] }` | Channel | self·dm은 400. 들어온/나간 사람을 시스템 메시지로 남긴다. 나를 빼면 내 목록에서 사라진다(나가기) |
 | POST | `/threads/:nodeId` | | Channel | 노드 스레드 찾기, 없으면 만든다(ID `th-{노드ID}`, 멤버 = 프로젝트 멤버, closed = 노드 완료 여부). **스레드는 이 요청으로만 생긴다** (언급·열기만으로는 만들지 않는다) |
-| POST | `/messages/:mid/move` | `{ to, note? }` | Message | 다른 방으로 옮기기. 누구 메시지든(시스템 제외) 원래 방과 옮길 방 모두 내가 속해야 한다(아니면 403/400). 종료된 스레드로는 409. 옮긴 메시지는 `movedFrom` = 원래 방, `replyTo` = null, 이 메시지를 원글로 둔 답장들의 replyTo도 null. note면 원래 방에 `{이름}님이 메시지를 {#채널 / NX-1 스레드 / 다른 대화방}(으)로 옮겼습니다` |
+| POST | `/messages/:mid/share` | `{ to }` | Message (201) | 다른 방에 공유. **원글은 그대로** 두고 `to` 방에 새 메시지를 만든다: 보낸 사람 = 나, text·files = 원글, replyTo = null, `sharedFrom` = 원글의 { channelId, messageId, userId, at }(공유한 것을 다시 공유하면 처음 원글). 누구 메시지든(시스템 제외) 원래 방과 공유할 방 모두 내가 속해야 한다(아니면 403/400). 종료된 스레드로는 409. 원래 방에는 아무것도 남기지 않는다 |
+| PUT | `/messages/:mid/links` | `{ nodeIds[] }` | string[] (연결된 노드 ID) | 메시지를 기존 노드에 연결 (통째로 교체, 빈 배열 = 모두 해제). 메시지 조회 응답에 `linkedNodeIds`로 붙고, 노드 활동 "연결된 대화"에 `how: '연결'`로 나온다 (#언급이 없어도) |
 | DELETE | `/messages/:mid` | | 204 | 내 메시지만(아니면 403) |
 | GET | `/search/messages?q=` | | Message[] (최신 20개, 최신순) | 내가 속한 방에서 text에 q가 들어간 메시지 (대소문자 무시). 실제 서버는 PostgreSQL 전문 검색 예정 |
 
@@ -143,7 +144,8 @@
 | 이벤트 (예정) | 내용 | 프론트가 할 일 |
 |---|---|---|
 | `message.created` | Message + 방의 내 unread | 그 방 메시지 목록에 붙이고 대화 목록 unread를 바꾼다. 보고 있지 않은 방이고 muted가 아니면 알림 카드 |
-| `message.deleted` / `message.moved` | 메시지 ID, 원래 방, (옮긴 방) | 두 방 목록 고치기 |
+| `message.deleted` | 메시지 ID, 방 | 그 방 목록에서 빼기 |
+| `message.linked` | 메시지 ID, 방, linkedNodeIds | 메시지 아래 노드 칩, 노드 활동 다시 읽기 |
 | `channel.updated` | Channel | 이름·멤버·closed 반영 |
 | `node.changed` | Node[] (바뀐 노드 전부) | 노드 캐시에 합치기 (칸반·간트·캘린더 같이 바뀜) |
 | `notification.created` | Notification | 알림함에 넣고 벨 흔들기. 탭이 뒤에 있으면 브라우저 알림 |

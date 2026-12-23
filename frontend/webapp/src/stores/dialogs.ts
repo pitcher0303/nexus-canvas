@@ -16,21 +16,23 @@ export interface NodeCreateRequest {
 }
 export interface TodoAddRequest { title?: string; nodeIds?: string[]; date?: IsoDate }
 
-type Kind = 'nodeCreate' | 'nodePeriod' | 'todoAdd' | 'todoLinks' | 'messageMove'
+type Kind = 'nodeCreate' | 'nodePeriod' | 'todoAdd' | 'todoLinks' | 'messageShare' | 'messageLink'
 
 interface DialogState {
   nodeCreate: NodeCreateRequest | null
   nodePeriod: string | null
   todoAdd: TodoAddRequest | null
   todoLinks: string | null
-  /** 다른 대화방으로 옮길 메시지 */
-  messageMove: Message | null
+  /** 다른 대화방에 공유할 메시지 */
+  messageShare: Message | null
+  /** 기존 노드에 연결할 메시지 */
+  messageLink: Message | null
   open: <K extends Kind>(kind: K, value: NonNullable<DialogState[K]>) => void
   close: (kind: Kind) => void
 }
 
 export const useDialogs = create<DialogState>()((set) => ({
-  nodeCreate: null, nodePeriod: null, todoAdd: null, todoLinks: null, messageMove: null,
+  nodeCreate: null, nodePeriod: null, todoAdd: null, todoLinks: null, messageShare: null, messageLink: null,
   open: (kind, value) => set({ [kind]: value } as Partial<DialogState>),
   close: (kind) => set({ [kind]: null } as Partial<DialogState>),
 }))

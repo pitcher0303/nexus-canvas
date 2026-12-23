@@ -95,24 +95,22 @@ export const chatHandlers = [
     if (note) messages.push({ id: `m${++seq}`, channelId: ch.id, userId: 'system', at: new Date().toISOString(), text: note, files: [], replyTo: null, readBy: 0 })
     return HttpResponse.json(ch)
   }),
-  // 메시지 옮기기: 누구 메시지든(시스템 안내 제외), 둘 다 내가 속한 대화방이어야 한다. note면 원래 자리에 안내를 남긴다. 답장 연결은 끊는다
-  http.post<{ mid: string }, { to: string; note?: boolean }>('/api/messages/:mid/move', async ({ params, request }) => {
+  // 메시지 공유: 원글은 그대로 두고 다른 방에 "공유한 메시지"로 하나 더 남긴다 (보낸 사람 = 나, sharedFrom = 원글 정보).
+  // 누구 메시지든(시스템 안내 제외), 원래 방과 공유할 방 모두 내가 속해야 한다
+  http.post<{ mid: string }, { to: string }>('/api/messages/:mid/share', async ({ params, request }) => {
     await wait()
-    const { to, note } = await request.json()
+    const { to } = await request.json()
     const m = messages.find((x) => x.id === params.mid)
     const target = channels.find((c) => c.id === to)
     const src = m && channels.find((c) => c.id === m.channelId)
-    if (!m || m.userId === 'system' || !src?.members.includes(ME)) return HttpResponse.json({ message: '옮길 수 없는 메시지입니다' }, { status: 403 })
-    if (!target || !target.members.includes(ME) || target.id === m.channelId) return HttpResponse.json({ message: '옮길 수 없는 대화방입니다' }, { status: 400 })
+    if (!m || m.userId === 'system' || !src?.members.includes(ME)) return HttpResponse.json({ message: '공유할 수 없는 메시지입니다' }, { status: 403 })
+    if (!target || !target.members.includes(ME) || target.id === m.channelId) return HttpResponse.json({ message: '공유할 수 없는 대화방입니다' }, { status: 400 })
     if (target.type === 'thread' && target.closed) return HttpResponse.json({ message: '종료된 스레드입니다' }, { status: 409 })
-    const from = m.channelId
-    m.movedFrom = from; m.channelId = target.id; m.replyTo = null
-    for (const x of messages) if (x.replyTo === m.id) x.replyTo = null
-    if (note) {
-      const name = target.type === 'channel' ? `#${target.name}` : target.type === 'thread' ? `${target.nodeId} 스레드` : '다른 대화방'
-      messages.push({ id: `m${++seq}`, channelId: from, userId: 'system', at: new Date().toISOString(), text: `${users.find((u) => u.id === ME)?.name ?? ''}님이 메시지를 ${name}(으)로 옮겼습니다`, files: [], replyTo: null, readBy: 0 })
-    }
-    return HttpResponse.json(m)
+    // 공유한 것을 다시 공유하면 처음 원글을 가리킨다
+    const origin = m.sharedFrom ?? { channelId: m.channelId, messageId: m.id, userId: m.userId, at: m.at }
+    const copy: Message = { id: `m${++seq}`, channelId: target.id, userId: ME, at: new Date().toISOString(), text: m.text, files: [...m.files], replyTo: null, readBy: 0, sharedFrom: origin }
+    messages.push(copy)
+    return HttpResponse.json(copy, { status: 201 })
   }),
   http.delete<{ mid: string }>('/api/messages/:mid', async ({ params }) => {
     await wait()

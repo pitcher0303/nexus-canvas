@@ -67,18 +67,26 @@ export function useChatActions() {
         return ch
       } catch { toast('멤버를 바꾸지 못했어요', { kind: 'warn' }); return undefined }
     },
-    /** 다른 대화방으로 옮기기. 원래 방 목록에서 먼저 빼고, 실패하면 다시 불러온다 */
-    async moveMessage(m: Message, to: string, note: boolean) {
-      await qc.cancelQueries({ queryKey: qk.messages(m.channelId) })
-      qc.setQueryData<Message[]>(qk.messages(m.channelId), (old) => (old ?? []).filter((x) => x.id !== m.id))
+    /** 다른 대화방에 공유: 원글은 그대로, 그 방에 "공유한 메시지"가 하나 생긴다 */
+    async shareMessage(m: Message, to: string) {
       try {
-        const moved = await send<Message>('POST', `/messages/${m.id}/move`, { to, note })
-        void qc.invalidateQueries({ queryKey: qk.messages(m.channelId) })
+        const copy = await send<Message>('POST', `/messages/${m.id}/share`, { to })
         void qc.invalidateQueries({ queryKey: qk.messages(to) })
-        return moved
+        return copy
       } catch {
-        void qc.invalidateQueries({ queryKey: qk.messages(m.channelId) })
-        toast('메시지를 옮기지 못했어요', { kind: 'warn' })
+        toast('메시지를 공유하지 못했어요', { kind: 'warn' })
+        return undefined
+      }
+    },
+    /** 메시지를 기존 노드에 연결 (목록 통째로). 노드 상세 "연결된 대화"에 나온다 */
+    async linkMessage(m: Message, nodeIds: string[]) {
+      try {
+        const ids = await send<string[]>('PUT', `/messages/${m.id}/links`, { nodeIds })
+        qc.setQueryData<Message[]>(qk.messages(m.channelId), (old) => (old ?? []).map((x) => (x.id === m.id ? { ...x, linkedNodeIds: ids } : x)))
+        void qc.invalidateQueries({ queryKey: ['nodes'] })   // 노드 활동(연결된 대화) 다시 읽기
+        return ids
+      } catch {
+        toast('노드에 연결하지 못했어요', { kind: 'warn' })
         return undefined
       }
     },
