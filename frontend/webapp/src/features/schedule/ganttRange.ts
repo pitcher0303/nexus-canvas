@@ -7,16 +7,25 @@ export const RANGES: [RangeKey, string][] = [['2w', '2주'], ['6w', '6주'], ['3
 
 const iso = (d: Date) => format(d, 'yyyy-MM-dd')
 
-/** 범위 시작·끝 (둘 다 포함) */
-export function rangeOf(key: RangeKey, today: Date, nodes: Node[], custom?: [IsoDate, IsoDate]): [IsoDate, IsoDate] {
+/** 앞뒤로 옮길 수 있는 범위 (오늘 기준 고정 길이). 프로젝트 전체·직접 지정은 옮기지 않는다 */
+export const canShift = (key: RangeKey) => key === '2w' || key === '6w' || key === '3m'
+
+/** 범위 시작·끝 (둘 다 포함). shift = 오늘 기준 위치에서 옮긴 날 수 */
+export function rangeOf(key: RangeKey, today: Date, nodes: Node[], custom?: [IsoDate, IsoDate], shift = 0): [IsoDate, IsoDate] {
   if (key === 'custom' && custom && custom[0] <= custom[1]) return custom
-  if (key === '2w') return [iso(addDays(today, -3)), iso(addDays(today, 10))]
-  if (key === '3m') return [iso(addDays(today, -14)), iso(addDays(today, 76))]
   if (key === 'all') {
     const dates = nodes.flatMap((n) => [n.start, n.due]).filter((d): d is string => !!d).sort()
     if (dates.length) return [iso(addDays(parseISO(dates[0]!), -2)), iso(addDays(parseISO(dates.at(-1)!), 2))]
   }
-  return [iso(addDays(today, -7)), iso(addDays(today, 34))]
+  const [a, b] = key === '2w' ? [-3, 10] : key === '3m' ? [-14, 76] : [-7, 34]
+  const s = canShift(key) ? shift : 0
+  return [iso(addDays(today, a + s)), iso(addDays(today, b + s))]
+}
+
+/** 날짜 d가 범위 시작에서 margin일 뒤에 오도록 하는 shift (오늘 기준 위치에서) */
+export function shiftToShow(key: RangeKey, today: Date, nodes: Node[], d: IsoDate, margin: number) {
+  const [base] = rangeOf(key, today, nodes, undefined, 0)
+  return offsetOf(base, d) - margin
 }
 
 export const daysBetween = (from: IsoDate, to: IsoDate) => differenceInCalendarDays(parseISO(to), parseISO(from)) + 1

@@ -72,8 +72,14 @@
 .cutLeft { border-top-left-radius: 0; border-bottom-left-radius: 0; padding-left: 14px; }
 .cutRight { border-top-right-radius: 0; border-bottom-right-radius: 0; padding-right: 14px; }
 .parentBar.cutLeft::before, .parentBar.cutRight::after { display: none; }
-.cont { position: absolute; top: 50%; right: 2px; transform: translateY(-50%); font-size: 14px; font-weight: 800; line-height: 1; color: #fff; opacity: .9; pointer-events: none; }
-.contLeft { right: auto; left: 3px; }
+.cont { position: absolute; top: 50%; right: 1px; transform: translateY(-50%); width: 16px; height: 18px; padding: 0; border: 0; border-radius: 4px; background: rgba(255, 255, 255, .18); font-size: 14px; font-weight: 800; line-height: 1; color: #fff; cursor: pointer; }
+.cont:hover { background: rgba(255, 255, 255, .38); }
+.contLeft { right: auto; left: 1px; }
+/* 범위 옮기기 (‹ 오늘 ›) */
+.nav { display: inline-flex; align-items: center; gap: 4px; }
+/* 옮겨 온 막대 잠깐 강조 */
+.barFlash { animation: barFlash 1.6s ease; }
+@keyframes barFlash { 0%, 60% { box-shadow: 0 0 0 3px #fde047, var(--sh-2); } 100% { box-shadow: var(--sh-1); } }
 .parentBar .cont { color: var(--c); top: -9px; transform: none; }
 .offRange { position: absolute; top: 9px; height: 18px; border: 1px dashed #c5c9d8; background: #fff; color: var(--muted); font-size: 11px; border-radius: 9px; padding: 0 8px; cursor: pointer; white-space: nowrap; }
 .offRange:hover { border-color: var(--pri); color: var(--pri); }

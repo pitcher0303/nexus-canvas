@@ -1,8 +1,8 @@
 // GanttView (docs/react-spec/08-schedule.md): 왼쪽 트리(끌어서 순서·상위 변경) + 오른쪽 타임라인(스프린트 띠·날짜·막대)
 import { format, parseISO } from 'date-fns'
-import { CalendarPlus, ChevronRight, Plus } from 'lucide-react'
-import { useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent as RPointerEvent } from 'react'
-import { Button } from '@/design/Button'
+import { CalendarPlus, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent as RPointerEvent, type WheelEvent } from 'react'
+import { Button, IconButton } from '@/design/Button'
 import { SegmentedControl } from '@/design/choice'
 import { Avatar } from '@/design/display'
 import { cx } from '@/design/cx'
@@ -20,7 +20,7 @@ import { useNodeActions } from '@/features/node/useNodeActions'
 import { openMenu, useContextMenuStore } from '@/shared/contextMenu'
 import { useUiStore } from '@/stores/ui'
 import { useViewState } from '@/stores/viewState'
-import { dayList, dayWidthFor, offsetOf, RANGES, rangeOf, shiftDay, type RangeKey } from './ganttRange'
+import { canShift, dayList, dayWidthFor, offsetOf, RANGES, rangeOf, shiftDay, shiftToShow, type RangeKey } from './ganttRange'
 import { useBarDrag } from './useBarDrag'
 import { sprintMenuItems } from './useSprintActions'
 import s from './schedule.module.css'
@@ -50,8 +50,45 @@ export function GanttView({ project, nodes, sprints }: { project: Project; nodes
     return () => ro.disconnect()
   }, [])
   const today = format(new Date(), 'yyyy-MM-dd')
-  const [from, to] = rangeOf(range, new Date(), nodes, custom[0] && custom[1] ? custom : undefined)
+  // 보기 범위 위치: 오늘 기준에서 옮긴 날 수 (2주·6주·3개월만). 다른 메뉴에 갔다 와도 유지
+  const [shift, setShift] = useViewState('gantt:shift', 0)
+  const [from, to] = rangeOf(range, new Date(), nodes, custom[0] && custom[1] ? custom : undefined, shift)
   const days = dayList(from, to)
+  const movable = canShift(range)
+  const step = (dir: number, n = days.length) => { if (movable) setShift((v) => v + dir * n) }
+  // 막대가 잘린 쪽으로 옮겨 그 노드를 보여 주고 잠깐 강조
+  const [flash, setFlash] = useState<string | null>(null)
+  const showNode = (n: Node, side: 'start' | 'end') => {
+    if (!n.start || !n.due) return
+    const len = days.length
+    if (movable) setShift(side === 'start' ? shiftToShow(range, new Date(), nodes, n.start, 2) : shiftToShow(range, new Date(), nodes, n.due, len - 3))
+    else setCustom(side === 'start' ? [shiftDay(n.start, -2), shiftDay(n.start, len - 3)] : [shiftDay(n.due, 3 - len), shiftDay(n.due, 2)])
+    if (!movable) setRange('custom')
+    setFlash(n.id)
+    window.setTimeout(() => setFlash((f) => (f === n.id ? null : f)), 1600)
+  }
+  // ← → 키로 범위 옮기기 (입력 중·창이 열려 있을 때는 무시)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return
+      const t = e.target as HTMLElement | null
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return
+      if (document.querySelector('[role=dialog], [role=menu]')) return
+      e.preventDefault()
+      step(e.key === 'ArrowLeft' ? -1 : 1, e.shiftKey ? 1 : days.length)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  })
+  // Shift + 휠: 범위를 1/4씩 옮긴다 (화면 너비 맞춤이라 가로 스크롤이 없으므로)
+  const lastWheel = useRef(0)
+  const onWheel = (e: WheelEvent<HTMLDivElement>) => {
+    if (!movable || !e.shiftKey) return
+    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
+    if (!d || Date.now() - lastWheel.current < 120) return
+    lastWheel.current = Date.now()
+    step(d > 0 ? 1 : -1, Math.max(1, Math.round(days.length / 4)))
+  }
   const dw = dayWidthFor(width - LEFT - 2, days.length)
   const roots = rootsOf(nodes, project.id)
   const rows: { node: Node; depth: number }[] = []
@@ -109,7 +146,15 @@ export function GanttView({ project, nodes, sprints }: { project: Project; nodes
   return (
     <div className={s.gantt}>
       <div className={s.toolbar}>
-        <SegmentedControl label="보기 범위" value={range} onChange={setRange} items={RANGES} />
+        <SegmentedControl label="보기 범위" value={range} onChange={(v) => { setRange(v); setShift(0) }} items={RANGES} />
+        {movable && (
+          <span className={s.nav}>
+            <IconButton icon={ChevronLeft} label={`이전 ${days.length}일|← · Shift+휠`} bordered onClick={() => step(-1)} />
+            <Button size="sm" disabled={shift === 0} onClick={() => setShift(0)}>오늘</Button>
+            <IconButton icon={ChevronRight} label={`다음 ${days.length}일|→ · Shift+휠`} bordered onClick={() => step(1)} />
+            <small className={s.sub}>{format(parseISO(from), 'M/d')} ~ {format(parseISO(to), 'M/d')}</small>
+          </span>
+        )}
         {range === 'custom' && <>
           <DateInput aria-label="범위 시작" value={custom[0]} onChange={(e) => setCustom([e.target.value, custom[1]])} />~
           <DateInput aria-label="범위 끝" value={custom[1]} min={custom[0]} onChange={(e) => setCustom([custom[0], e.target.value])} />
@@ -122,7 +167,7 @@ export function GanttView({ project, nodes, sprints }: { project: Project; nodes
         <Button size="sm" onClick={toggleAll}>{allOpen ? '모두 접기' : '모두 펼치기'}</Button>
         <Button size="sm" variant="primary" icon={Plus} onClick={() => actions.addRoot(undefined, project.id)}>새 대표 노드</Button>
       </div>
-      <div ref={wrap} className={s.grid} style={{ '--dw': `${dw}px`, '--left': `${LEFT}px` } as CSSProperties}>
+      <div ref={wrap} className={s.grid} onWheel={onWheel} style={{ '--dw': `${dw}px`, '--left': `${LEFT}px` } as CSSProperties}>
         <div className={s.headRow}>
           <div className={s.leftHead}>노드 <small>{nodes.length}개</small></div>
           <div className={s.timeHead} style={{ width: tl }}>
@@ -182,12 +227,12 @@ export function GanttView({ project, nodes, sprints }: { project: Project; nodes
                     // 보기 범위 밖으로 나가는 부분은 잘라서 그리고, 잘린 쪽에 화살표 표시. 범위 밖에만 있으면 가장자리 표시로
                     const l0 = x(bs), r0 = x(be) + dw
                     if (r0 <= 0 || l0 >= tl) return (
-                      <button type="button" className={cx(s.offRange, r0 <= 0 ? s.offLeft : s.offRight)} onClick={() => actions.open(node.id)}
-                        title={`${bs} ~ ${be} (보기 범위 밖)`}>{r0 <= 0 ? `← ${format(parseISO(be), 'M/d')} 마감` : `${format(parseISO(bs), 'M/d')} 시작 →`}</button>
+                      <button type="button" className={cx(s.offRange, r0 <= 0 ? s.offLeft : s.offRight)} onClick={() => showNode(node, r0 <= 0 ? 'end' : 'start')}
+                        data-hint={`${node.id} ${bs} ~ ${be}|보기 범위 밖 · 누르면 이 노드가 보이게 옮깁니다`}>{r0 <= 0 ? `← ${format(parseISO(be), 'M/d')} 마감` : `${format(parseISO(bs), 'M/d')} 시작 →`}</button>
                     )
                     const l = Math.max(0, l0), r = Math.min(tl, r0)
                     return <Bar node={node} project={project} nodes={nodes} sprints={sprints} start={bs} due={be} left={l} width={r - l}
-                      cutLeft={l0 < 0} cutRight={r0 > tl} isParent={kids.length > 0} mine={mine !== 'none' && mineRow} onDrag={bars.start} />
+                      cutLeft={l0 < 0} cutRight={r0 > tl} onShow={(side) => showNode(node, side)} flash={flash === node.id} isParent={kids.length > 0} mine={mine !== 'none' && mineRow} onDrag={bars.start} />
                   })()
                     : <button type="button" className={s.noDate} style={{ left: Math.max(0, x(today)) }} onClick={() => actions.editPeriod(node.id)}>일정 없음 · 눌러서 기간 지정</button>}
                 </div>
@@ -207,25 +252,33 @@ interface BarProps {
   start: string; due: string; left: number; width: number; isParent: boolean; mine: boolean
   /** 보기 범위 밖으로 이어지는 쪽 */
   cutLeft?: boolean; cutRight?: boolean
+  /** 잘린 쪽 화살표를 누르면 그쪽 끝이 보이게 범위를 옮긴다 */
+  onShow?: (side: 'start' | 'end') => void
+  /** 방금 옮겨 와서 잠깐 강조 */
+  flash?: boolean
   onDrag: (e: RPointerEvent<HTMLElement>, node: Node, mode: 'move' | 'end') => void
 }
 
 /** 막대: 끌기 = 일정 이동(하위 함께), 오른쪽 끝 = 마감, 더블클릭 = 기간 편집, 클릭 = 미리보기. 상위는 꺾쇠 요약 막대 + 진행률 */
-function Bar({ node, project, nodes, sprints, start, due, left, width, isParent, mine, cutLeft, cutRight, onDrag }: BarProps) {
+function Bar({ node, project, nodes, sprints, start, due, left, width, isParent, mine, cutLeft, cutRight, onShow, flash, onDrag }: BarProps) {
   const actions = useNodeActions()
   const done = isDone(project, node)
   const progress = progressOf(nodes, project, node.id)
   const sp = sprintOf(sprints, { projectId: node.projectId, start })
   // 막대 색 = 상태 색 (칸반 카드·노드 칩과 같은 색)
   return (
-    <NodeTarget nodeId={node.id} context="ganttBar" className={cx(s.bar, isParent && s.parentBar, done && s.barDone, mine && s.barMine, cutLeft && s.cutLeft, cutRight && s.cutRight)}
+    <NodeTarget nodeId={node.id} context="ganttBar" className={cx(s.bar, isParent && s.parentBar, done && s.barDone, mine && s.barMine, cutLeft && s.cutLeft, cutRight && s.cutRight, flash && s.barFlash)}
       style={{ left, width: Math.max(width, 6), '--p': `${Math.round((progress ?? 0) * 100)}%`, '--c': statusColor(project, node.statusId) } as CSSProperties}
       extra={{ onPointerDown: (e: RPointerEvent<HTMLElement>) => onDrag(e, node, 'move'), onDoubleClick: () => actions.editPeriod(node.id), 'aria-label': `${node.id} ${start}~${due}${sp ? ` · ${sp.name}` : ''}` }}>
       {!isParent && <span className={s.barText}>{node.title}</span>}
       {mine && <span className={s.meTag}>나</span>}
       {/* 마감이 보기 범위 밖이면 끝 손잡이 대신 이어짐 화살표 */}
-      {cutRight ? <span className={s.cont} aria-hidden="true">›</span> : <span className={s.handle} onPointerDown={(e) => onDrag(e, node, 'end')} aria-hidden="true" />}
-      {cutLeft && <span className={cx(s.cont, s.contLeft)} aria-hidden="true">‹</span>}
+      {cutRight
+        ? <button type="button" className={s.cont} aria-label={`${node.id} 마감 쪽 보기`} data-hint="마감 쪽 보기|누르면 마감일이 보이게 옮깁니다"
+            onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onShow?.('end') }}>›</button>
+        : <span className={s.handle} onPointerDown={(e) => onDrag(e, node, 'end')} aria-hidden="true" />}
+      {cutLeft && <button type="button" className={cx(s.cont, s.contLeft)} aria-label={`${node.id} 시작 쪽 보기`} data-hint="시작 쪽 보기|누르면 시작일이 보이게 옮깁니다"
+        onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onShow?.('start') }}>‹</button>}
       {isParent && <span className={s.barLabel}>{node.title}{progress !== null && ` · ${Math.round(progress * 100)}%`}</span>}
     </NodeTarget>
   )

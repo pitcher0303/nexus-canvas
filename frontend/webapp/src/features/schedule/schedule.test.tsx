@@ -4,6 +4,21 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { renderRoute } from '@/test/render'
 
+describe('간트 범위 옮기기', () => {
+  it('2주 보기에서 다음으로 2주 옮기고, 오늘로 돌아온다', async () => {
+    renderRoute('/schedule')
+    await screen.findByText('실시간 채팅 기능')
+    await userEvent.click(screen.getByRole('button', { name: '2주' }))
+    const label = () => screen.getByText(/^\d+\/\d+ ~ \d+\/\d+$/).textContent
+    const first = label()
+    expect(screen.getByRole('button', { name: '오늘' })).toBeDisabled()
+    await userEvent.click(screen.getByRole('button', { name: /^다음 14일/ }))
+    expect(label()).not.toBe(first)
+    await userEvent.click(screen.getByRole('button', { name: '오늘' }))
+    expect(label()).toBe(first)
+  })
+})
+
 describe('간트', () => {
   it('대표 노드 행을 보여 주고 펼치면 하위가 나오며, 일정 없는 노드는 기간 지정 버튼', async () => {
     renderRoute('/schedule')
