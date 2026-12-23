@@ -32,7 +32,7 @@ describe('알림', () => {
   it('알림함 필터와 설정 탭', async () => {
     renderRoute('/notifications')
     expect(await screen.findByText('NX-103 상태가 리뷰로 변경되었습니다')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: /멘션 1/ }))
+    await userEvent.click(screen.getByRole('button', { name: /멘션 2/ }))   // n1, n4
     expect(screen.queryByText('NX-103 상태가 리뷰로 변경되었습니다')).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: '알림 설정' }))
     expect(screen.getByRole('switch', { name: '브라우저 알림' })).toBeChecked()

@@ -1,5 +1,5 @@
 // 홈 (가짜 API 위에서)
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { renderRoute } from '@/test/render'
@@ -20,6 +20,7 @@ describe('홈', () => {
     const list = await screen.findByRole('complementary', { name: '프로젝트 목록' })
     const stars = await within(list).findAllByRole('button', { name: '즐겨찾기' })
     await userEvent.click(stars[0]!)
-    expect((await within(list).findAllByRole('button', { name: '즐겨찾기 해제' })).length).toBe(3)
+    // findAll은 1개만 찾아도 바로 끝나므로, 저장이 반영돼 3개가 될 때까지 기다린다
+    await waitFor(() => expect(within(list).getAllByRole('button', { name: '즐겨찾기 해제' })).toHaveLength(3))
   })
 })

@@ -9,7 +9,7 @@
 npm install -g pnpm   # 처음 한 번 (버전은 package.json 의 packageManager 와 맞춘다)
 cd frontend/webapp
 pnpm install
-pnpm dev              # http://localhost:5173  — 가짜 API(MSW)로 동작, 로그인 사용자: probe (일꾼)
+pnpm dev              # http://localhost:5173  — 가짜 API(MSW)로 동작, 로그인 사용자: probe (프로브)
 ```
 
 | 명령 | 내용 |
