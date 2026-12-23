@@ -43,6 +43,15 @@ describe('작은 창', () => {
     expect(await screen.findByRole('region', { name: '작은 창' })).toBeInTheDocument()
   })
 
+  it('[상위·하위 포함]을 고르면 다른 노드 스레드로 옮겨도 유지된다', async () => {
+    await ready()
+    act(() => openThread('NX-103'))
+    const win = await screen.findByRole('region', { name: '작은 창' })
+    await userEvent.click(await within(win).findByRole('button', { name: '상위·하위 포함' }))
+    act(() => openThread('NX-104'))
+    expect(await within(await screen.findByRole('region', { name: 'NX-104 스레드' })).findByRole('button', { name: '상위·하위 포함' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
   it('스레드가 없는 노드는 열기만으로 만들지 않고 [스레드 시작하기]를 눌러야 생긴다', async () => {
     await ready()
     act(() => openThread('NX-104'))

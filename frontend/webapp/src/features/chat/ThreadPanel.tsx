@@ -13,6 +13,7 @@ import type { Message } from '@/domain/types'
 import { NodeStatusBadge } from '@/features/node/NodeChip'
 import { useNodeActions } from '@/features/node/useNodeActions'
 import { useNodeInfo } from '@/features/node/useNodeInfo'
+import { useViewState } from '@/stores/viewState'
 import { MessageList } from './MessageList'
 import { ThreadFamily } from './ThreadFamily'
 import { SimpleComposer } from './SimpleComposer'
@@ -33,7 +34,8 @@ export function ThreadPanel({ nodeId, variant, onClose, onMinimize, onHeadPointe
   const messages = useMessages(channel?.id ?? '').data ?? []
   const projectChannel = channels.find((c) => c.type === 'channel' && c.projectId === info.project?.id)
   const [alsoTo, setAlsoTo] = useState(false)
-  const [scope, setScope] = useState<'self' | 'family'>('self')
+  // [이 노드만 / 상위·하위 포함]은 다른 노드 스레드로 옮겨 가도 유지
+  const [scope, setScope] = useViewState<'self' | 'family'>('thread:scope', 'self')
   // [상위·하위 포함]: 가족 노드 스레드의 메시지를 시각순으로 섞고, 메시지마다 출처 노드를 머리에 붙인다
   const family = info.node ? [...info.ancestors.map((a) => a.id), nodeId, ...childrenOf(info.nodes, nodeId).map((k) => k.id)] : [nodeId]
   const familyThreads = channels.filter((c) => c.type === 'thread' && c.nodeId && family.includes(c.nodeId))
@@ -81,7 +83,9 @@ export function ThreadPanel({ nodeId, variant, onClose, onMinimize, onHeadPointe
           {!channelsQ.isPending && <Button variant="primary" icon={MessagesSquare} disabled={starting || !info.node} onClick={() => void start()}>스레드 시작하기</Button>}
         </div>
       ) : <MessageList messages={scope === 'family' ? familyMessages : messages} compact={variant === 'window'} />}
-      {!channel ? null : closed ? (
+      {!channel ? (scope === 'family' && !channelsQ.isPending && (
+        <div className={s.closedBar}>{nodeId} 스레드가 아직 없어요.<Button size="sm" variant="primary" disabled={starting || !info.node} onClick={() => void start()}>스레드 시작하기</Button></div>
+      )) : closed ? (
         <div className={s.closedBar}>노드가 완료되어 스레드가 종료되었어요.{channel && <Button size="sm" onClick={() => void chat.setThreadClosed(channel.id, false)}>다시 열기</Button>}</div>
       ) : (
         <SimpleComposer placeholder="스레드에 답글 (Enter 전송 · # 노드 · @ 멤버)" members={channel.members} projectId={channel.projectId}
