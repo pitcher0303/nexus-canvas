@@ -66,7 +66,7 @@ export function SimpleComposer({ onSend, placeholder = '메시지 입력 (Enter 
         <IconButton icon={AtSign} label="멤버 멘션" onClick={() => m.startToken('@')} />
         {extra}
         <span style={{ flex: 1 }} />
-        <small className={p.keys}>Enter 전송 · Shift+Enter 줄바꿈</small>
+        <small className={p.keys} title="Enter 전송 · Shift+Enter 줄바꿈">Enter 전송 · Shift+Enter 줄바꿈</small>
         <Button size="sm" variant="primary" icon={SendHorizontal} disabled={!canSend} onClick={submit}>{sendLabel}</Button>
       </div>
     </div>

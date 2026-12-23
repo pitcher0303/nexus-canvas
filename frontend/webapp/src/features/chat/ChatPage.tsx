@@ -23,6 +23,8 @@ export function ChatPage() {
   const projects = useProjects().data ?? []
   const thread = params.get('thread')
   const width = useSplitWidth('chat-thread', 380)
+  // 왼쪽 대화 목록도 끌어서 너비 조절 (기억된다)
+  const listWidth = useSplitWidth('chat-list', 290)
   // 펼쳐진 스레드 작은 창이 있으면 채팅 옆 패널로 옮긴다
   useEffect(() => {
     const { wins, active, minimize } = useMiniStore.getState()
@@ -48,7 +50,8 @@ export function ChatPage() {
   const closeThread = () => setParams((p) => { p.delete('thread'); return p })
   return (
     <div className={s.page}>
-      <ConversationList current={roomId} />
+      <ConversationList current={roomId} width={listWidth} />
+      <Splitter storageKey="chat-list" defaultWidth={290} min={220} max={480} side="left" />
       <div className={s.center}>
         {inbox ? <ThreadsInbox projectId={roomId.startsWith('threads-') ? roomId.slice(8) : undefined} current={thread} onOpen={openThreadHere} />
           : channel ? <RoomView key={channel.id} channel={channel} highlight={params.get('m')} />

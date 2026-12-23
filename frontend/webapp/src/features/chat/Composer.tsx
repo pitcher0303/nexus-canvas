@@ -97,7 +97,7 @@ export function Composer({ channel, replyTo, onCancelReply, onSend, uploads: up,
         <IconButton icon={Slash} label="명령" onClick={() => { if (!text.trim()) m.startToken('/') }} />
         <Button size="sm" variant={md ? 'primary' : 'ghost'} icon={SquarePen} aria-pressed={md} onClick={() => setMd(!md)}>마크다운</Button>
         <span style={{ flex: 1 }} />
-        <small className={s.keys}>{md ? 'Enter 줄바꿈 · Ctrl+Enter 전송' : 'Enter 전송 · Shift+Enter 줄바꿈'}</small>
+        <small className={s.keys} title={md ? 'Enter 줄바꿈 · Ctrl+Enter 전송' : 'Enter 전송 · Shift+Enter 줄바꿈'}>{md ? 'Enter 줄바꿈 · Ctrl+Enter 전송' : 'Enter 전송 · Shift+Enter 줄바꿈'}</small>
         <Button size="sm" variant="primary" icon={SendHorizontal} disabled={!canSend} onClick={submit}>전송</Button>
       </div>
     </div>
