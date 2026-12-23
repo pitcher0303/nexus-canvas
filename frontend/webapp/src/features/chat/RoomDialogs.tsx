@@ -98,15 +98,15 @@ function NewChatDialog() {
   return (
     <Modal open title="새 대화" onClose={close} onConfirm={create} width={480}
       footer={<><Button variant="ghost" onClick={close}>취소</Button><Button variant="primary" disabled={!valid} onClick={create}>시작</Button></>}>
-      <SegmentedControl label="대화 종류" value={type} onChange={(v) => { setType(v); setPick([]) }} items={[['dm', '1:1'], ['group', '그룹'], ['channel', '프로젝트 채널']]} />
+      <SegmentedControl label="대화 종류" value={type} onChange={(v) => { setType(v); setPick([]) }} items={[['dm', '1:1'], ['group', '그룹'], ['channel', '스페이스 채널']]} />
       <div style={{ height: 12 }} />
       {type !== 'dm' && <label>이름<TextInput value={name} onChange={(e) => setName(e.target.value)} placeholder={type === 'channel' ? '예: nexus-design' : '예: 점심 메이트'} /></label>}
-      {type === 'channel' && <label>프로젝트<Select value={projectId} onChange={(e) => setProjectId(e.target.value)}>{projects.map((p) => <option key={p.id} value={p.id}>{p.key} · {p.name}</option>)}</Select></label>}
+      {type === 'channel' && <label>스페이스<Select value={projectId} onChange={(e) => setProjectId(e.target.value)}>{projects.map((p) => <option key={p.id} value={p.id}>{p.key} · {p.name}</option>)}</Select></label>}
       {type !== 'channel' ? (
         <div className={s.pills}>{others.map((u) => (
           <button key={u.id} type="button" aria-pressed={pick.includes(u.id)} className={cx(s.pill, pick.includes(u.id) && s.pillOn)} onClick={() => toggle(u.id)}><Avatar user={u} size={18} />{u.name}<UserTags user={u} max={2} /></button>
         ))}</div>
-      ) : <p className={s.none}>프로젝트 멤버 {others.length + 1}명이 자동으로 들어갑니다.</p>}
+      ) : <p className={s.none}>스페이스 멤버 {others.length + 1}명이 자동으로 들어갑니다.</p>}
     </Modal>
   )
 }

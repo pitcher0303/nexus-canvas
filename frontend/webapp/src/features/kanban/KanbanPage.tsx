@@ -32,7 +32,7 @@ export function KanbanPage() {
   const [filter, setFilter] = useViewState('kanban:filter', emptyFilter())
   const [lines, setLines] = useViewState('kanban:lines', true)
   const [columns, setColumns] = useState(false)
-  if (!project) return <div className={s.page}><div className={s.sticky}><h1>노드 보드</h1></div><EmptyState text="프로젝트를 불러오는 중…" /></div>
+  if (!project) return <div className={s.page}><div className={s.sticky}><h1>노드 보드</h1></div><EmptyState text="스페이스를 불러오는 중…" /></div>
 
   const roots = rootsOf(nodes, project.id)
   // 카드 순서 = 트리 순서 (대표 노드 → 그 하위들)

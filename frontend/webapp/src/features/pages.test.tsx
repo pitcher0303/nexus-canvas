@@ -14,17 +14,17 @@ describe('노드 화면', () => {
   })
 })
 
-describe('프로젝트', () => {
-  it('새 프로젝트: 키 중복을 막고, 만들면 목록에 추가된다', async () => {
+describe('스페이스', () => {
+  it('새 스페이스: 키 중복을 막고, 만들면 목록에 추가된다', async () => {
     renderRoute('/spaces?new=1')
-    const dialog = await screen.findByRole('dialog', { name: '새 프로젝트' })
+    const dialog = await screen.findByRole('dialog', { name: '새 스페이스' })
     await userEvent.type(within(dialog).getByLabelText('이름'), '모바일 앱')
     await userEvent.type(within(dialog).getByLabelText(/^키/), 'NX')
     expect(await within(dialog).findByText('이미 쓰는 키예요')).toBeInTheDocument()
     await userEvent.clear(within(dialog).getByLabelText(/^키/))
     await userEvent.type(within(dialog).getByLabelText(/^키/), 'MOB')
     await userEvent.click(within(dialog).getByRole('button', { name: '만들기' }))
-    expect(await screen.findByText('MOB · 모바일 앱 프로젝트를 만들었어요')).toBeInTheDocument()
+    expect(await screen.findByText('MOB · 모바일 앱 스페이스를 만들었어요')).toBeInTheDocument()
   })
 })
 

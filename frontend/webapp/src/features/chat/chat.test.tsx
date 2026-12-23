@@ -111,7 +111,7 @@ describe('채팅', () => {
     expect(within(dialog).getByText(/20번째 줄 내용입니다/)).toBeInTheDocument()
   })
 
-  it('th-노드 주소는 프로젝트 채널 옆에 스레드를 연다', async () => {
+  it('th-노드 주소는 스페이스 채널 옆에 스레드를 연다', async () => {
     const { router } = renderRoute('/chat/th-NX-112')
     expect(await screen.findByRole('region', { name: 'NX-112 스레드' })).toBeInTheDocument()
     expect(router.state.location.search).toContain('thread=NX-112')

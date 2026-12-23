@@ -18,7 +18,7 @@ import { roomIcon, roomName } from './room'
 import { roomMenuItems, useRoomDialogs } from './roomMenu'
 import s from './chatPage.module.css'
 
-const TYPE: Record<Channel['type'], string> = { self: '나만 보기', dm: '1:1', group: '그룹', channel: '프로젝트 채널', thread: '스레드' }
+const TYPE: Record<Channel['type'], string> = { self: '나만 보기', dm: '1:1', group: '그룹', channel: '스페이스 채널', thread: '스레드' }
 
 export function RoomView({ channel, highlight }: { channel: Channel; highlight?: string | null }) {
   const users = useUsers().data ?? []

@@ -39,12 +39,12 @@ export function HomePage() {
   const current = projects.find((p) => p.id === currentProjectId) ?? projects[0]
   return (
     <div className={s.home}>
-      <aside className={s.list} aria-label="프로젝트 목록">
+      <aside className={s.list} aria-label="스페이스 목록">
         <div className={s.listHead}>
           <h1>스페이스</h1>
-          <Button size="sm" icon={Plus} onClick={() => navigate('/spaces?new=1')}>새 프로젝트</Button>
+          <Button size="sm" icon={Plus} onClick={() => navigate('/spaces?new=1')}>새 스페이스</Button>
         </div>
-        <SearchInput placeholder="프로젝트 찾기" value={q} onChange={(e) => setQ(e.target.value)} aria-label="프로젝트 찾기" />
+        <SearchInput placeholder="스페이스 찾기" value={q} onChange={(e) => setQ(e.target.value)} aria-label="스페이스 찾기" />
         <div className={s.rows}>
           {sorted.map(({ p, progress, mine, unread }, i) => (
             <div key={p.id}>
@@ -63,7 +63,7 @@ export function HomePage() {
           ))}
         </div>
       </aside>
-      <section className={s.summary} aria-label="프로젝트 요약">{current && <ProjectSummary project={current} />}</section>
+      <section className={s.summary} aria-label="스페이스 요약">{current && <ProjectSummary project={current} />}</section>
     </div>
   )
 }

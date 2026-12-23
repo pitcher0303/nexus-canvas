@@ -14,10 +14,10 @@ export function useProjectActions() {
         const p = await send<Project>('POST', '/projects', input)
         put(p)
         void qc.invalidateQueries({ queryKey: qk.channels })
-        toast(`${p.key} · ${p.name} 프로젝트를 만들었어요`, { kind: 'ok' })
+        toast(`${p.key} · ${p.name} 스페이스를 만들었어요`, { kind: 'ok' })
         return p
       } catch (e) {
-        toast(String(e).includes('409') ? '이미 쓰는 키예요' : '프로젝트를 만들지 못했어요', { kind: 'warn' })
+        toast(String(e).includes('409') ? '이미 쓰는 키예요' : '스페이스를 만들지 못했어요', { kind: 'warn' })
         return undefined
       }
     },

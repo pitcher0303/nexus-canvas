@@ -63,7 +63,7 @@ export const mutationHandlers = [
   http.post<never, NewNodeInput>('/api/nodes', async ({ request }) => {
     await wait()
     const input = await request.json(), p = projectOf(input.projectId)
-    if (!p || !input.title?.trim()) return bad('제목과 프로젝트가 필요합니다')
+    if (!p || !input.title?.trim()) return bad('제목과 스페이스가 필요합니다')
     const res = createNode(store.nodes, p, input)
     save(res.updated)
     return HttpResponse.json(res, { status: 201 })
@@ -102,7 +102,7 @@ export const mutationHandlers = [
   http.patch<{ pid: string }, { pinned?: boolean; name?: string; desc?: string }>('/api/projects/:pid', async ({ params, request }) => {
     await wait()
     const p = projectOf(params.pid), b = await request.json()
-    if (!p) return bad('없는 프로젝트', 404)
+    if (!p) return bad('없는 스페이스', 404)
     if (b.name !== undefined && !b.name.trim()) return bad('이름이 필요합니다')
     Object.assign(p, b.name !== undefined ? { name: b.name.trim() } : {}, b.desc !== undefined ? { desc: b.desc } : {}, b.pinned !== undefined ? { pinned: b.pinned } : {})
     return HttpResponse.json(p)

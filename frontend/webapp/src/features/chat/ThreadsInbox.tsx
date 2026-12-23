@@ -33,7 +33,7 @@ export function ThreadsInbox({ projectId, current, onOpen }: { projectId?: strin
           if (!list.length) return null
           return (
             <div key={p.id}>
-              {!projectId && <div className={s.inboxHead}><b>{p.key}</b> {p.name} <Link to={`/chat/threads-${p.id}`}>이 프로젝트만 보기</Link></div>}
+              {!projectId && <div className={s.inboxHead}><b>{p.key}</b> {p.name} <Link to={`/chat/threads-${p.id}`}>이 스페이스만 보기</Link></div>}
               {list.map((c) => <ThreadCard key={c.id} ch={c} filter={f} on={current === c.nodeId} onOpen={onOpen} />)}
             </div>
           )

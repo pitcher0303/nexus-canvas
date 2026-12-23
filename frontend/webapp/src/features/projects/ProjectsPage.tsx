@@ -31,7 +31,7 @@ export function ProjectsPage() {
       <div className={s.titleBar}>
         <h1>스페이스</h1><span className={s.sub}>{projects.length}개</span>
         <span style={{ flex: 1 }} />
-        <Button size="sm" variant="primary" icon={Plus} onClick={() => setParams({ new: '1' })}>새 프로젝트</Button>
+        <Button size="sm" variant="primary" icon={Plus} onClick={() => setParams({ new: '1' })}>새 스페이스</Button>
       </div>
       <div className={s.grid}>
         {projects.map((p) => {

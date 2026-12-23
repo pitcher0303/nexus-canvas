@@ -64,7 +64,7 @@ export function ProjectSummary({ project: p }: { project: Project }) {
         {p.desc && <Markdown source={p.desc} />}
       </div>
       <div className={s.stats}>
-        <Stat icon={SquareKanban} color="#4f46e5" label="이 프로젝트의 내 노드" value={mine.length} sub={`마감 임박 ${soon}`} />
+        <Stat icon={SquareKanban} color="#4f46e5" label="이 스페이스의 내 노드" value={mine.length} sub={`마감 임박 ${soon}`} />
         <Stat icon={ListChecks} color="#16a34a" label="오늘 할 일" value={`${todayTodos.filter((t) => t.done).length}/${todayTodos.length}`} sub="완료/전체" />
         <Stat icon={ChartGantt} color="#9333ea" label="스프린트 진행률" value={`${inSprint.length ? Math.round((sprintDone / inSprint.length) * 100) : 0}%`} sub={sprint ? `${sprint.name} · 남은 일 ${inSprint.length - sprintDone}` : '진행 중인 스프린트 없음'} />
         <Stat icon={MessageSquare} color="#ea580c" label="안 읽은 메시지" value={unread} sub="채널 + 스레드" />

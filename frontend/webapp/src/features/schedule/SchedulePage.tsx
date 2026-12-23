@@ -34,7 +34,7 @@ export function SchedulePage() {
           <Button size="sm" icon={Plus} onClick={() => useSprintDialogs.setState({ edit: { projectId: pid } })}>스프린트 추가</Button>
         </>}
       </div>
-      {!project ? <EmptyState text="프로젝트를 불러오는 중…" />
+      {!project ? <EmptyState text="스페이스를 불러오는 중…" />
         : tab === 'gantt' ? <GanttView project={project} nodes={nodes} sprints={sprints} />
         : <SprintBoardView project={project} nodes={nodes} sprints={sprints} mode={mode} />}
       <SprintDialogs />

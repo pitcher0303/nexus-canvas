@@ -46,13 +46,13 @@ export function ProjectCreateDialog({ onClose }: { onClose: () => void }) {
     if (p) { setProject(p.id); onClose() }
   }
   return (
-    <Modal open title="새 프로젝트" onClose={onClose} onConfirm={submit} width={560}
+    <Modal open title="새 스페이스" onClose={onClose} onConfirm={submit} width={560}
       footer={<><Button variant="ghost" onClick={onClose}>취소</Button><Button variant="primary" disabled={!valid} onClick={submit}>만들기</Button></>}>
       <label>이름<TextInput value={name} onChange={(e) => setName(e.target.value)} placeholder="예: 모바일 결재" /></label>
       <label>키 (노드 번호 앞에 붙어요)<TextInput value={key} onChange={(e) => setKey(e.target.value.toUpperCase())} placeholder="예: PAY" maxLength={5} /></label>
       {keyErr && <p role="alert" className={s.err}>{keyErr}</p>}
       <div className={s.fieldLabel}>설명</div>
-      <MarkdownEditor value={desc} onChange={setDesc} rows={4} label="프로젝트 설명" />
+      <MarkdownEditor value={desc} onChange={setDesc} rows={4} label="스페이스 설명" />
       <div className={s.fieldLabel}>팀원</div>
       <MemberPicker value={members} onChange={setMembers} fixed={me ? [me.id] : []} />
       <p className={s.hint}>기본 컬럼(할 일 · 진행 중 · 완료)과 #{k ? k.toLowerCase() : '키'}-general 채널이 함께 만들어져요.</p>
@@ -66,11 +66,11 @@ export function ProjectEditDialog({ project, onClose }: { project: Project; onCl
   const [desc, setDesc] = useState(project.desc)
   const save = async () => { if (!name.trim()) return; await pa.update(project.id, { name, desc }); onClose() }
   return (
-    <Modal open title={`${project.key} 프로젝트 정보`} onClose={onClose} onConfirm={save} width={560}
+    <Modal open title={`${project.key} 스페이스 정보`} onClose={onClose} onConfirm={save} width={560}
       footer={<><Button variant="ghost" onClick={onClose}>취소</Button><Button variant="primary" disabled={!name.trim()} onClick={save}>저장</Button></>}>
       <label>이름<TextInput value={name} onChange={(e) => setName(e.target.value)} /></label>
       <div className={s.fieldLabel}>설명</div>
-      <MarkdownEditor value={desc} onChange={setDesc} rows={6} label="프로젝트 설명" />
+      <MarkdownEditor value={desc} onChange={setDesc} rows={6} label="스페이스 설명" />
     </Modal>
   )
 }

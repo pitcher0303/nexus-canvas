@@ -3,7 +3,7 @@ import { addDays, differenceInCalendarDays, format, parseISO } from 'date-fns'
 import type { IsoDate, Node } from '@/domain/types'
 
 export type RangeKey = '2w' | '6w' | '3m' | 'all' | 'custom'
-export const RANGES: [RangeKey, string][] = [['2w', '2주'], ['6w', '6주'], ['3m', '3개월'], ['all', '프로젝트 전체'], ['custom', '직접 지정']]
+export const RANGES: [RangeKey, string][] = [['2w', '2주'], ['6w', '6주'], ['3m', '3개월'], ['all', '스페이스 전체'], ['custom', '직접 지정']]
 
 const iso = (d: Date) => format(d, 'yyyy-MM-dd')
 

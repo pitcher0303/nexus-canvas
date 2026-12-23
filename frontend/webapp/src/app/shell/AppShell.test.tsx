@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { renderRoute } from '@/test/render'
 
 describe('AppShell', () => {
-  it('가짜 API의 로그인 사용자(프로브)와 프로젝트를 보여 준다', async () => {
+  it('가짜 API의 로그인 사용자(프로브)와 스페이스를 보여 준다', async () => {
     renderRoute('/')
     expect(await screen.findByText('프로브')).toBeInTheDocument()
     expect(await screen.findByText('Nexus 플랫폼', { selector: '[aria-label="스페이스 전환"] span' })).toBeInTheDocument()
@@ -22,7 +22,7 @@ describe('AppShell', () => {
     expect(await within(me).findByText('#플랫폼팀 #선임 #모바일 결재 +1')).toBeInTheDocument()
   })
 
-  it('스페이스 전환 메뉴로 현재 프로젝트를 바꾼다', async () => {
+  it('스페이스 전환 메뉴로 현재 스페이스를 바꾼다', async () => {
     renderRoute('/')
     await screen.findByText('Nexus 플랫폼', { selector: '[aria-label="스페이스 전환"] span' })
     await userEvent.click(screen.getByRole('button', { name: '스페이스 전환' }))

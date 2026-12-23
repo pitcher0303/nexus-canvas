@@ -9,7 +9,7 @@ export function Placeholder({ title }: { title: string }) {
     <div style={{ padding: '22px 26px' }}>
       <h1>{title}</h1>
       <p style={{ color: 'var(--muted)' }}>
-        준비 중인 화면입니다. 현재 프로젝트 노드 {nodes.isLoading ? '불러오는 중…' : `${nodes.data?.length ?? 0}개`}
+        준비 중인 화면입니다. 현재 스페이스 노드 {nodes.isLoading ? '불러오는 중…' : `${nodes.data?.length ?? 0}개`}
       </p>
     </div>
   )

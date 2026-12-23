@@ -31,7 +31,7 @@ export function BasicsSections() {
           <Button hint="호버 안내|title 대신 data-hint 로 보여 준다">안내 있는 버튼</Button>
         </Row>
         <Row cap="IconButton">
-          <IconButton icon={Settings} label="설정|프로젝트 설정 열기" /><IconButton icon={Star} label="즐겨찾기" active />
+          <IconButton icon={Settings} label="설정|스페이스 설정 열기" /><IconButton icon={Star} label="즐겨찾기" active />
           <IconButton icon={UserRound} label="멤버" bordered /><IconButton icon={Trash2} label="삭제" size="sm" />
         </Row>
       </Section>
