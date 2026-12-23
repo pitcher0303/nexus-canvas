@@ -9,6 +9,7 @@ import { useNodes, useProjects, useSprints, useUsers } from '@/domain/api'
 import { descendantsOf, isDone, rootOf, rootsOf } from '@/domain/nodeRules'
 import { useNodeActions } from '@/features/node/useNodeActions'
 import { statusColor } from '@/features/node/useNodeInfo'
+import { ProjectKey } from '@/features/projects/ProjectKey'
 import { useUiStore } from '@/stores/ui'
 import { CardBoard, type BoardColumn, type BoardLane } from './CardBoard'
 import { ColumnManagerDialog } from './ColumnManagerDialog'
@@ -58,7 +59,7 @@ export function KanbanPage() {
     <div className={s.page}>
       <div className={s.sticky}>
         <div className={s.titleBar}>
-          <h1>칸반</h1><span className={s.sub}>{project.key} · {project.name}</span>
+          <h1>칸반</h1><span className={s.sub}><ProjectKey project={project} /></span>
           <span style={{ flex: 1 }} />
           <SegmentedControl label="보기" value={mode} onChange={setMode} items={[['root', '대표 노드만'], ['all', '전체 노드']]} />
           <SegmentedControl label="묶어 보기" value={groupBy} onChange={setGroupBy} items={[['status', '상태'], ['assignee', '담당자별'], ['family', '대표 노드별']]} />
