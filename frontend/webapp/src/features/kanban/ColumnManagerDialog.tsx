@@ -8,12 +8,16 @@ import { Modal } from '@/design/Modal'
 import { toast } from '@/design/toast'
 import { qk, send } from '@/domain/api'
 import { patchNodes } from '@/domain/cache'
+import { defaultStatusColor, STATUS_COLORS, statusColor } from '@/domain/statusColors'
 import type { Node, Project, Status } from '@/domain/types'
+import s from './kanban.module.css'
 
 export function ColumnManagerDialog({ project, onClose }: { project: Project; onClose: () => void }) {
   const qc = useQueryClient()
-  const [cols, setCols] = useState<Status[]>(project.statuses.map((x) => ({ ...x })))
+  // 지금 보이는 색을 그대로 담아 둔다 (순서를 바꿔도 색이 따라가게)
+  const [cols, setCols] = useState<Status[]>(project.statuses.map((x) => ({ ...x, color: statusColor(project, x.id) })))
   const [busy, setBusy] = useState(false)
+  const [picking, setPicking] = useState<string | null>(null)
   const set = (i: number, patch: Partial<Status>) => setCols(cols.map((c, j) => (j === i ? { ...c, ...patch } : patch.done ? { ...c, done: false } : c)))
   const move = (i: number, d: number) => { const n = [...cols]; const [x] = n.splice(i, 1); n.splice(i + d, 0, x!); setCols(n) }
   const valid = cols.length > 0 && cols.every((c) => c.name.trim()) && cols.filter((c) => c.done).length === 1
@@ -33,15 +37,27 @@ export function ColumnManagerDialog({ project, onClose }: { project: Project; on
       footer={<><Button variant="ghost" onClick={onClose}>취소</Button><Button variant="primary" onClick={save} disabled={!valid} loading={busy}>저장</Button></>}>
       <p style={{ margin: '0 0 10px', fontSize: 12.5 }}>컬럼을 지우면 그 컬럼의 노드는 첫 컬럼으로 옮겨집니다. 완료 컬럼은 하나만 지정합니다.</p>
       {cols.map((c, i) => (
-        <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+        <div key={c.id} className={s.colRow}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <button type="button" className={s.colSwatch} style={{ background: c.color }} aria-label={`${c.name} 색 고르기`} aria-expanded={picking === c.id}
+            onClick={() => setPicking(picking === c.id ? null : c.id)} />
           <TextInput aria-label={`컬럼 ${i + 1} 이름`} value={c.name} onChange={(e) => set(i, { name: e.target.value })} style={{ flex: 1 }} />
           <Button size="sm" variant={c.done ? 'primary' : 'ghost'} aria-pressed={!!c.done} onClick={() => set(i, { done: true })}>완료</Button>
           <IconButton icon={ArrowUp} size="sm" label="위로" disabled={i === 0} onClick={() => move(i, -1)} />
           <IconButton icon={ArrowDown} size="sm" label="아래로" disabled={i === cols.length - 1} onClick={() => move(i, 1)} />
           <IconButton icon={Trash2} size="sm" label="컬럼 삭제" disabled={cols.length <= 1} onClick={() => setCols(cols.filter((_, j) => j !== i))} />
         </div>
+        {picking === c.id && (
+          <div className={s.swatches} role="radiogroup" aria-label={`${c.name} 색`}>
+            {STATUS_COLORS.map((k) => (
+              <button key={k.value} type="button" role="radio" aria-checked={c.color === k.value} aria-label={k.name} title={k.name}
+                className={s.swatch} style={{ background: k.value }} onClick={() => { set(i, { color: k.value }); setPicking(null) }} />
+            ))}
+          </div>
+        )}
+        </div>
       ))}
-      <Button size="sm" icon={Plus} onClick={() => setCols([...cols, { id: `st-${Date.now().toString(36)}`, name: '새 컬럼' }])}>컬럼 추가</Button>
+      <Button size="sm" icon={Plus} onClick={() => setCols([...cols, { id: `st-${Date.now().toString(36)}`, name: '새 컬럼', color: defaultStatusColor([...cols, { id: '', name: '' }], cols.length) }])}>컬럼 추가</Button>
     </Modal>
   )
 }

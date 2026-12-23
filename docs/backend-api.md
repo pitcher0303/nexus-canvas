@@ -28,7 +28,7 @@
 |---|---|
 | User | id, loginId, name, role(`admin`/`user`), color(아바타 색), online?, tags?[string](`#` 없이 저장. 최대 10개, 각 20자. 다른 화면에는 3개까지 보이고 나머지는 +N) |
 | Project | id, key(영문 대문자 2~5), name, desc(마크다운), members[userId], pinned, statuses[Status] |
-| Status | id, name, done?(완료 컬럼. 프로젝트에 정확히 하나) |
+| Status | id, name, done?(완료 컬럼. 프로젝트에 정확히 하나), color?(컬럼 색. `domain/statusColors.ts`의 10가지 중 하나. 없으면 순서에 따른 기본색. 목록 밖 값은 서버가 버린다) |
 | Node | id, projectId, title, desc(마크다운), parentId(null = 대표 노드), order(형제 순서), statusId, assigneeId, priority(`high`/`mid`/`low`), start/due(IsoDate 또는 null) |
 | Sprint | id, projectId, name, start, end |
 | Todo | id, ownerId, title, date, end(null = 하루), done, nodeIds[], memo?(마크다운), checklist?[{id, text, done}] |

@@ -49,7 +49,8 @@ export function scrollToCard(id: string, scroll = true) {
 }
 
 /** 가족 색 6종: 대표 노드 순서대로 돌려 쓴다 */
-export const FAMILY_COLORS = ['#5b5bf0', '#db2777', '#059669', '#d97706', '#0891b2', '#7c3aed']
+// 대표 노드 묶음 색. 컬럼 색(domain/statusColors)처럼 채도를 낮춘 색
+export const FAMILY_COLORS = ['#7270c4', '#c07595', '#5a9a76', '#c09a4e', '#4a97a8', '#9277bd']
 export function familyColor(roots: Node[], rootId: string | undefined) {
   const i = roots.findIndex((r) => r.id === rootId)
   return FAMILY_COLORS[(i < 0 ? 0 : i) % FAMILY_COLORS.length]!

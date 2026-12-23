@@ -2,6 +2,7 @@
 import { http, HttpResponse, delay } from 'msw'
 import { addDays, differenceInCalendarDays, format, parseISO } from 'date-fns'
 import { createNode, isDone, merge, moveNode, setPeriod, setStatus, sprintOf, wrapInParent, type NewNodeInput } from '@/domain/nodeRules'
+import { STATUS_COLORS } from '@/domain/statusColors'
 import { addTodo, moveTodo, overdueToToday } from '@/domain/todoRules'
 import type { Node, Sprint, Todo } from '@/domain/types'
 import { logActivity } from './activity'
@@ -117,13 +118,14 @@ export const mutationHandlers = [
   }),
 
   // 칸반 컬럼(상태) 바꾸기. 없어진 컬럼의 노드는 첫 컬럼으로. 완료 컬럼은 하나만
-  http.put<{ pid: string }, { statuses: { id: string; name: string; done?: boolean }[] }>('/api/projects/:pid/statuses', async ({ params, request }) => {
+  http.put<{ pid: string }, { statuses: { id: string; name: string; done?: boolean; color?: string }[] }>('/api/projects/:pid/statuses', async ({ params, request }) => {
     await wait()
     const p = projectOf(params.pid), { statuses } = await request.json()
     if (!p || !statuses.length || statuses.some((s) => !s.name.trim())) return bad('컬럼 이름이 필요합니다')
     if (statuses.filter((s) => s.done).length !== 1) return bad('완료 컬럼은 하나여야 합니다')
     const keep = new Set(statuses.map((s) => s.id))
-    p.statuses = statuses.map((s) => ({ id: s.id, name: s.name.trim(), ...(s.done ? { done: true } : {}) }))
+    // 색은 정해진 목록 안의 값만 받는다 (그 밖의 값은 버리고 기본색)
+    p.statuses = statuses.map((s) => ({ id: s.id, name: s.name.trim(), ...(s.done ? { done: true } : {}), ...(s.color && STATUS_COLORS.some((c) => c.value === s.color) ? { color: s.color } : {}) }))
     const moved = store.nodes.filter((n) => n.projectId === p.id && !keep.has(n.statusId)).map((n) => ({ ...n, statusId: statuses[0]!.id }))
     save(moved)
     return HttpResponse.json({ project: p, moved })

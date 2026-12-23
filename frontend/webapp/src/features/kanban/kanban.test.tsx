@@ -8,7 +8,7 @@ const col = (name: string) => screen.getByRole('region', { name })
 
 describe('칸반', () => {
   it('대표 노드만 보기에서 상태 컬럼에 대표 노드가 놓이고, 전체 보기로 바꾸면 하위도 보인다', async () => {
-    renderRoute('/kanban')
+    renderRoute('/board')
     expect(await within(await screen.findByRole('region', { name: '완료' })).findByText('로그인 / OAuth 연동')).toBeInTheDocument()
     expect(within(col('리뷰')).queryByText('채팅 화면 UI')).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: '전체 노드' }))
@@ -17,7 +17,7 @@ describe('칸반', () => {
   })
 
   it('담당자·검색 필터와 필터 지우기', async () => {
-    renderRoute('/kanban')
+    renderRoute('/board')
     await screen.findByRole('region', { name: '완료' })
     await userEvent.click(screen.getByRole('button', { name: '전체 노드' }))
     await userEvent.type(screen.getByLabelText('노드 찾기'), '드래그')
@@ -28,7 +28,7 @@ describe('칸반', () => {
   })
 
   it('하위 펼치기와 컬럼 이름 바꾸기', async () => {
-    renderRoute('/kanban')
+    renderRoute('/board')
     const doing = await screen.findByRole('region', { name: '진행 중' })
     await userEvent.click((await within(doing).findAllByRole('button', { name: '하위 3' }))[0]!)
     expect(within(doing).getByText('WebSocket 메시지 서버')).toBeInTheDocument()

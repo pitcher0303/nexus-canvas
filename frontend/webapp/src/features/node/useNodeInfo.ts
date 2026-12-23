@@ -1,18 +1,10 @@
 // 노드 번호 하나로 화면에 필요한 값 모으기 (노드·프로젝트·상태·진행률·스프린트)
 import { projectOfNodeId, useNodes, useProjects, useSprints, useUsers } from '@/domain/api'
 import { ancestorsOf, isDone, progressOf, rootOf, sprintOf, statusOf } from '@/domain/nodeRules'
-import type { Project } from '@/domain/types'
+import { statusColor } from '@/domain/statusColors'
 
-/** 상태 색: 완료 = 초록, 첫 상태 = 회색, 나머지는 순서대로 */
-const PALETTE = ['#5b5bf0', '#d97706', '#0891b2', '#db2777', '#7c3aed']
-export function statusColor(project: Project | undefined, statusId: string) {
-  if (!project) return '#8389a3'
-  const i = project.statuses.findIndex((s) => s.id === statusId)
-  const st = project.statuses[i]
-  if (st?.done) return '#16a34a'
-  if (i <= 0) return '#8389a3'
-  return PALETTE[(i - 1) % PALETTE.length]!
-}
+/** 상태 색은 domain/statusColors (컬럼 관리에서 고른 색, 없으면 기본). 예전 경로로 쓰던 곳을 위해 다시 내보낸다 */
+export { statusColor }
 
 export function useNodeInfo(nodeId: string | null | undefined) {
   const projects = useProjects().data ?? []
