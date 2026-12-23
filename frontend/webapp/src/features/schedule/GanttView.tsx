@@ -1,6 +1,6 @@
 // GanttView (docs/react-spec/08-schedule.md): 왼쪽 트리(끌어서 순서·상위 변경) + 오른쪽 타임라인(스프린트 띠·날짜·막대)
 import { format, parseISO } from 'date-fns'
-import { CalendarPlus, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { CalendarPlus, Check, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent as RPointerEvent } from 'react'
 import { Button, IconButton } from '@/design/Button'
 import { SegmentedControl } from '@/design/choice'
@@ -267,6 +267,7 @@ function Bar({ node, project, nodes, sprints, start, due, left, width, isParent,
     <NodeTarget nodeId={node.id} context="ganttBar" className={cx(s.bar, isParent && s.parentBar, done && s.barDone, mine && s.barMine, cutLeft && s.cutLeft, cutRight && s.cutRight, flash && s.barFlash)}
       style={{ left, width: Math.max(width, 6), '--p': `${Math.round((progress ?? 0) * 100)}%`, '--c': statusColor(project, node.statusId) } as CSSProperties}
       extra={{ onPointerDown: (e: RPointerEvent<HTMLElement>) => onDrag(e, node, 'move'), onDoubleClick: () => actions.editPeriod(node.id), 'aria-label': `${node.id} ${start}~${due}${sp ? ` · ${sp.name}` : ''}` }}>
+      {!isParent && done && <Check size={12} strokeWidth={3} className={s.doneIc} aria-hidden="true" />}
       {!isParent && <span className={s.barText}>{node.title}</span>}
       {mine && <span className={s.meTag}>나</span>}
       {/* 마감이 보기 범위 밖이면 끝 손잡이 대신 이어짐 화살표 */}
@@ -276,7 +277,7 @@ function Bar({ node, project, nodes, sprints, start, due, left, width, isParent,
         : <span className={s.handle} onPointerDown={(e) => onDrag(e, node, 'end')} aria-hidden="true" />}
       {cutLeft && <button type="button" className={cx(s.cont, s.contLeft)} aria-label={`${node.id} 시작 쪽 보기`} data-hint="시작 쪽 보기|누르면 시작일이 보이게 옮깁니다"
         onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onShow?.('start') }}>‹</button>}
-      {isParent && <span className={s.barLabel}>{node.title}{progress !== null && ` · ${Math.round(progress * 100)}%`}</span>}
+      {isParent && <span className={cx(s.barLabel, done && s.labelDone)}>{done && '✓ '}{node.title}{done ? ' · 완료' : progress !== null && ` · ${Math.round(progress * 100)}%`}</span>}
     </NodeTarget>
   )
 }
