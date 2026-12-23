@@ -94,6 +94,18 @@ describe('채팅', () => {
     expect(screen.queryByRole('complementary', { name: '노드 미리보기' })).not.toBeInTheDocument()
   })
 
+  it('아주 긴 메시지는 잘려서 보이고 [전체 보기] 창에서 끝까지 읽는다', async () => {
+    renderRoute('/chat/c1')
+    const r = await room()
+    const long = Array.from({ length: 20 }, (_, i) => `${i + 1}번째 줄 내용입니다`).join('\n')
+    await userEvent.click(within(r).getByLabelText('메시지 입력'))
+    await userEvent.paste(long)
+    await userEvent.keyboard('{Enter}')
+    await userEvent.click(await within(r).findByRole('button', { name: /전체 보기/ }))
+    const dialog = await screen.findByRole('dialog', { name: '메시지 전체 보기' })
+    expect(within(dialog).getByText(/20번째 줄 내용입니다/)).toBeInTheDocument()
+  })
+
   it('th-노드 주소는 프로젝트 채널 옆에 스레드를 연다', async () => {
     const { router } = renderRoute('/chat/th-NX-112')
     expect(await screen.findByRole('region', { name: 'NX-112 스레드' })).toBeInTheDocument()

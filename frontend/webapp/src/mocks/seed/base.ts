@@ -6,10 +6,10 @@ export const iso = (d: Date): IsoDate =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 export const d = (offset: number): IsoDate => { const x = today(); x.setDate(x.getDate() + offset); return iso(x) }
 
-// 로그인 사용자: probe (일꾼)
+// 로그인 사용자: probe (프로브)
 export const ME = 'u1'
 export const users: User[] = [
-  { id: 'u1', loginId: 'probe', name: '일꾼', role: 'admin', color: '#4f46e5' },
+  { id: 'u1', loginId: 'probe', name: '프로브', role: 'admin', color: '#4f46e5' },
   { id: 'u2', loginId: 'seoyeon', name: '이서연', role: 'user', color: '#db2777' },
   { id: 'u3', loginId: 'jihoon', name: '박지훈', role: 'user', color: '#059669' },
   { id: 'u4', loginId: 'yuna', name: '최유나', role: 'user', color: '#d97706' },

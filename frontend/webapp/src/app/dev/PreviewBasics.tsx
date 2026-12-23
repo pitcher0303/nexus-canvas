@@ -10,7 +10,7 @@ import { toast } from '@/design/toast'
 import { Row, Section } from './parts'
 
 const day = (n: number) => format(addDays(new Date(), n), 'yyyy-MM-dd')
-const PEOPLE = [{ name: '김일꾼', color: '#5b5bf0' }, { name: '이디자', color: '#e0559b' }, { name: '박백엔', color: '#16a34a' }, { name: '최기획', color: '#f59e0b' }, { name: '정테스', color: '#0ea5e9' }]
+const PEOPLE = [{ name: '김프로브', color: '#5b5bf0' }, { name: '이디자', color: '#e0559b' }, { name: '박백엔', color: '#16a34a' }, { name: '최기획', color: '#f59e0b' }, { name: '정테스', color: '#0ea5e9' }]
 
 export function BasicsSections() {
   const [text, setText] = useState('')

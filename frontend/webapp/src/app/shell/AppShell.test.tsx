@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest'
 import { renderRoute } from '@/test/render'
 
 describe('AppShell', () => {
-  it('가짜 API의 로그인 사용자(일꾼)와 프로젝트를 보여 준다', async () => {
+  it('가짜 API의 로그인 사용자(프로브)와 프로젝트를 보여 준다', async () => {
     renderRoute('/')
-    expect(await screen.findByText('일꾼')).toBeInTheDocument()
+    expect(await screen.findByText('프로브')).toBeInTheDocument()
     expect(await screen.findByText('Nexus 플랫폼', { selector: '[aria-label="프로젝트 전환"] span' })).toBeInTheDocument()
     expect(await screen.findByText(/노드 17개/)).toBeInTheDocument()   // p1 노드 수
   })

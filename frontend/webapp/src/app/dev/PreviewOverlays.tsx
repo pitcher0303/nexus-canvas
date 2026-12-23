@@ -15,7 +15,7 @@ import { Splitter } from '@/shared/Splitter'
 import { Row, Section } from './parts'
 import s from './Preview.module.css'
 
-const SAMPLE = `## 로그인 화면\n**굵게**, *기울임*, ~~취소~~, \`코드\`\n- #NX-12 참고 (@김일꾼 확인 부탁)\n- 메일 a@b.com 은 멘션 아님\n\n> 인용문\n\n\`\`\`ts\nconst x = '#NX-1 @무시'\n\`\`\`\n<script>alert(1)</script> [링크](https://example.com)`
+const SAMPLE = `## 로그인 화면\n**굵게**, *기울임*, ~~취소~~, \`코드\`\n- #NX-12 참고 (@프로브 확인 부탁)\n- 메일 a@b.com 은 멘션 아님\n\n> 인용문\n\n\`\`\`ts\nconst x = '#NX-1 @무시'\n\`\`\`\n<script>alert(1)</script> [링크](https://example.com)`
 
 const MENU: MenuItem[] = [
   { icon: ExternalLink, label: '상세 열기', kbd: 'Enter', run: () => toast('상세') },
@@ -79,7 +79,7 @@ export function OverlaySections() {
       <Section id="markdown" title="Markdown · MarkdownEditor" desc="원문 HTML은 글자로 보이고, 코드 안의 #노드·@멘션은 바꾸지 않는다. 이메일은 멘션이 아니다">
         <div className={s.cols}>
           <MarkdownEditor value={md} onChange={setMd} rows={10} />
-          <Markdown source={md} meName="김일꾼" onNodeClick={(id) => toast(`노드 ${id} 열기`)} />
+          <Markdown source={md} meName="프로브" onNodeClick={(id) => toast(`노드 ${id} 열기`)} />
         </div>
       </Section>
     </>

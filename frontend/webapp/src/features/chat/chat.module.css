@@ -35,6 +35,12 @@
 .composerRow { display: flex; align-items: flex-end; gap: 6px; }
 .composerRow > textarea { flex: 1; resize: none; max-height: 120px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 11px; outline: none; font: inherit; background: #fff; field-sizing: content; }
 .composerRow > textarea:focus { border-color: var(--pri); box-shadow: 0 0 0 3px var(--pri-ring); }
+/* 긴 메시지: 높이 제한 + 아래쪽 흐리게. 전체는 [전체 보기] 창에서 */
+.clip { max-height: 260px; overflow: hidden; -webkit-mask-image: linear-gradient(180deg, #000 75%, transparent); mask-image: linear-gradient(180deg, #000 75%, transparent); }
+.compact .clip { max-height: 180px; }
+.fullBtn { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; border: 1px solid var(--line); background: #fff; color: var(--pri); border-radius: 8px; padding: 3px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.fullBtn:hover { border-color: var(--pri); background: var(--pri-soft); }
+.fullBtn > small { color: var(--muted); font-weight: 500; }
 /* 공유한 메시지: 인용처럼 왼쪽 띠 */
 .shared { border-left: 3px solid var(--pri); background-image: linear-gradient(90deg, var(--pri-soft), transparent 60%); }
 /* 기존 노드에 연결한 메시지 아래 노드 칩 */

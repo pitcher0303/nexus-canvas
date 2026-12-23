@@ -16,9 +16,9 @@ describe('renderMarkdown', () => {
   })
 
   it('#노드와 @멘션을 바꾸고, 내 이름이면 강조한다', () => {
-    const html = renderMarkdown('#NX-12 확인 @김일꾼 @이디자', { meName: '김일꾼' })
+    const html = renderMarkdown('#NX-12 확인 @프로브 @이디자', { meName: '프로브' })
     expect(html).toContain('data-node="NX-12"')
-    expect(html).toMatch(/class="md-mention md-me" data-mention="김일꾼"/)
+    expect(html).toMatch(/class="md-mention md-me" data-mention="프로브"/)
     expect(html).toMatch(/class="md-mention" data-mention="이디자"/)
   })
 

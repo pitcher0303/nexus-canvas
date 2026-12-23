@@ -1,7 +1,7 @@
 // 메시지 목록. 같은 사람이 같은 분에 연달아 보낸 메시지만 묶는다. 새 메시지가 오면 맨 아래로, 원글 이동 시 노란 강조
 // room을 주면(채팅 화면) hover 동작 · 우클릭 메뉴 · 답장 원글 · 노드 스레드 링크가 붙는다
 import { format, parseISO } from 'date-fns'
-import { Copy, Ellipsis, ExternalLink, FileText, Forward, Link2, ListPlus, MessagesSquare, Reply, SquarePlus, Trash2 } from 'lucide-react'
+import { Copy, Ellipsis, ExternalLink, FileText, Forward, Link2, ListPlus, Maximize2, MessagesSquare, Reply, SquarePlus, Trash2 } from 'lucide-react'
 import { useEffect, useRef, type MouseEvent } from 'react'
 import { Avatar } from '@/design/display'
 import { cx } from '@/design/cx'
@@ -31,6 +31,9 @@ function flashMessage(box: HTMLElement | null, id: string) {
   el.classList.add(s.flash!)
   window.setTimeout(() => el.classList.remove(s.flash!), 1700)
 }
+
+/** 긴 메시지: 12줄 또는 600자 넘으면 잘라서 보여 주고 [전체 보기] */
+const isLong = (text: string) => text.length > 600 || text.split('\n').length > 12
 
 const minute = (iso: string) => iso.slice(0, 16)
 const size = (b: number) => (b > 1e6 ? `${(b / 1e6).toFixed(1)}MB` : `${Math.round(b / 1e3)}KB`)
@@ -99,7 +102,15 @@ export function MessageList({ messages, compact, room }: { messages: Message[]; 
                 </button>
               )}
               <div className={cx(s.bubble, m.sharedFrom && s.shared)}>
-                <Markdown source={m.text} meName={me?.name} onNodeClick={onNode} />
+                {/* 긴 메시지는 채팅 안에서 늘리지 않고 일정 높이에서 자른 뒤 [전체 보기] 창으로 */}
+                <div className={cx(isLong(m.text) && s.clip)}>
+                  <Markdown source={m.text} meName={me?.name} onNodeClick={onNode} />
+                </div>
+                {isLong(m.text) && (
+                  <button type="button" className={s.fullBtn} onClick={() => openDialog('messageView', m)}>
+                    <Maximize2 size={12} />전체 보기 <small>{m.text.split('\n').length}줄 · {m.text.length.toLocaleString()}자</small>
+                  </button>
+                )}
                 {m.files.map((f) => <span key={f.id} className={s.file}><FileText size={14} />{f.name}<small>{size(f.size)}</small></span>)}
               </div>
               {!!m.linkedNodeIds?.length && (

@@ -1,6 +1,6 @@
 // Modal, ConfirmDialog. Esc = 닫기, Enter = 확인(onConfirm이 있을 때, 여러 줄 입력·버튼 위에서는 제외)
-import { X } from 'lucide-react'
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { Maximize2, Minimize2, X } from 'lucide-react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Button, IconButton } from './Button'
 import { cx } from './cx'
@@ -14,10 +14,13 @@ export interface ModalProps {
   onConfirm?: () => void
   footer?: ReactNode
   width?: number
+  /** 오른쪽 아래 모서리를 끌어 크기를 바꿀 수 있게 + 머리의 [크게 보기] 버튼 (긴 내용 보기용) */
+  resizable?: boolean
   children?: ReactNode
 }
 
-export function Modal({ open, title, onClose, onConfirm, footer, width, children }: ModalProps) {
+export function Modal({ open, title, onClose, onConfirm, footer, width, resizable, children }: ModalProps) {
+  const [max, setMax] = useState(false)
   const { mounted, closing } = useExitTransition(open)
   const box = useRef<HTMLDivElement>(null)
   const titleId = useId()
@@ -41,9 +44,10 @@ export function Modal({ open, title, onClose, onConfirm, footer, width, children
   if (!mounted) return null
   return createPortal(
     <div className={cx(s.bg, closing && s.closing)} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <div ref={box} className={s.modal} style={width ? { width } : undefined} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <div ref={box} className={cx(s.modal, resizable && s.resizable, max && s.max)} style={width && !max ? { width } : undefined} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <div className={s.head}>
           <h3 id={titleId}>{title}</h3>
+          {resizable && <IconButton icon={max ? Minimize2 : Maximize2} label={max ? '원래 크기' : '크게 보기'} onClick={() => setMax(!max)} />}
           <IconButton icon={X} label="닫기|Esc" onClick={onClose} />
         </div>
         <div className={s.body}>{children}</div>
