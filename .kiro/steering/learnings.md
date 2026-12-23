@@ -30,3 +30,4 @@
 - 스레드는 열기만으로 만들지 않는다. ThreadPanel에서 [스레드 시작하기]를 눌러야 `POST /threads/:nodeId`.
 - `# @` 메뉴는 `features/chat/useMention.ts` + `MentionMenu.tsx` 하나를 Composer·SimpleComposer가 같이 쓴다.
 - 노드 활동(시스템 기록·댓글·언급한 대화) 가짜 API는 `mocks/activity.ts`.
+- 실시간 알림(새 메시지 수신 → 목록·안 읽은 수·벨·PushNotice·브라우저 알림)은 6단계 백엔드(웹소켓)에서 같이 만든다. 같은 대화방 알림은 "이서연 외 2건"처럼 하나로 묶는다 (누르면 작은 창 / 채팅 화면이면 그 방으로).
