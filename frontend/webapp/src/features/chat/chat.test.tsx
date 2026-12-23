@@ -1,5 +1,6 @@
 // 5단계 채팅 (가짜 API 위에서)
-import { fireEvent, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
+import { useUiStore } from '@/stores/ui'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { renderRoute } from '@/test/render'
@@ -57,6 +58,16 @@ describe('채팅', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: '옮기기' }))
     expect(await within(r).findByText(/메시지를 #nexus-backend\(으\)로 옮겼습니다/)).toBeInTheDocument()
     expect(within(r).queryByText(/칸반 쪽은/)).not.toBeInTheDocument()
+  })
+
+  it('채팅 화면에서 노드 상세의 스레드 열기를 누르면 상세가 닫히고 옆 패널에 스레드가 열린다', async () => {
+    renderRoute('/chat/c1')
+    await room()
+    act(() => useUiStore.getState().openPeek({ kind: 'node', id: 'NX-103' }))
+    const peek = await screen.findByRole('complementary', { name: '노드 미리보기' })
+    await userEvent.click(within(peek).getByRole('button', { name: '노드 스레드' }))
+    expect(await screen.findByRole('region', { name: 'NX-103 스레드' })).toBeInTheDocument()
+    expect(screen.queryByRole('complementary', { name: '노드 미리보기' })).not.toBeInTheDocument()
   })
 
   it('th-노드 주소는 프로젝트 채널 옆에 스레드를 연다', async () => {

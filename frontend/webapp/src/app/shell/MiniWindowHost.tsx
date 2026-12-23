@@ -16,6 +16,16 @@ import s from './MiniWindow.module.css'
 
 const MIN_W = 320, MIN_H = 280, DEF_W = 380, DEF_H = 520
 
+/** 채팅 옆 스레드 패널이 그려지면 data-flash로 잠깐 강조 (그려질 때까지 몇 번 찾아본다) */
+function flashThreadPanel(nodeId: string, tries = 10) {
+  const el = document.querySelector<HTMLElement>(`section[aria-label="${nodeId.replace(/"/g, '')} 스레드"]`)
+  if (!el) { if (tries > 0) window.setTimeout(() => flashThreadPanel(nodeId, tries - 1), 60); return }
+  el.removeAttribute('data-flash')
+  void el.offsetWidth
+  el.setAttribute('data-flash', '')
+  window.setTimeout(() => el.removeAttribute('data-flash'), 1500)
+}
+
 function defaultGeo(peekWidth: number): MiniGeo {
   const right = 22 + peekWidth, bottom = 64
   return { w: DEF_W, h: DEF_H, left: Math.max(8, innerWidth - right - DEF_W), top: Math.max(8, innerHeight - bottom - DEF_H) }
@@ -37,8 +47,11 @@ export function MiniWindowHost() {
     // 채팅 화면이면 지금 대화방 옆 패널로(?thread=), 아니면 작은 창 (주소는 라우터 기준)
     setThreadOpener((nodeId) => {
       if (!inChat) { open('thread', nodeId); return }
+      // 채팅 화면: 오른쪽 스레드 패널에 연다. 노드 상세가 그 위를 덮고 있으면 닫고, 패널을 잠깐 강조해 어디에 열렸는지 보여 준다
+      useUiStore.getState().closePeek()
       const p = new URLSearchParams(search); p.set('thread', nodeId)
       navigate(`${pathname}?${p}`)
+      flashThreadPanel(nodeId)
     })
     setRoomOpener(navigate, (roomId) => open('room', roomId), () => inChat)
   }, [navigate, open, inChat, pathname, search])
