@@ -73,8 +73,8 @@ export function CalendarPage() {
   const onDrag = (e: PointerEvent<HTMLElement>, g: BarGrab) => drag(e, g)
   const step = (dir: number) => setAnchor(iso(view === 'month' ? addMonths(parseISO(anchor), dir) : addDays(parseISO(anchor), dir * (view === 'week' ? 7 : 1))))
   const goToday = () => { setAnchor(today); setSelected(today) }
-  // 날짜를 고르면 선택만 바뀐다. 일 보기이거나 다른 달 날짜면 큰 달력도 그 날짜로 옮긴다
-  const pick = (d: string) => { setSelected(d); if (view === 'day' || d.slice(0, 7) !== anchor.slice(0, 7)) setAnchor(d) }
+  // 날짜를 고르면 선택만 바뀐다(다른 달 날짜여도 보던 달 유지). 일 보기일 때만 그 날짜로 옮긴다
+  const pick = (d: string) => { setSelected(d); if (view === 'day') setAnchor(d) }
   const title = view === 'month' ? format(parseISO(anchor), 'yyyy년 M월')
     : view === 'week' ? `${format(parseISO(weekOf(anchor)[0]!), 'M월 d일')} ~ ${format(parseISO(weekOf(anchor)[6]!), 'M월 d일')}`
     : format(parseISO(anchor), 'yyyy년 M월 d일')

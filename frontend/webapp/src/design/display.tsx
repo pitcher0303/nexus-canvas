@@ -1,4 +1,4 @@
-// Avatar, AvatarStack, StatusBadge, PriorityTag, DueLabel, ProgressBar, Tag, Kbd, CountBadge, EmptyState
+// Avatar, AvatarStack, StatusBadge, PriorityTag, DueLabel, PeriodLabel, ProgressBar, Tag, Kbd, CountBadge, EmptyState
 import { CalendarClock, type LucideIcon } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
 import type { IsoDate, Priority, User } from '@/domain/types'
@@ -43,6 +43,19 @@ export function DueLabel({ due, done }: { due: IsoDate | null; done?: boolean })
   return (
     <span className={cx(s.due, tone !== 'normal' && s[tone])} data-tone={tone}>
       <CalendarClock size={13} />{dueText(due)}
+    </span>
+  )
+}
+
+/** 기간 "3/14 ~ 3/20". 색은 마감 기준(DueLabel과 같음). 시작일이 없으면 마감만 */
+export function PeriodLabel({ start, due, done }: { start: IsoDate | null; due: IsoDate | null; done?: boolean }) {
+  if (!due) return null
+  if (!start || start === due) return <DueLabel due={due} done={done} />
+  const tone = dueTone(due, done)
+  const md = (d: IsoDate) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`
+  return (
+    <span className={cx(s.due, tone !== 'normal' && s[tone])} data-tone={tone} title={`${start} ~ ${due} · 마감 ${dueText(due)}`}>
+      <CalendarClock size={13} />{md(start)} ~ {md(due)}
     </span>
   )
 }

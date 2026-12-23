@@ -7,13 +7,13 @@ describe('AppShell', () => {
   it('가짜 API의 로그인 사용자(일꾼)와 프로젝트를 보여 준다', async () => {
     renderRoute('/')
     expect(await screen.findByText('일꾼')).toBeInTheDocument()
-    expect(await screen.findByText('NX · Nexus 플랫폼')).toBeInTheDocument()
+    expect(await screen.findByText('Nexus 플랫폼', { selector: '[aria-label="프로젝트 전환"] span' })).toBeInTheDocument()
     expect(await screen.findByText(/노드 17개/)).toBeInTheDocument()   // p1 노드 수
   })
 
   it('프로젝트 전환 메뉴로 현재 프로젝트를 바꾼다', async () => {
     renderRoute('/')
-    await screen.findByText('NX · Nexus 플랫폼')
+    await screen.findByText('Nexus 플랫폼', { selector: '[aria-label="프로젝트 전환"] span' })
     await userEvent.click(screen.getByRole('button', { name: '프로젝트 전환' }))
     const items = screen.getAllByRole('menuitem')
     const other = items.find((b) => !b.textContent?.startsWith('NX'))!

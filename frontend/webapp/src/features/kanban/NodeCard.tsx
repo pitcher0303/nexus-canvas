@@ -1,7 +1,7 @@
 // NodeCard: 칸반·스프린트 보드 공용 카드 (docs/react-spec/07-kanban.md)
 import { ChevronRight, Pin } from 'lucide-react'
 import type { CSSProperties, PointerEvent } from 'react'
-import { Avatar, DueLabel, PriorityTag, ProgressBar } from '@/design/display'
+import { Avatar, PeriodLabel, PriorityTag, ProgressBar } from '@/design/display'
 import { cx } from '@/design/cx'
 import { useUsers } from '@/domain/api'
 import { childrenOf, descendantsOf, isDone, progressOf, rootOf } from '@/domain/nodeRules'
@@ -60,7 +60,7 @@ export function NodeCard({ node, project, nodes, roots, mode, highlight, onDragS
         <ProgressBar value={progressOf(nodes, project, node.id)} width={120} />
         <div className={s.cardMeta}>
           {assignee && <Avatar user={assignee} size={20} />}
-          <DueLabel due={node.due} done={done} />
+          <PeriodLabel start={node.start} due={node.due} done={done} />
           <ThreadMark nodeId={node.id} />
           <span style={{ flex: 1 }} />
           {mode === 'root' && kids.length > 0 && (

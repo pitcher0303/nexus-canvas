@@ -52,6 +52,21 @@ describe('캘린더', () => {
     expect((await within(side).findAllByText('1/2')).length).toBeGreaterThan(0)
   })
 
+  it('미니 달력에서 다른 달 날짜를 눌러도 보던 달은 그대로다', async () => {
+    renderRoute('/calendar')
+    await screen.findAllByText('실시간 채팅 기능')
+    const now = new Date()
+    const mini = screen.getByRole('grid', { name: `${now.getMonth() + 1}월 미니 달력` })
+    const first = new Date(now.getFullYear(), now.getMonth(), 1)
+    const prevDay = new Date(first.getFullYear(), first.getMonth(), 0)   // 앞달 마지막 날 (첫 주에 보이는 날)
+    const iso = `${prevDay.getFullYear()}-${String(prevDay.getMonth() + 1).padStart(2, '0')}-${String(prevDay.getDate()).padStart(2, '0')}`
+    const cell = within(mini).queryByRole('button', { name: iso })
+    if (!cell) return   // 이번 달이 일요일에 시작하면 앞달 날짜가 없다
+    await userEvent.click(cell)
+    expect(screen.getByRole('grid', { name: `${now.getMonth() + 1}월 미니 달력` })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: `${now.getFullYear()}년 ${now.getMonth() + 1}월` })).toBeInTheDocument()
+  })
+
   it('일 보기는 할 일 · 이날 마감 · 진행 기간 중 3열', async () => {
     renderRoute('/calendar')
     await screen.findAllByText('실시간 채팅 기능')

@@ -3,6 +3,17 @@
 .proj:hover { border-color: #cfd1f7; }
 .proj > span { flex: 1; text-align: left; }
 .proj > svg { color: var(--muted); }
+.proj[aria-expanded='true'] { border-color: var(--pri); }
+/* 프로젝트 전환 목록 (키 배지 + 이름) */
+.projWrap { position: relative; }
+.projPop { position: absolute; left: 0; top: calc(100% + 6px); z-index: 90; min-width: 260px; max-height: 60vh; overflow: auto; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--sh-3); padding: 6px; animation: pop .18s var(--ease); }
+.projItem { width: 100%; display: flex; align-items: center; gap: 8px; border: 0; background: none; text-align: left; padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 13px; color: var(--text-2); }
+.projItem:hover { background: #f5f6fb; }
+.projItem > span { flex: 1; }
+.projOn { background: var(--pri-soft); color: var(--text); font-weight: 650; }
+.projStar { color: #f59e0b; fill: #f59e0b; flex: none; }
+.projCheck { color: var(--pri); flex: none; }
+.projSep { height: 1px; background: var(--line-2); margin: 4px 2px; }
 .search { width: 440px; display: flex; align-items: center; gap: 8px; border: 1px solid transparent; background: #f3f4f8; border-radius: var(--r-sm); padding: 7px 10px 7px 12px; color: var(--muted); font-size: 13.5px; text-align: left; cursor: pointer; }
 .search > span:nth-of-type(1) { flex: 1; }
 .search:disabled { cursor: default; }

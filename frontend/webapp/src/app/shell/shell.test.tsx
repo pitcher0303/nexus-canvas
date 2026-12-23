@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { openThread } from '@/shared/openThread'
 import { renderRoute } from '@/test/render'
 
-const ready = async (path = '/') => { const r = renderRoute(path); await screen.findByText('NX · Nexus 플랫폼'); return r }
+const ready = async (path = '/') => { const r = renderRoute(path); await screen.findByText('Nexus 플랫폼', { selector: '[aria-label="프로젝트 전환"] span' }); return r }
 
 describe('CommandPalette', () => {
   it('Ctrl+K로 열고 # 범위로 노드를 찾아 Enter로 미리보기를 연다', async () => {
