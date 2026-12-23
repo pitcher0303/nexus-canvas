@@ -95,6 +95,24 @@ export const chatHandlers = [
     if (note) messages.push({ id: `m${++seq}`, channelId: ch.id, userId: 'system', at: new Date().toISOString(), text: note, files: [], replyTo: null, readBy: 0 })
     return HttpResponse.json(ch)
   }),
+  // 메시지 옮기기: 내 메시지만, 내가 속한 대화방으로. note면 원래 자리에 안내를 남긴다. 답장 연결은 끊는다
+  http.post<{ mid: string }, { to: string; note?: boolean }>('/api/messages/:mid/move', async ({ params, request }) => {
+    await wait()
+    const { to, note } = await request.json()
+    const m = messages.find((x) => x.id === params.mid)
+    const target = channels.find((c) => c.id === to)
+    if (!m || m.userId !== ME) return HttpResponse.json({ message: '내 메시지만 옮길 수 있습니다' }, { status: 403 })
+    if (!target || !target.members.includes(ME) || target.id === m.channelId) return HttpResponse.json({ message: '옮길 수 없는 대화방입니다' }, { status: 400 })
+    if (target.type === 'thread' && target.closed) return HttpResponse.json({ message: '종료된 스레드입니다' }, { status: 409 })
+    const from = m.channelId
+    m.movedFrom = from; m.channelId = target.id; m.replyTo = null
+    for (const x of messages) if (x.replyTo === m.id) x.replyTo = null
+    if (note) {
+      const name = target.type === 'channel' ? `#${target.name}` : target.type === 'thread' ? `${target.nodeId} 스레드` : '다른 대화방'
+      messages.push({ id: `m${++seq}`, channelId: from, userId: 'system', at: new Date().toISOString(), text: `${users.find((u) => u.id === ME)?.name ?? ''}님이 메시지를 ${name}(으)로 옮겼습니다`, files: [], replyTo: null, readBy: 0 })
+    }
+    return HttpResponse.json(m)
+  }),
   http.delete<{ mid: string }>('/api/messages/:mid', async ({ params }) => {
     await wait()
     const i = messages.findIndex((m) => m.id === params.mid && m.userId === ME)
@@ -118,9 +136,10 @@ export const chatHandlers = [
 ]
 
 /** 테스트용: 채팅 데이터 처음으로 */
-const initial = { channels: channels.map((c) => ({ ...c })), messages: [...messages], notifications: notifications.map((n) => ({ ...n })) }
+// 메시지는 옮기기에서 고쳐 쓰므로 하나씩 복사해 둔다
+const initial = { channels: channels.map((c) => ({ ...c })), messages: messages.map((m) => ({ ...m })), notifications: notifications.map((n) => ({ ...n })) }
 export function resetChat() {
   channels.splice(0, channels.length, ...initial.channels.map((c) => ({ ...c })))
-  messages.splice(0, messages.length, ...initial.messages)
+  messages.splice(0, messages.length, ...initial.messages.map((m) => ({ ...m })))
   notifications.splice(0, notifications.length, ...initial.notifications.map((n) => ({ ...n })))
 }

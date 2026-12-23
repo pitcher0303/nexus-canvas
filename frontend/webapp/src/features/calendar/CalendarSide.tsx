@@ -1,7 +1,7 @@
 // CalendarSide: MiniCalendar(점 표시) + 선택한 날 일정: 할 일 · 한 줄 추가 · 이날 마감 노드 · 밀린 할 일
 import { format, parseISO } from 'date-fns'
 import { ko } from 'date-fns/locale'
-import { SlidersHorizontal } from 'lucide-react'
+import { ChevronLeft, ChevronRight, SlidersHorizontal } from 'lucide-react'
 import { useState } from 'react'
 import { IconButton } from '@/design/Button'
 import { cx } from '@/design/cx'
@@ -16,11 +16,22 @@ import { todayIso, useTodoActions } from '@/features/todo/useTodoActions'
 import { weeksOfMonth } from './calendarLayout'
 import s from './calendar.module.css'
 
-export function CalendarSide({ day, onPick, nodes }: { day: string; onPick: (d: string) => void; nodes: Node[]; project?: Project }) {
+interface Props {
+  day: string
+  /** 미니 달력이 보여 줄 달 (큰 달력이 보고 있는 날짜). 큰 달력을 넘기면 같이 넘어간다 */
+  month: string
+  /** 미니 달력 ‹ › : 큰 달력도 같이 옮긴다 */
+  onMonth: (dir: -1 | 1) => void
+  onPick: (d: string) => void
+  nodes: Node[]
+  project?: Project
+}
+
+export function CalendarSide({ day, month, onMonth, onPick, nodes }: Props) {
   const todos = useTodos().data ?? []
   const ta = useTodoActions()
   const [text, setText] = useState('')
-  const mon = parseISO(day).getMonth()
+  const mon = parseISO(month).getMonth()
   const hasItem = (d: string) => todos.some((t) => todoOn(t, d)) || nodes.some((n) => n.due === d)
   const dayTodos = todos.filter((t) => todoOn(t, day))
   const due = nodes.filter((n) => n.due === day)
@@ -28,9 +39,14 @@ export function CalendarSide({ day, onPick, nodes }: { day: string; onPick: (d: 
   const add = async () => { if (!text.trim()) return; const r = await ta.add({ title: text, date: day }); if (r) setText('') }
   return (
     <div className={s.sideBody}>
-      <div className={s.mini} role="grid" aria-label={`${format(parseISO(day), 'M월')} 미니 달력`}>
+      <div className={s.miniHead}>
+        <IconButton icon={ChevronLeft} size="sm" label="미니 달력 이전 달" onClick={() => onMonth(-1)} />
+        <b>{format(parseISO(month), 'yyyy년 M월')}</b>
+        <IconButton icon={ChevronRight} size="sm" label="미니 달력 다음 달" onClick={() => onMonth(1)} />
+      </div>
+      <div className={s.mini} role="grid" aria-label={`${format(parseISO(month), 'M월')} 미니 달력`}>
         {['일', '월', '화', '수', '목', '금', '토'].map((d) => <span key={d} className={s.miniDow}>{d}</span>)}
-        {weeksOfMonth(day).flat().map((d) => (
+        {weeksOfMonth(month).flat().map((d) => (
           <button key={d} type="button" className={cx(s.miniDay, parseISO(d).getMonth() !== mon && s.other, d === day && s.selected, d === todayIso() && s.isToday)}
             onClick={() => onPick(d)} aria-label={d}>{parseISO(d).getDate()}{hasItem(d) && <i />}</button>
         ))}

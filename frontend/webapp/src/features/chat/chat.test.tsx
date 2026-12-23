@@ -42,6 +42,19 @@ describe('채팅', () => {
     expect(await within(list).findByText('이서연')).toBeInTheDocument()
   })
 
+  it('내 메시지를 다른 대화방으로 옮기면 원래 방에서 빠지고 안내가 남는다', async () => {
+    renderRoute('/chat/c1')
+    const r = await room()
+    const msg = (await within(r).findByText(/칸반 쪽은/)).closest('[data-message]')!
+    fireEvent.contextMenu(msg)
+    await userEvent.click(screen.getByRole('menuitem', { name: '다른 대화방으로 옮기기…' }))
+    const dialog = await screen.findByRole('dialog', { name: '다른 대화방으로 옮기기' })
+    await userEvent.click(within(dialog).getByRole('option', { name: '#nexus-backend' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: '옮기기' }))
+    expect(await within(r).findByText(/메시지를 #nexus-backend\(으\)로 옮겼습니다/)).toBeInTheDocument()
+    expect(within(r).queryByText(/칸반 쪽은/)).not.toBeInTheDocument()
+  })
+
   it('th-노드 주소는 프로젝트 채널 옆에 스레드를 연다', async () => {
     const { router } = renderRoute('/chat/th-NX-112')
     expect(await screen.findByRole('region', { name: 'NX-112 스레드' })).toBeInTheDocument()

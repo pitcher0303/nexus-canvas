@@ -22,6 +22,20 @@ describe('캘린더', () => {
     expect(screen.queryByText('실시간 채팅 기능')).not.toBeInTheDocument()
   })
 
+  it('큰 달력을 넘기면 미니 달력도 같이 넘어가고, 연·월 이동으로 다른 해로 간다', async () => {
+    renderRoute('/calendar')
+    await screen.findAllByText('실시간 채팅 기능')
+    const now = new Date(), next = new Date(now.getFullYear(), now.getMonth() + 1, 1)
+    await userEvent.click(screen.getByRole('button', { name: '다음' }))
+    expect(screen.getByRole('grid', { name: `${next.getMonth() + 1}월 미니 달력` })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /연·월 이동/ }))
+    const pop = screen.getByRole('dialog', { name: '연·월 선택' })
+    await userEvent.click(within(pop).getByRole('button', { name: '다음 해' }))
+    await userEvent.click(within(pop).getByRole('button', { name: '3월' }))
+    expect(screen.getByRole('heading', { name: `${next.getFullYear() + 1}년 3월` })).toBeInTheDocument()
+    expect(screen.getByRole('grid', { name: '3월 미니 달력' })).toBeInTheDocument()
+  })
+
   it('일 보기는 할 일 · 이날 마감 · 진행 기간 중 3열', async () => {
     renderRoute('/calendar')
     await screen.findAllByText('실시간 채팅 기능')

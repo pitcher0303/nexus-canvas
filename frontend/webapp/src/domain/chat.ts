@@ -67,6 +67,21 @@ export function useChatActions() {
         return ch
       } catch { toast('멤버를 바꾸지 못했어요', { kind: 'warn' }); return undefined }
     },
+    /** 다른 대화방으로 옮기기. 원래 방 목록에서 먼저 빼고, 실패하면 다시 불러온다 */
+    async moveMessage(m: Message, to: string, note: boolean) {
+      await qc.cancelQueries({ queryKey: qk.messages(m.channelId) })
+      qc.setQueryData<Message[]>(qk.messages(m.channelId), (old) => (old ?? []).filter((x) => x.id !== m.id))
+      try {
+        const moved = await send<Message>('POST', `/messages/${m.id}/move`, { to, note })
+        void qc.invalidateQueries({ queryKey: qk.messages(m.channelId) })
+        void qc.invalidateQueries({ queryKey: qk.messages(to) })
+        return moved
+      } catch {
+        void qc.invalidateQueries({ queryKey: qk.messages(m.channelId) })
+        toast('메시지를 옮기지 못했어요', { kind: 'warn' })
+        return undefined
+      }
+    },
     async deleteMessage(channelId: string, messageId: string) {
       qc.setQueryData<Message[]>(qk.messages(channelId), (old) => (old ?? []).filter((m) => m.id !== messageId))
       await send('DELETE', `/messages/${messageId}`).catch(() => { toast('메시지를 지우지 못했어요', { kind: 'warn' }); void qc.invalidateQueries({ queryKey: qk.messages(channelId) }) })

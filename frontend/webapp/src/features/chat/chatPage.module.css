@@ -87,3 +87,11 @@
 .pill { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: #fff; border-radius: 20px; padding: 3px 10px 3px 4px; font-size: 12.5px; cursor: pointer; }
 .pillOn { border-color: #cfd1f7; background: var(--pri-soft); color: var(--pri); font-weight: 600; }
 @keyframes pop { from { opacity: 0; transform: translateY(6px); } }
+/* 메시지 옮기기 창 */
+.movePreview { margin: 0 0 12px; padding: 8px 12px; border-left: 3px solid var(--pri); background: #f6f7fb; border-radius: 6px; font-size: 13px; color: var(--text-2); }
+.moveList { margin-top: 8px; max-height: 280px; overflow: auto; display: flex; flex-direction: column; gap: 2px; }
+.moveItem { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 13px; color: var(--text-2); outline: none; }
+.moveItem:hover, .moveItem:focus-visible { background: #f5f6fb; }
+.moveOn, .moveOn:hover { background: var(--pri-soft); color: var(--pri); font-weight: 650; }
+.moveEmpty { color: var(--muted); font-size: 13px; padding: 12px; text-align: center; }
+.moveNote { display: flex; align-items: center; gap: 6px; margin-top: 12px; font-size: 12.5px; color: var(--text-2); }

@@ -1,12 +1,12 @@
 // 메시지 목록. 같은 사람이 같은 분에 연달아 보낸 메시지만 묶는다. 새 메시지가 오면 맨 아래로, 원글 이동 시 노란 강조
 // room을 주면(채팅 화면) hover 동작 · 우클릭 메뉴 · 답장 원글 · 노드 스레드 링크가 붙는다
 import { format, parseISO } from 'date-fns'
-import { Copy, Ellipsis, ExternalLink, FileText, ListPlus, MessagesSquare, Reply, SquarePlus, Trash2 } from 'lucide-react'
+import { Copy, Ellipsis, ExternalLink, FileText, ListPlus, MessagesSquare, MoveRight, Reply, SquarePlus, Trash2 } from 'lucide-react'
 import { useEffect, useRef, type MouseEvent } from 'react'
 import { Avatar } from '@/design/display'
 import { cx } from '@/design/cx'
 import { toast } from '@/design/toast'
-import { useMe, useUsers } from '@/domain/api'
+import { useChannels, useMe, useUsers } from '@/domain/api'
 import { useChatActions } from '@/domain/chat'
 import { nodeIdsInText } from '@/domain/todoRules'
 import type { Message } from '@/domain/types'
@@ -16,6 +16,7 @@ import { openMenu, useContextMenuStore, type MenuItem } from '@/shared/contextMe
 import { Markdown } from '@/shared/Markdown'
 import { mdPlain } from '@/shared/renderMarkdown'
 import { openDialog } from '@/stores/dialogs'
+import { roomName } from './room'
 import { ThreadLink } from './ThreadLink'
 import s from './chat.module.css'
 
@@ -39,6 +40,7 @@ export function MessageList({ messages, compact, room }: { messages: Message[]; 
   const users = useUsers().data ?? []
   const me = useMe().data
   const nodes = useNodeActions()
+  const channels = useChannels().data ?? []
   const todo = useTodoActions()
   const chat = useChatActions()
   const end = useRef<HTMLDivElement>(null)
@@ -60,7 +62,7 @@ export function MessageList({ messages, compact, room }: { messages: Message[]; 
     { icon: SquarePlus, label: '이 메시지로 노드 만들기', run: () => makeNode(m) },
     { icon: ListPlus, label: 'Todo로 추가…', run: () => addTodo(m) },
     { icon: Copy, label: '텍스트 복사', run: () => { void navigator.clipboard?.writeText(m.text); toast('복사했어요') } },
-    ...(m.userId === me?.id ? ['separator' as const, { icon: Trash2, label: '삭제', danger: true, run: () => void chat.deleteMessage(m.channelId, m.id) }] : []),
+    ...(m.userId === me?.id ? ['separator' as const, { icon: MoveRight, label: '다른 대화방으로 옮기기…', run: () => openDialog('messageMove', m) }, { icon: Trash2, label: '삭제', danger: true, run: () => void chat.deleteMessage(m.channelId, m.id) }] : []),
   ]
   // 노드를 처음 언급한 메시지 아래에만 스레드 링크
   const firstMention = new Map<string, string>()
@@ -83,6 +85,7 @@ export function MessageList({ messages, compact, room }: { messages: Message[]; 
             <div className={s.bubbleCol}>
               {!grouped && <div className={s.who}>{!mine && <b>{user?.name ?? '알 수 없음'}</b>}<time>{format(parseISO(m.at), 'HH:mm')}</time></div>}
               {m.fromThreadNodeId && <div className={s.from}>{m.fromThreadNodeId} 스레드에서 보낸 답글</div>}
+              {m.movedFrom && <div className={s.from}><MoveRight size={11} /> {roomName(channels.find((c) => c.id === m.movedFrom), users, me?.id)}에서 옮겨 온 메시지</div>}
               {orig && (
                 <button type="button" className={s.replyRef} onClick={() => flashMessage(box.current, orig.id)}>
                   <b>{users.find((u) => u.id === orig.userId)?.name}</b> {mdPlain(orig.text, 40)}

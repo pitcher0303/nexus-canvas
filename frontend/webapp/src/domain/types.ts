@@ -40,6 +40,8 @@ export interface FileRef { id: Id; name: string; size: number; mime: string }
 export interface Message {
   id: Id; channelId: Id; userId: Id | 'system'; at: IsoDateTime; text: string
   files: FileRef[]; replyTo: Id | null; fromThreadNodeId?: string; readBy: number
+  /** 다른 대화방에서 옮겨 온 메시지면 원래 대화방 ID */
+  movedFrom?: Id
 }
 
 export type NotificationType = 'mention' | 'thread' | 'node' | 'assign' | 'due'

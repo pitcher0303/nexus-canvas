@@ -19,6 +19,7 @@ import { CalendarSide } from './CalendarSide'
 import { layoutWeek, weekOf, weeksOfMonth, type Span } from './calendarLayout'
 import { DayView } from './DayView'
 import { WeekRow, type BarGrab } from './WeekRow'
+import { YearMonthPicker } from './YearMonthPicker'
 import s from './calendar.module.css'
 
 type View = 'day' | 'week' | 'month'
@@ -72,7 +73,8 @@ export function CalendarPage() {
   const onDrag = (e: PointerEvent<HTMLElement>, g: BarGrab) => drag(e, g)
   const step = (dir: number) => setAnchor(iso(view === 'month' ? addMonths(parseISO(anchor), dir) : addDays(parseISO(anchor), dir * (view === 'week' ? 7 : 1))))
   const goToday = () => { setAnchor(today); setSelected(today) }
-  const pick = (d: string) => { setSelected(d); if (view === 'day') setAnchor(d) }
+  // 날짜를 고르면 선택만 바뀐다. 일 보기이거나 다른 달 날짜면 큰 달력도 그 날짜로 옮긴다
+  const pick = (d: string) => { setSelected(d); if (view === 'day' || d.slice(0, 7) !== anchor.slice(0, 7)) setAnchor(d) }
   const title = view === 'month' ? format(parseISO(anchor), 'yyyy년 M월')
     : view === 'week' ? `${format(parseISO(weekOf(anchor)[0]!), 'M월 d일')} ~ ${format(parseISO(weekOf(anchor)[6]!), 'M월 d일')}`
     : format(parseISO(anchor), 'yyyy년 M월 d일')
@@ -85,6 +87,7 @@ export function CalendarPage() {
         <IconButton icon={ChevronLeft} label="이전" bordered onClick={() => step(-1)} />
         <IconButton icon={ChevronRight} label="다음" bordered onClick={() => step(1)} />
         <h1>{title}</h1>
+        <YearMonthPicker value={anchor} onPick={(d) => { setAnchor(d); if (view === 'day') setSelected(d) }} />
         <Button size="sm" onClick={goToday}>오늘</Button>
         <span style={{ flex: 1 }} />
         <FilterChip active={f.todo} onToggle={() => setF({ ...f, todo: !f.todo })} color="var(--todo)" icon={CircleCheck}>Todo</FilterChip>
@@ -96,7 +99,7 @@ export function CalendarPage() {
       </div>
       <div className={s.split}>
         {side && <>
-          <aside className={s.side} style={{ width: sideWidth }} aria-label="일정 패널"><CalendarSide day={selected} onPick={pick} nodes={nodes} project={project} /></aside>
+          <aside className={s.side} style={{ width: sideWidth }} aria-label="일정 패널"><CalendarSide day={selected} month={anchor} onMonth={(dir) => setAnchor(iso(addMonths(parseISO(anchor), dir)))} onPick={pick} nodes={nodes} project={project} /></aside>
           <Splitter storageKey="calendar" defaultWidth={340} min={280} max={560} side="left" />
         </>}
         <div className={s.main}>
