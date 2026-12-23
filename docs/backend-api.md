@@ -1,0 +1,163 @@
+# Nexus Canvas 백엔드 API (프론트 가짜 API 기준)
+
+프론트(`frontend/webapp`)는 지금 MSW 가짜 API로 동작한다. 이 문서는 그 가짜 API가 받는 요청과 돌려주는 응답을 정리한 것이다. Spring이 같은 경로를 같은 모양으로 응답하면 프론트는 MSW만 끄고 그대로 붙는다.
+
+- 기준 코드: `src/mocks/handlers.ts`(조회), `mutations.ts`(노드·Todo·프로젝트·스프린트 쓰기), `chatMutations.ts`(채팅), `activity.ts`(노드 활동)
+- 타입 기준: `src/domain/types.ts`
+- 규칙 기준: `src/domain/nodeRules.ts`, `src/domain/todoRules.ts` (순수 함수. Java로 옮길 대상)
+
+## 1. 공통
+
+| 항목 | 내용 |
+|---|---|
+| 기본 경로 | `/api` (프론트 `api()`·`send()`가 앞에 붙인다) |
+| 형식 | 요청·응답 모두 JSON. 응답은 도메인 타입 그대로 (감싸는 `data` 없음) |
+| 날짜 | 날짜 `IsoDate` = `2025-03-14`, 시각 `IsoDateTime` = `2025-03-14T09:12:00+09:00` |
+| 오류 | `{ "message": "사람이 읽을 문장" }` + 상태 코드. 프론트는 message를 토스트로 보여 준다 |
+| 상태 코드 | 200 성공, 201 만듦, 204 지움(본문 없음), 400 입력 오류, 401 로그인 필요, 403 권한 없음, 404 없음, 409 충돌(중복 키·종료된 스레드) |
+| 로그인 사용자 | 가짜 API는 `ME`(u1) 고정. 실제 서버는 세션/토큰에서 사용자를 정한다. 아래 "내" = 로그인 사용자 |
+
+### ID 규칙
+- 노드: `{프로젝트 키}-{번호}` (예: `NX-104`). 번호는 프로젝트 안에서 가장 큰 번호 + 1 (`nextNodeId`)
+- 노드 스레드 채널: `th-{노드 ID}` (예: `th-NX-104`). 노드 하나당 스레드 하나
+- 그 밖의 ID는 서버가 정하는 문자열이면 된다 (프론트는 형식을 가정하지 않는다)
+
+## 2. 타입 요약 (`domain/types.ts`)
+
+| 타입 | 필드 |
+|---|---|
+| User | id, loginId, name, role(`admin`/`user`), color(아바타 색), online? |
+| Project | id, key(영문 대문자 2~5), name, desc(마크다운), members[userId], pinned, statuses[Status] |
+| Status | id, name, done?(완료 컬럼. 프로젝트에 정확히 하나) |
+| Node | id, projectId, title, desc(마크다운), parentId(null = 대표 노드), order(형제 순서), statusId, assigneeId, priority(`high`/`mid`/`low`), start/due(IsoDate 또는 null) |
+| Sprint | id, projectId, name, start, end |
+| Todo | id, ownerId, title, date, end(null = 하루), done, nodeIds[], memo?(마크다운), checklist?[{id, text, done}] |
+| Channel | id, type(`self`/`dm`/`group`/`channel`/`thread`), projectId(개인 대화는 null), name, members[], nodeId?(스레드), closed?(스레드 종료), unread(내 안 읽은 수), muted, hidden |
+| Message | id, channelId, userId(또는 `system`), at, text(마크다운), files[FileRef], replyTo(답장 원글 ID), fromThreadNodeId?(스레드에서 채널로 같이 보낸 답글), movedFrom?(옮겨 온 원래 방), readBy |
+| Activity | id, nodeId, userId(또는 `system`), at, kind(`system`/`comment`/`chat`), text, messageId?, channelId?, how?(`언급`/`첨부`/`원본 메시지`/`스레드`) |
+| Notification | id, type(`mention`/`thread`/`node`/`assign`/`due`), text, at, read, target{kind(`room`/`thread`/`node`), id} |
+
+- 스프린트는 노드에 저장하지 않는다. 노드 시작일이 들어가는 스프린트가 그 노드의 스프린트다 (`sprintOf`)
+- 진행률도 저장하지 않는다. 하위 전체 중 완료 비율 (`progressOf`)
+- `unread`, `muted`, `hidden`은 사용자마다 다른 값이다 (채널-사용자 관계에 저장)
+
+## 3. 로그인·사용자
+
+| 메서드 | 경로 | 요청 | 응답 | 비고 |
+|---|---|---|---|---|
+| POST | `/auth/login` | `{ loginId, password }` | User | 실패 401. 가짜 API는 있는 아이디 + 빈 값 아닌 비밀번호면 통과 |
+| GET | `/me` | | User | 로그인 사용자 |
+| GET | `/users` | | User[] | 전체 사용자 (멘션·담당자·초대 목록) |
+
+## 4. 프로젝트
+
+| 메서드 | 경로 | 요청 | 응답 | 규칙 |
+|---|---|---|---|---|
+| GET | `/projects` | | Project[] | 내가 멤버인 프로젝트만 |
+| POST | `/projects` | `{ name, key, desc?, members? }` | Project (201) | key는 대문자로 바꿔 영문 2~5자, 중복이면 409. 나를 멤버에 넣는다. 기본 컬럼 3개(`todo` 할 일 / `doing` 진행 중 / `done` 완료). `#{key 소문자}-general` 채널을 같이 만든다 |
+| PATCH | `/projects/:pid` | `{ pinned?, name?, desc? }` | Project | 즐겨찾기(pinned)는 사용자별 값으로 두는 것이 맞다 (가짜 API는 프로젝트에 저장) |
+| PUT | `/projects/:pid/members` | `{ members: userId[] }` | Project | 빈 배열이면 400. 프로젝트 채널(스레드 포함) 멤버도 같이 맞춘다 |
+| PUT | `/projects/:pid/statuses` | `{ statuses: Status[] }` | `{ project, moved: Node[] }` | 칸반 컬럼 전체 교체. 이름 빈 값 400, 완료 컬럼은 정확히 하나. 없어진 컬럼에 있던 노드는 첫 컬럼으로 옮기고 moved로 돌려준다 |
+
+## 5. 노드
+
+| 메서드 | 경로 | 요청 | 응답 | 규칙 |
+|---|---|---|---|---|
+| GET | `/projects/:pid/nodes` | | Node[] | 프로젝트 노드 전부 (트리는 프론트가 parentId·order로 만든다) |
+| POST | `/nodes` | NewNodeInput | `{ created, updated, reopened }` (201) | 아래 "노드 만들기" |
+| PATCH | `/nodes/:id` | `{ title?, desc?, assigneeId?, priority?, statusId? }` | Node[] (바뀐 노드 전부) | statusId가 바뀌면 상태 규칙. 상태·담당자 변경은 활동 기록 |
+| PUT | `/nodes/:id/period` | `{ start, due, withChildren? }` | Node[] | 기간 규칙 |
+| POST | `/nodes/:id/move` | `{ targetId, after }` | `{ updated, reopened }` | target 앞/뒤로. 자기 하위로는 400 |
+| POST | `/nodes/:id/wrap` | `{ title, assigneeId }` | `{ created, updated, reopened }` (201) | 새 상위로 묶기 |
+| GET | `/nodes/:id/activity` | | Activity[] (최신순) | 시스템 기록 + 댓글 + 이 노드를 `#노드ID`로 언급한 메시지(내가 속한 방, 그 노드의 스레드 자체는 제외) |
+| POST | `/nodes/:id/comments` | `{ text }` | Activity (201) | 빈 값 400 |
+
+`NewNodeInput` = `{ projectId, title, desc?, assigneeId, priority?, start?, due?, parentId, near?: { id, after } }`
+
+쓰기 응답의 `updated`(또는 Node[])는 **이번 요청으로 바뀐 노드 전부**다. 프론트는 이 배열을 캐시에 그대로 합친다. 자기 자신만이 아니라 다시 열린 상위, 순서가 바뀐 형제, 같이 옮겨진 하위가 모두 들어가야 한다.
+
+### 노드 규칙 (`nodeRules.ts`)
+- **완료 판단**: 노드의 상태가 `done: true` 컬럼이면 완료
+- **상태 바꾸기 (`setStatus`)**: 미완료 상태로 바꾸면 완료된 상위 체인을 모두 다시 연다. 다시 열 상태 = 첫 번째 다음의 미완료 상태(보통 `진행 중`), 없으면 첫 상태. 다시 열린 상위는 `reopened`에도 넣는다 (프론트가 "상위 노드 NX-130이(가) 다시 열렸어요"를 띄운다)
+- **노드 완료 = 스레드 종료**: 노드를 저장할 때마다 그 노드 스레드의 `closed`를 완료 여부와 맞춘다
+- **기간 보정 (`fixPeriod`)**: 시작 > 마감이면 마감을 시작으로
+- **기간 바꾸기 (`setPeriod`)**: `withChildren`이면 시작일이 움직인 날 수만큼 하위 전체(손자 포함)의 시작·마감도 옮긴다. 원래 시작일이 없던 노드는 하위를 옮기지 않는다
+- **노드 만들기 (`createNode`)**: 번호 = 프로젝트 최대 번호 + 1. 상태 = 첫 컬럼, 우선순위 기본 `mid`. 기간을 안 주면 기준 노드(near, 없으면 상위)의 기간을 물려받는다. near가 있으면 그 앞/뒤, 없으면 형제 맨 뒤에 넣고 형제 order를 0부터 다시 매긴다. 새 노드는 열린 상태라 완료된 상위 체인을 다시 연다
+- **옮기기 (`moveNode`)**: target과 상위가 다르면 target의 상위 아래로 옮긴다(상위 변경). 자기 하위로는 못 옮긴다. 상위가 바뀌고 옮긴 노드가 열려 있으면 새 상위 체인을 다시 연다
+- **새 상위로 묶기 (`wrapInParent`)**: 대상 노드 자리(같은 상위, 바로 앞)에 새 노드를 만들고 대상을 그 아래 첫 번째로 옮긴다. 새 노드는 대상의 기간을 물려받는다
+- **활동 기록**: 상태 변경 `상태를 {이전} → {다음}(으)로 바꿨습니다`, 담당자 변경 `담당자를 {이름}님으로 바꿨습니다` (kind = `system`)
+
+## 6. 스프린트
+
+| 메서드 | 경로 | 요청 | 응답 | 규칙 |
+|---|---|---|---|---|
+| GET | `/projects/:pid/sprints` | | Sprint[] | |
+| POST | `/projects/:pid/sprints` | `{ name, start, end }` | Sprint (201) | 이름 빈 값·start > end면 400 |
+| PUT | `/sprints/:id` | `{ name, start, end }` | Sprint | 같은 검사 |
+| DELETE | `/sprints/:id?nodes=keep\|next\|backlog` | | `{ removed, changed: Node[] }` | 이 스프린트에 속한 노드(시작일 기준): `keep` 그대로, `next` 다음 스프린트 시작일로 길이 유지하며 이동(하위는 따로 옮기지 않음), `backlog` 기간 비움 |
+
+## 7. Todo (내 것만)
+
+| 메서드 | 경로 | 요청 | 응답 | 규칙 |
+|---|---|---|---|---|
+| GET | `/todos` | | Todo[] | ownerId = 나 |
+| POST | `/todos` | `{ title, date, end?, nodeIds? }` | `{ todo, duplicated }` (새로 만들면 201, 합치면 200) | 제목은 앞뒤 공백 제거. 제목 속 `#NX-12`도 연결 노드로 넣는다. end ≤ date면 하루짜리(end = null). 같은 날 같은 제목의 내 미완료 Todo가 있으면 새로 만들지 않고 연결 노드만 합친다(duplicated = true) |
+| PATCH | `/todos/:id` | `{ title?, done?, date?, end?, nodeIds?, memo?, checklist? }` | Todo | **date만 오고 end가 없으면 길이를 유지하며 옮긴다** (`moveTodo`). end ≤ date면 end = null. nodeIds 중복 제거. checklist는 통째로 교체하고 text가 빈 항목은 뺀다 |
+| DELETE | `/todos/:id` | | 204 | 프론트의 [되돌리기]는 같은 내용으로 다시 POST한다 |
+| POST | `/todos/overdue-to-today` | | Todo[] (옮긴 것) | 오늘 이전에 끝나고 미완료인 내 Todo를 오늘로. 기간 Todo는 길이 유지 |
+
+- 기간 Todo의 끝 = `end ?? date`. 밀린 Todo = 미완료이고 끝 < 오늘
+
+## 8. 채팅
+
+| 메서드 | 경로 | 요청 | 응답 | 규칙 |
+|---|---|---|---|---|
+| GET | `/channels` | | Channel[] | 내가 멤버인 방 전부. **숨긴 방도 `hidden: true`로 함께** 보낸다(목록 맨 아래 "숨긴 대화"에서 다시 보이게 하려고) |
+| GET | `/channels/:cid/messages` | | Message[] (오래된 순) | 가짜 API는 전부. 실제 서버는 페이지 나누기 필요 (아래 미정) |
+| POST | `/channels/:cid/messages` | `{ text, replyTo?, alsoTo? }` | Message (201) | 빈 text 400. 종료된 스레드면 409. `alsoTo`(채널 ID)가 있고 스레드에서 보낸 것이면 그 채널에도 같은 글을 `fromThreadNodeId`를 붙여 하나 더 남긴다 |
+| POST | `/channels/:cid/read` | | Channel | 내 unread = 0 |
+| POST | `/channels/:cid/closed` | `{ closed }` | Channel | 스레드만(아니면 400). 수동 종료/다시 열기. 시스템 메시지 `스레드가 종료되었습니다` / `스레드가 다시 열렸습니다` |
+| POST | `/channels` | `{ type: dm\|group\|channel, name?, members[], projectId? }` | Channel (201, dm이 이미 있으면 200) | 나를 멤버에 넣는다. dm은 같은 상대 방이 있으면 그 방을 돌려주고 숨김을 푼다. group·channel은 이름 필수. projectId는 channel일 때만 |
+| PATCH | `/channels/:cid` | `{ name?, muted?, hidden? }` | Channel | name 빈 값이면 바꾸지 않음. muted·hidden은 사용자별 값 |
+| PUT | `/channels/:cid/members` | `{ members[] }` | Channel | self·dm은 400. 들어온/나간 사람을 시스템 메시지로 남긴다. 나를 빼면 내 목록에서 사라진다(나가기) |
+| POST | `/threads/:nodeId` | | Channel | 노드 스레드 찾기, 없으면 만든다(ID `th-{노드ID}`, 멤버 = 프로젝트 멤버, closed = 노드 완료 여부). **스레드는 이 요청으로만 생긴다** (언급·열기만으로는 만들지 않는다) |
+| POST | `/messages/:mid/move` | `{ to, note? }` | Message | 다른 방으로 옮기기. 누구 메시지든(시스템 제외) 원래 방과 옮길 방 모두 내가 속해야 한다(아니면 403/400). 종료된 스레드로는 409. 옮긴 메시지는 `movedFrom` = 원래 방, `replyTo` = null, 이 메시지를 원글로 둔 답장들의 replyTo도 null. note면 원래 방에 `{이름}님이 메시지를 {#채널 / NX-1 스레드 / 다른 대화방}(으)로 옮겼습니다` |
+| DELETE | `/messages/:mid` | | 204 | 내 메시지만(아니면 403) |
+| GET | `/search/messages?q=` | | Message[] (최신 20개, 최신순) | 내가 속한 방에서 text에 q가 들어간 메시지 (대소문자 무시). 실제 서버는 PostgreSQL 전문 검색 예정 |
+
+- 메시지 text는 마크다운. `#NX-104`는 노드, `@이름`은 멘션 (프론트가 그린다). 서버는 멘션·노드 언급을 뽑아 알림·노드 활동에 쓴다
+- 노드를 처음 언급한 메시지 아래 "NX-104 스레드" 링크는 프론트가 계산한다 (서버 필드 없음)
+- 파일 첨부(`files`)는 아직 프론트에 업로드가 없다 (토스트만). 저장소는 로컬 디스크 → 나중에 MinIO
+
+## 9. 알림
+
+| 메서드 | 경로 | 요청 | 응답 | 규칙 |
+|---|---|---|---|---|
+| GET | `/notifications` | | Notification[] | 내 알림 (최신순 권장) |
+| POST | `/notifications/:id/read` | | Notification[] | `:id`가 `all`이면 모두 읽음. 응답은 전체 목록 |
+
+## 10. 실시간 (6단계에서 만든다)
+
+지금은 새 메시지를 받는 경로가 없다. 웹소켓(STOMP)으로 서버가 보내고, 프론트는 받아서 캐시를 고친다. 쓰기는 지금처럼 REST로 하고, 웹소켓은 **알려 주기만** 한다.
+
+| 이벤트 (예정) | 내용 | 프론트가 할 일 |
+|---|---|---|
+| `message.created` | Message + 방의 내 unread | 그 방 메시지 목록에 붙이고 대화 목록 unread를 바꾼다. 보고 있지 않은 방이고 muted가 아니면 알림 카드 |
+| `message.deleted` / `message.moved` | 메시지 ID, 원래 방, (옮긴 방) | 두 방 목록 고치기 |
+| `channel.updated` | Channel | 이름·멤버·closed 반영 |
+| `node.changed` | Node[] (바뀐 노드 전부) | 노드 캐시에 합치기 (칸반·간트·캘린더 같이 바뀜) |
+| `notification.created` | Notification | 알림함에 넣고 벨 흔들기. 탭이 뒤에 있으면 브라우저 알림 |
+
+- 같은 대화방 알림은 카드 하나로 묶는다 ("이서연 외 2건"). 누르면 작은 창, 채팅 화면이면 그 방으로 (결정됨)
+- 내 탭에서 보낸 쓰기는 REST 응답으로 이미 반영되므로, 같은 이벤트가 와도 두 번 붙지 않게 ID로 거른다
+
+## 11. 정해야 할 것
+
+- [ ] 인증 방식: 세션 쿠키 / JWT. 사내망 SSO 연동 여부
+- [ ] 메시지 목록 페이지 나누기: `?before={messageId}&limit=50` 같은 커서 방식 제안
+- [ ] 노드 목록이 커질 때: 프로젝트 전체를 한 번에 주는 지금 방식을 언제까지 유지할지
+- [ ] 즐겨찾기(pinned)·muted·hidden·unread를 사용자별 테이블로 (가짜 API는 한 사람 기준)
+- [ ] 알림을 만드는 조건: 멘션, 내 노드 스레드 답글, 담당 지정, 마감 임박(며칠 전) — 알림 설정 화면 항목과 맞추기
+- [ ] 노드 삭제 API가 아직 없다 (프론트에도 삭제 메뉴 없음)
+- [ ] 권한: 프로젝트 멤버만 노드 쓰기, admin 역할의 범위
+- [ ] 파일 업로드 API (크기 제한, 미리보기)
