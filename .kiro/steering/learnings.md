@@ -10,6 +10,8 @@
   - 명령은 스크립트 파일로 쓰고, 터미널에는 `& 'C:\Program Files\Git\bin\bash.exe' <스크립트>` 한 줄만 보낸다. 결과는 로그 파일로 읽는다.
   - 결과가 안 보여도 같은 명령을 다시 보내지 않는다 (늦게 두 번 실행된 적 있음).
 - 테스트는 작성까지 하고, 실행은 개발자가 직접 한다 (`pnpm test`).
+- 실행기 안에서는 pnpm 대신 `./node_modules/.bin/tsc -b`, `eslint .`, `vitest run`을 쓴다 (pnpm.exe가 `Permission denied`로 실패한 적 있음). bash `fork: Permission denied`(exit 254)면 한 번만 다시 돌린다.
+- 기다릴 때는 `execute_pwsh`의 `run_in_background`로 보내면 앞 터미널에 쌓이지 않는다.
 
 ## 환경
 - 사내망: 인증서 검사 끔. pnpm은 `frontend/webapp/pnpm-workspace.yaml`의 `strictSsl: false` (pnpm 12는 `.npmrc`에서 인증 정보만 읽음).
@@ -30,4 +32,7 @@
 - 스레드는 열기만으로 만들지 않는다. ThreadPanel에서 [스레드 시작하기]를 눌러야 `POST /threads/:nodeId`.
 - `# @` 메뉴는 `features/chat/useMention.ts` + `MentionMenu.tsx` 하나를 Composer·SimpleComposer가 같이 쓴다.
 - 노드 활동(시스템 기록·댓글·언급한 대화) 가짜 API는 `mocks/activity.ts`.
+- 메뉴 이름: 허브(홈) · 채팅 · 포커스(Todo) · 노드 보드(칸반) · 타임라인(일정) · 알림 · 스페이스(프로젝트). 화면 글자는 새 이름, 코드·주소(`/kanban` 등)는 그대로 둔다.
+- 사용자 태그: `#` 없이 저장, 최대 10개·20자, 다른 화면에는 3개 + `+N` (`design/userTags.ts`, `UserTags`). 동명이인 구분용. 사이드바 아래 내 이름 → `ProfileDialog`.
+- 메시지 옮기기는 없다. 공유(`/messages/:id/share`, 원본 유지)와 기존 노드에 연결(`/messages/:id/links`)만 있다.
 - 실시간 알림(새 메시지 수신 → 목록·안 읽은 수·벨·PushNotice·브라우저 알림)은 6단계 백엔드(웹소켓)에서 같이 만든다. 같은 대화방 알림은 "이서연 외 2건"처럼 하나로 묶는다 (누르면 작은 창 / 채팅 화면이면 그 방으로).
