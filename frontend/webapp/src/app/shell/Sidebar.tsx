@@ -1,6 +1,8 @@
 import { Bell, CalendarDays, ChartGantt, ChevronLeft, ChevronRight, Folder, House, Layers, LogOut, MessageSquare, SquareKanban, type LucideIcon } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
+import { tagText } from '@/design/userTags'
+import { ProfileDialog } from './ProfileDialog'
 import { useChannels, useMe } from '@/domain/api'
 import { useUiStore } from '@/stores/ui'
 import { useViewStore } from '@/stores/viewState'
@@ -27,6 +29,7 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
     return () => document.removeEventListener('keydown', onKey)
   }, [toggle])
   // 메뉴마다 마지막으로 보던 주소(탭·대화방·스레드 등)를 기억해 다시 누르면 그 주소로
+  const [profile, setProfile] = useState(false)
   const loc = useLocation()
   const last = useViewStore((st) => st.last)
   useEffect(() => {
@@ -53,10 +56,14 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
         ))}
       </nav>
       <div className={s.foot}>
-        <span className={s.avatar} style={{ background: me?.color }}>{me?.name[0]}</span>
-        <div className={s.txt}><b>{me?.name}</b><small>온라인 · {me?.loginId}</small></div>
+        {/* 누르면 내 프로필(태그 편집) */}
+        <button type="button" className={s.me} onClick={() => setProfile(true)} aria-label="내 프로필 · 태그 편집" title="내 프로필 · 태그 편집">
+          <span className={s.avatar} style={{ background: me?.color }}>{me?.name[0]}</span>
+          <div className={s.txt}><b>{me?.name}</b><small>{tagText(me) || `온라인 · ${me?.loginId ?? ''}`}</small></div>
+        </button>
         <Link to="/login" className={`${s.logout} ${s.txt}`} title="로그아웃"><LogOut size={17} /></Link>
       </div>
+      {profile && <ProfileDialog onClose={() => setProfile(false)} />}
     </aside>
   )
 }

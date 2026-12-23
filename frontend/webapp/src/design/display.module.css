@@ -32,3 +32,8 @@
 .cnt.mute { background: #b4b8cc; }
 
 .empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 8px; color: #b0b4c8; font-size: 12px; text-align: center; }
+
+/* 사용자 태그 (구분용, 최대 3개) */
+.userTags { display: inline-flex; align-items: center; gap: 3px; flex-wrap: nowrap; min-width: 0; overflow: hidden; vertical-align: middle; }
+.userTags > span { flex: none; font-size: 10.5px; font-weight: 600; color: var(--text-2); background: #f1f2f7; border-radius: 5px; padding: 0 5px; line-height: 16px; white-space: nowrap; }
+.userTags > .tagMore { color: var(--muted); background: none; }

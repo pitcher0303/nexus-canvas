@@ -3,7 +3,11 @@ export type Id = string
 export type IsoDate = string // '2025-03-14'
 export type IsoDateTime = string // '2025-03-14T09:12:00+09:00'
 
-export interface User { id: Id; loginId: string; name: string; role: 'admin' | 'user'; color: string; online?: boolean }
+export interface User {
+  id: Id; loginId: string; name: string; role: 'admin' | 'user'; color: string; online?: boolean
+  /** 본인이 정하는 구분용 태그 (동명이인 구분 등). '#' 없이 저장, 화면에는 최대 3개 */
+  tags?: string[]
+}
 
 export interface Status { id: Id; name: string; done?: boolean }
 export interface Project {

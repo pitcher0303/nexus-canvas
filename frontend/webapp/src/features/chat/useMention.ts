@@ -1,5 +1,6 @@
 // # 노드 · @ 멤버 · / 명령 메뉴 상태. 채팅 입력창(Composer)과 작은 창·스레드 입력창(SimpleComposer)이 같이 쓴다
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { tagText } from '@/design/userTags'
 import { useAllNodes, useUsers } from '@/domain/api'
 import { openDialog } from '@/stores/dialogs'
 import { replaceToken, tokenAt, type MentionToken } from './mention'
@@ -27,7 +28,9 @@ export function useMention(text: string, setText: (v: string) => void, opts: { m
         .map((n) => ({ key: n.id, label: `${n.id} ${n.title}`, insert: `#${n.id}` })),
        { key: '__new', label: `새 노드 만들기${token.query ? `: ${token.query}` : ''}`, run: () => openDialog('nodeCreate', { title: token.query, projectId: opts.projectId ?? undefined }) }]
     : kind === '@'
-      ? users.filter((u) => opts.members.includes(u.id) && (!q || u.name.includes(token.query) || u.loginId.includes(q))).map((u) => ({ key: u.id, label: u.name, sub: u.loginId, insert: `@${u.name}` }))
+      // 태그로도 찾는다 (동명이인 구분). 옆에 태그 최대 3개 + 아이디
+      ? users.filter((u) => opts.members.includes(u.id) && (!q || u.name.includes(token.query) || u.loginId.includes(q) || (u.tags ?? []).some((t) => t.toLowerCase().includes(q))))
+          .map((u) => ({ key: u.id, label: u.name, sub: [tagText(u), u.loginId].filter(Boolean).join(' · '), insert: `@${u.name}` }))
       : COMMANDS.filter(([k]) => !q || k.startsWith(q)).map(([k, l, sub]) => ({ key: k, label: l, sub, insert: `/${k}` }))
   const cur = Math.min(sel, Math.max(0, options.length - 1))
   const open = !!token && options.length > 0

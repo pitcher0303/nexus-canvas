@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router'
 import { Button } from '@/design/Button'
 import { SegmentedControl } from '@/design/choice'
 import { cx } from '@/design/cx'
-import { Avatar } from '@/design/display'
+import { Avatar, UserTags } from '@/design/display'
 import { Select, TextInput } from '@/design/inputs'
 import { Modal } from '@/design/Modal'
 import { toast } from '@/design/toast'
@@ -43,7 +43,7 @@ function MembersDialog() {
       footer={<><Button variant="ghost" onClick={close}>닫기</Button><Button variant="primary" disabled={!pick.length} onClick={() => void invite()}>{ch.type === 'dm' ? '그룹 만들기' : '초대'}</Button></>}>
       {inRoom.map((u) => (
         <div key={u.id} className={s.memberRow}>
-          <Avatar user={u} size={26} /><b>{u.name}</b>{u.id === me?.id && <small>나</small>}<span style={{ flex: 1 }} />
+          <Avatar user={u} size={26} /><b>{u.name}</b><UserTags user={u} />{u.id === me?.id && <small>나</small>}<span style={{ flex: 1 }} />
           {ch.type !== 'dm' && u.id !== me?.id && <Button size="sm" variant="ghost" onClick={() => {
             const before = ch.members
             void chat.setRoomMembers(ch.id, ch.members.filter((m) => m !== u.id))
@@ -54,7 +54,7 @@ function MembersDialog() {
       {others.length > 0 && <><div className={s.pickHead}>{ch.type === 'dm' ? '사람 추가해 그룹 만들기' : '초대할 사람'}</div>
         <div className={s.pills}>{others.map((u) => (
           <button key={u.id} type="button" aria-pressed={pick.includes(u.id)} className={cx(s.pill, pick.includes(u.id) && s.pillOn)}
-            onClick={() => setPick(pick.includes(u.id) ? pick.filter((x) => x !== u.id) : [...pick, u.id])}><Avatar user={u} size={18} />{u.name}</button>
+            onClick={() => setPick(pick.includes(u.id) ? pick.filter((x) => x !== u.id) : [...pick, u.id])}><Avatar user={u} size={18} />{u.name}<UserTags user={u} max={2} /></button>
         ))}</div></>}
     </Modal>
   )
@@ -104,7 +104,7 @@ function NewChatDialog() {
       {type === 'channel' && <label>프로젝트<Select value={projectId} onChange={(e) => setProjectId(e.target.value)}>{projects.map((p) => <option key={p.id} value={p.id}>{p.key} · {p.name}</option>)}</Select></label>}
       {type !== 'channel' ? (
         <div className={s.pills}>{others.map((u) => (
-          <button key={u.id} type="button" aria-pressed={pick.includes(u.id)} className={cx(s.pill, pick.includes(u.id) && s.pillOn)} onClick={() => toggle(u.id)}><Avatar user={u} size={18} />{u.name}</button>
+          <button key={u.id} type="button" aria-pressed={pick.includes(u.id)} className={cx(s.pill, pick.includes(u.id) && s.pillOn)} onClick={() => toggle(u.id)}><Avatar user={u} size={18} />{u.name}<UserTags user={u} max={2} /></button>
         ))}</div>
       ) : <p className={s.none}>프로젝트 멤버 {others.length + 1}명이 자동으로 들어갑니다.</p>}
     </Modal>

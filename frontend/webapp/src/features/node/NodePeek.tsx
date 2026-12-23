@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router'
 import { Button, IconButton } from '@/design/Button'
 import { EmptyState, ProgressBar } from '@/design/display'
 import { DateInput, Select } from '@/design/inputs'
+import { nameWithTags } from '@/design/userTags'
 import { useChannels, useMessages, useUsers } from '@/domain/api'
 import { useChatActions } from '@/domain/chat'
 import { openThread } from '@/shared/openThread'
@@ -78,7 +79,7 @@ export function NodePeek({ nodeId, full }: { nodeId: string; full?: boolean }) {
         </Select></dd>
         <dt><UserIcon size={13} />담당자</dt>
         <dd><Select aria-label="담당자" value={node.assigneeId} onChange={(e) => void actions.update(node.id, { assigneeId: e.target.value })}>
-          {users.filter((u) => project.members.includes(u.id) || u.id === node.assigneeId).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+          {users.filter((u) => project.members.includes(u.id) || u.id === node.assigneeId).map((u) => <option key={u.id} value={u.id}>{nameWithTags(u, 2)}</option>)}
         </Select></dd>
         <dt><Flag size={13} />우선순위</dt>
         <dd><Select aria-label="우선순위" value={node.priority} onChange={(e) => void actions.update(node.id, { priority: e.target.value as Priority })}>

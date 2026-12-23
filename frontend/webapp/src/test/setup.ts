@@ -3,7 +3,7 @@ import { cleanup, configure } from '@testing-library/react'
 import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll } from 'vitest'
 import { useToastStore } from '@/design/toast'
-import { handlers } from '@/mocks/handlers'
+import { handlers, resetUsers } from '@/mocks/handlers'
 import { resetActivity } from '@/mocks/activity'
 import { resetChat } from '@/mocks/chatMutations'
 import { resetStore } from '@/mocks/mutations'
@@ -15,13 +15,13 @@ import { useUiStore } from '@/stores/ui'
 import { useViewStore } from '@/stores/viewState'
 
 // 사내 PC에서는 jsdom이 느려 findBy 기본 1초로는 모자란다
-configure({ asyncUtilTimeout: 5000 })
+configure({ asyncUtilTimeout: 10_000 })
 
 // 테스트도 화면과 같은 가짜 API를 쓴다
 export const server = setupServer(...handlers)
 beforeAll(() => server.listen())
 afterEach(() => {
-  server.resetHandlers(); cleanup(); localStorage.clear(); resetStore(); resetChat(); resetActivity()
+  server.resetHandlers(); cleanup(); localStorage.clear(); resetStore(); resetChat(); resetActivity(); resetUsers()
   // 전역 저장소는 테스트마다 처음 상태로
   useUiStore.setState(useUiStore.getInitialState(), true)
   useToastStore.setState(useToastStore.getInitialState(), true)

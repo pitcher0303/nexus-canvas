@@ -13,6 +13,7 @@ import { todayIso, useTodoActions } from '@/features/todo/useTodoActions'
 import type { MenuItem } from '@/shared/contextMenu'
 import { openRoom } from '@/shared/openRoom'
 import { toast } from '@/design/toast'
+import { tagText } from '@/design/userTags'
 import { parseQuery } from '@/stores/palette'
 import { useUiStore } from '@/stores/ui'
 
@@ -90,8 +91,8 @@ export function usePaletteItems(query: string): PaletteItem[] {
     ],
   }))
   const dmOf = (uid: string) => channels.find((c) => c.type === 'dm' && c.members.includes(uid))
-  const personItems: PaletteItem[] = !want('@') ? [] : users.filter((u) => u.id !== me?.id && has(q, u.name, u.loginId)).slice(0, limit).map((u) => ({
-    kind: 'person', id: u.id, icon: User, label: u.name, sub: u.loginId, avatar: u, count: dmOf(u.id)?.unread || undefined,
+  const personItems: PaletteItem[] = !want('@') ? [] : users.filter((u) => u.id !== me?.id && has(q, u.name, u.loginId, ...(u.tags ?? []))).slice(0, limit).map((u) => ({
+    kind: 'person', id: u.id, icon: User, label: u.name, sub: [tagText(u), u.loginId].filter(Boolean).join(' · '), avatar: u, count: dmOf(u.id)?.unread || undefined,
     primary: () => { const dm = dmOf(u.id); if (dm) openRoom(dm.id, { mini: true }); else toast(`${u.name}님과의 1:1 대화는 채팅 화면에서 만들 수 있어요`) },
   }))
   const msgItems: PaletteItem[] = !searchMsgs ? [] : msgs.slice(0, limit).map((m) => {

@@ -16,6 +16,10 @@ const db = {
   get todos() { return store.todos },
 }
 
+/** 테스트용: 사용자 태그를 처음으로 */
+const initialTags = new Map(users.map((u) => [u.id, [...(u.tags ?? [])]]))
+export function resetUsers() { for (const u of users) u.tags = [...(initialTags.get(u.id) ?? [])] }
+
 export const handlers = [
   ...mutationHandlers,
   ...chatHandlers,
@@ -28,6 +32,18 @@ export const handlers = [
     return u && b.password ? HttpResponse.json(u) : HttpResponse.json({ message: '로그인 실패' }, { status: 401 })
   }),
   http.get('/api/me', async () => { await wait(); return HttpResponse.json(db.users.find((u) => u.id === ME)) }),
+  // 내 태그 바꾸기: 앞의 # 떼고, 공백 정리, 중복 제거, 한 개 20자 · 최대 10개
+  http.patch<never, { tags?: string[] }>('/api/me', async ({ request }) => {
+    await wait()
+    const me = db.users.find((u) => u.id === ME)!, b = await request.json()
+    if (b.tags) {
+      const tags = [...new Set(b.tags.map((t) => t.replace(/^#+/, '').trim().replace(/\s+/g, ' ')).filter(Boolean))]
+      if (tags.some((t) => t.length > 20)) return HttpResponse.json({ message: '태그는 20자까지입니다' }, { status: 400 })
+      if (tags.length > 10) return HttpResponse.json({ message: '태그는 10개까지입니다' }, { status: 400 })
+      me.tags = tags
+    }
+    return HttpResponse.json(me)
+  }),
   http.get('/api/users', async () => { await wait(); return HttpResponse.json(db.users) }),
   http.get('/api/projects', async () => {
     await wait()

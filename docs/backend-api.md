@@ -26,7 +26,7 @@
 
 | 타입 | 필드 |
 |---|---|
-| User | id, loginId, name, role(`admin`/`user`), color(아바타 색), online? |
+| User | id, loginId, name, role(`admin`/`user`), color(아바타 색), online?, tags?[string](`#` 없이 저장. 최대 10개, 각 20자. 다른 화면에는 3개까지 보이고 나머지는 +N) |
 | Project | id, key(영문 대문자 2~5), name, desc(마크다운), members[userId], pinned, statuses[Status] |
 | Status | id, name, done?(완료 컬럼. 프로젝트에 정확히 하나) |
 | Node | id, projectId, title, desc(마크다운), parentId(null = 대표 노드), order(형제 순서), statusId, assigneeId, priority(`high`/`mid`/`low`), start/due(IsoDate 또는 null) |
@@ -47,6 +47,7 @@
 |---|---|---|---|---|
 | POST | `/auth/login` | `{ loginId, password }` | User | 실패 401. 가짜 API는 있는 아이디 + 빈 값 아닌 비밀번호면 통과 |
 | GET | `/me` | | User | 로그인 사용자 |
+| PATCH | `/me` | `{ tags }` | User | 내 태그 바꾸기. 앞의 `#`·공백은 지우고 중복·빈 값은 뺀다. 10개 넘거나 20자 넘으면 400 |
 | GET | `/users` | | User[] | 전체 사용자 (멘션·담당자·초대 목록) |
 
 ## 4. 프로젝트

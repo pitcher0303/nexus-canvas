@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Button } from '@/design/Button'
 import { Select, TextInput } from '@/design/inputs'
 import { Modal } from '@/design/Modal'
+import { nameWithTags } from '@/design/userTags'
 import { projectOfNodeId, useMe, useNodes, useProjects, useUsers } from '@/domain/api'
 import { ancestorsOf, descendantsOf, isDone, rootsOf } from '@/domain/nodeRules'
 import { MarkdownEditor } from '@/shared/MarkdownEditor'
@@ -63,7 +64,7 @@ export function NodeCreateDialog({ req, onClose }: { req: NodeCreateRequest; onC
       )}
       <label>담당자
         <Select value={assignee} onChange={(e) => setAssigneeId(e.target.value)}>
-          {users.filter((u) => !project || project.members.includes(u.id)).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+          {users.filter((u) => !project || project.members.includes(u.id)).map((u) => <option key={u.id} value={u.id}>{nameWithTags(u, 2)}</option>)}
         </Select>
       </label>
       <MarkdownEditor value={desc} onChange={setDesc} rows={5} />
