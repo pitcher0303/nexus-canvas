@@ -8,7 +8,7 @@ describe('홈', () => {
   it('즐겨찾기 먼저 목록을 보여 주고, 다른 프로젝트를 누르면 오른쪽 요약이 바뀐다', async () => {
     renderRoute('/')
     const list = await screen.findByRole('complementary', { name: '프로젝트 목록' })
-    expect(await within(list).findByText('즐겨찾기')).toBeInTheDocument()
+    expect(await within(list).findByText('⭐ 즐겨찾기')).toBeInTheDocument()
     const summary = screen.getByRole('region', { name: '프로젝트 요약' })
     expect(await within(summary).findByRole('heading', { name: 'Nexus 플랫폼' })).toBeInTheDocument()
     await userEvent.click(within(list).getByText('사내 포털 개편'))

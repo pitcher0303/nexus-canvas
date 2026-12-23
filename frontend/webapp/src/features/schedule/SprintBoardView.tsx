@@ -1,7 +1,7 @@
 // SprintBoardView: 백로그 + 스프린트별 컬럼. 칸반 보드(CardBoard)를 그대로 쓰고 컬럼만 스프린트로
 import { differenceInCalendarDays, format, parseISO } from 'date-fns'
 import { Ellipsis } from 'lucide-react'
-import { useState } from 'react'
+import { useViewState } from '@/stores/viewState'
 import { IconButton } from '@/design/Button'
 import { ProgressBar, Tag } from '@/design/display'
 import { isDone, rootsOf, sprintOf } from '@/domain/nodeRules'
@@ -19,7 +19,7 @@ const md = (d: string) => format(parseISO(d), 'M/d')
 
 export function SprintBoardView({ project, nodes, sprints, mode }: { project: Project; nodes: Node[]; sprints: Sprint[]; mode: 'root' | 'all' }) {
   const actions = useNodeActions()
-  const [lines, setLines] = useState(true)
+  const [lines, setLines] = useViewState('sprint:lines', true)
   const today = format(new Date(), 'yyyy-MM-dd')
   const roots = rootsOf(nodes, project.id)
   const shown = mode === 'root' ? roots : nodes
@@ -58,7 +58,7 @@ export function SprintBoardView({ project, nodes, sprints, mode }: { project: Pr
         <span style={{ flex: 1 }} />
         {mode === 'all' && <FilterChip active={lines} onToggle={() => setLines(!lines)}>연결선</FilterChip>}
       </div>
-      <CardBoard project={project} nodes={nodes} roots={roots} mode={mode} lanes={[{ key: '', title: '', columns }]} lines={lines} onDrop={onDrop} />
+      <CardBoard project={project} nodes={nodes} roots={roots} mode={mode} lanes={[{ key: '', title: '', columns }]} lines={lines} onDrop={onDrop} scrollKey="sprint" />
     </>
   )
 }

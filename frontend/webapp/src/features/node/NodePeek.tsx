@@ -1,7 +1,7 @@
 // NodePeek: 미리보기 패널 안의 노드 내용 (docs/react-spec/04-node.md)
 import { differenceInCalendarDays, parseISO } from 'date-fns'
-import { Ellipsis, ListPlus, Maximize2, MessagesSquare, Pencil } from 'lucide-react'
-import { useState } from 'react'
+import { CalendarDays, ChartGantt, ChartPie, Ellipsis, FileText, Flag, ListPlus, Maximize2, MessagesSquare, Network, Pencil, User as UserIcon, Zap } from 'lucide-react'
+import { useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router'
 import { Button, IconButton } from '@/design/Button'
 import { EmptyState, ProgressBar } from '@/design/display'
@@ -12,6 +12,7 @@ import { openMenu } from '@/shared/contextMenu'
 import { Markdown } from '@/shared/Markdown'
 import { MarkdownEditor } from '@/shared/MarkdownEditor'
 import { useUiStore } from '@/stores/ui'
+import { NodeActivity } from './NodeActivity'
 import { nodeMenuItems } from './nodeMenu'
 import { NodeTree } from './NodeTree'
 import { useNodeActions } from './useNodeActions'
@@ -46,32 +47,32 @@ export function NodePeek({ nodeId, full }: { nodeId: string; full?: boolean }) {
       </div>
       <h2 className={s.title}>{node.title}</h2>
       <dl className={s.meta}>
-        <dt>상태</dt>
-        <dd><Select aria-label="상태" value={node.statusId} onChange={(e) => void actions.setStatus(node.id, e.target.value)} style={{ borderLeft: `3px solid ${info.statusColor}` }}>
+        <dt><Zap size={13} />상태</dt>
+        <dd><Select aria-label="상태" className={s.pill} value={node.statusId} onChange={(e) => void actions.setStatus(node.id, e.target.value)} style={{ '--c': info.statusColor } as CSSProperties}>
           {project.statuses.map((st) => <option key={st.id} value={st.id}>{st.name}</option>)}
         </Select></dd>
-        <dt>담당자</dt>
+        <dt><UserIcon size={13} />담당자</dt>
         <dd><Select aria-label="담당자" value={node.assigneeId} onChange={(e) => void actions.update(node.id, { assigneeId: e.target.value })}>
           {users.filter((u) => project.members.includes(u.id) || u.id === node.assigneeId).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
         </Select></dd>
-        <dt>우선순위</dt>
+        <dt><Flag size={13} />우선순위</dt>
         <dd><Select aria-label="우선순위" value={node.priority} onChange={(e) => void actions.update(node.id, { priority: e.target.value as Priority })}>
           {PRIO.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </Select></dd>
-        <dt>기간</dt>
+        <dt><CalendarDays size={13} />기간</dt>
         <dd className={s.period}>
           <DateInput aria-label="시작" value={node.start ?? ''} onChange={(e) => void actions.setPeriod(node.id, e.target.value || null, node.due)} />
           <span>→</span>
           <DateInput aria-label="마감" value={node.due ?? ''} onChange={(e) => void actions.setPeriod(node.id, node.start, e.target.value || null)} />
           <span className={s.muted}>{days ? `${days}일` : '일정 없음'}</span>
         </dd>
-        <dt>스프린트</dt>
+        <dt><ChartGantt size={13} />스프린트</dt>
         <dd className={s.muted}>{info.sprint?.name ?? '백로그'} <small>(시작일 기준)</small></dd>
-        {info.progress !== null && <><dt>진행률</dt><dd><ProgressBar value={info.progress} width={140} /></dd></>}
+        {info.progress !== null && <><dt><ChartPie size={13} />진행률</dt><dd><ProgressBar value={info.progress} width={140} /></dd></>}
       </dl>
 
       <section className={s.sec}>
-        <h3>상세 내용 {editDesc === null && <IconButton icon={Pencil} size="sm" label="편집" onClick={() => setEditDesc(node.desc)} />}</h3>
+        <h3><FileText size={14} className={s.hIc} />상세 내용 {editDesc === null && <IconButton icon={Pencil} size="sm" label="편집" onClick={() => setEditDesc(node.desc)} />}</h3>
         {editDesc !== null ? (
           <>
             <MarkdownEditor value={editDesc} onChange={setEditDesc} rows={8} />
@@ -84,9 +85,10 @@ export function NodePeek({ nodeId, full }: { nodeId: string; full?: boolean }) {
       </section>
 
       <section className={s.sec}>
-        <h3>가족 트리</h3>
+        <h3><Network size={14} className={s.hIc} />연결 구조</h3>
         {info.root && <NodeTree rootId={info.root.id} currentId={node.id} nodes={info.nodes} project={project} />}
       </section>
+      <NodeActivity node={node} />
     </div>
   )
 }

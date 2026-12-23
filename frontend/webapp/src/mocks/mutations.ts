@@ -4,7 +4,8 @@ import { addDays, differenceInCalendarDays, format, parseISO } from 'date-fns'
 import { createNode, isDone, merge, moveNode, setPeriod, setStatus, sprintOf, wrapInParent, type NewNodeInput } from '@/domain/nodeRules'
 import { addTodo, moveTodo, overdueToToday } from '@/domain/todoRules'
 import type { Node, Sprint, Todo } from '@/domain/types'
-import { iso, ME, projects, sprints, today } from './seed/base'
+import { logActivity } from './activity'
+import { iso, ME, projects, sprints, today, users } from './seed/base'
 import { channels } from './seed/chat'
 import { nodes as seedNodes, todos as seedTodos } from './seed/nodes'
 
@@ -46,6 +47,9 @@ export const mutationHandlers = [
     const { statusId, ...fields } = body
     let changed: Node[] = [{ ...node, ...fields }]
     if (statusId && statusId !== node.statusId) changed = setStatus(merge(store.nodes, changed), p, node.id, statusId).updated
+    const stName = (id: string) => p.statuses.find((x) => x.id === id)?.name ?? id
+    if (statusId && statusId !== node.statusId) logActivity(node.id, `상태를 ${stName(node.statusId)} → ${stName(statusId)}(으)로 바꿨습니다`)
+    if (fields.assigneeId && fields.assigneeId !== node.assigneeId) logActivity(node.id, `담당자를 ${users.find((u) => u.id === fields.assigneeId)?.name ?? fields.assigneeId}님으로 바꿨습니다`)
     return HttpResponse.json(save(changed))
   }),
   http.put<{ id: string }, PeriodBody>('/api/nodes/:id/period', async ({ params, request }) => {

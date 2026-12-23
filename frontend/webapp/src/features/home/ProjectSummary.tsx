@@ -1,12 +1,14 @@
 // ProjectSummary: Hero(키·이름·멤버·바로가기·설명) + StatCard 4개 + 내 노드 · 오늘 할 일 · 스프린트 · 최근 대화
-import { CalendarDays, ChartGantt, MessageSquare, SquareKanban } from 'lucide-react'
+import { CalendarDays, ChartGantt, ListChecks, MessageSquare, SquareKanban, Star, Zap, type LucideIcon } from 'lucide-react'
+import { createElement, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router'
+import { projectColor } from '@/domain/projectColor'
 import { AvatarStack, EmptyState, ProgressBar } from '@/design/display'
-import { useChannels, useMe, useNodes, useSprints, useTodos, useUsers } from '@/domain/api'
+import { useChannels, useMe, useNodes, useProjects, useSprints, useTodos, useUsers } from '@/domain/api'
 import { isDone, sprintOf } from '@/domain/nodeRules'
 import { todoOn } from '@/domain/todoRules'
 import type { Project } from '@/domain/types'
-import { NodeChip } from '@/features/node/NodeChip'
+import { NodeRow } from '@/features/node/NodeRow'
 import { OverdueToTodayButton, TodoRow } from '@/features/todo/TodoRow'
 import { shiftDay } from '@/features/schedule/ganttRange'
 import { todayIso } from '@/features/todo/useTodoActions'
@@ -14,7 +16,17 @@ import { Markdown } from '@/shared/Markdown'
 import { RecentChatCard } from './RecentChatCard'
 import s from './home.module.css'
 
+function Stat({ icon, color, label, value, sub }: { icon: LucideIcon; color: string; label: string; value: ReactNode; sub: string }) {
+  return (
+    <div className={s.stat} style={{ '--c': color } as CSSProperties}>
+      <span className={s.statIc}>{createElement(icon, { size: 18 })}</span>
+      <div><small>{label}</small><b>{value}</b><span>{sub}</span></div>
+    </div>
+  )
+}
+
 export function ProjectSummary({ project: p }: { project: Project }) {
+  const color = projectColor(useProjects().data ?? [], p.id)
   const nodes = useNodes(p.id).data ?? []
   const sprints = useSprints(p.id).data ?? []
   const todos = useTodos().data ?? []
@@ -33,7 +45,11 @@ export function ProjectSummary({ project: p }: { project: Project }) {
   const unread = channels.filter((c) => c.projectId === p.id).reduce((a, c) => a + c.unread, 0)
   const projTodos = todayTodos.filter((t) => !t.nodeIds.length || t.nodeIds.some((x) => ids.has(x)))
   return (
-    <div className={s.sum}>
+    <div className={s.sum} style={{ '--pc': color } as CSSProperties}>
+      <div className={s.greet}>
+        <h1>안녕하세요, {me?.name ?? ''}님 👋</h1>
+        <span>{new Date().toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' })}</span>
+      </div>
       <div className={s.hero}>
         <div className={s.heroTop}>
           <span className={s.heroKey}>{p.key}</span><h2>{p.name}</h2>
@@ -48,16 +64,16 @@ export function ProjectSummary({ project: p }: { project: Project }) {
         {p.desc && <Markdown source={p.desc} />}
       </div>
       <div className={s.stats}>
-        <div className={s.stat}><small>이 프로젝트의 내 노드</small><b>{mine.length}</b><span>마감 임박 {soon}</span></div>
-        <div className={s.stat}><small>오늘 할 일</small><b>{todayTodos.filter((t) => t.done).length}/{todayTodos.length}</b><span>완료/전체</span></div>
-        <div className={s.stat}><small>스프린트 진행률</small><b>{inSprint.length ? Math.round((sprintDone / inSprint.length) * 100) : 0}%</b><span>{sprint ? `${sprint.name} · 남은 일 ${inSprint.length - sprintDone}` : '진행 중인 스프린트 없음'}</span></div>
-        <div className={s.stat}><small>안 읽은 메시지</small><b>{unread}</b><span>채널 + 스레드</span></div>
+        <Stat icon={SquareKanban} color="#4f46e5" label="이 프로젝트의 내 노드" value={mine.length} sub={`마감 임박 ${soon}`} />
+        <Stat icon={ListChecks} color="#16a34a" label="오늘 할 일" value={`${todayTodos.filter((t) => t.done).length}/${todayTodos.length}`} sub="완료/전체" />
+        <Stat icon={ChartGantt} color="#9333ea" label="스프린트 진행률" value={`${inSprint.length ? Math.round((sprintDone / inSprint.length) * 100) : 0}%`} sub={sprint ? `${sprint.name} · 남은 일 ${inSprint.length - sprintDone}` : '진행 중인 스프린트 없음'} />
+        <Stat icon={MessageSquare} color="#ea580c" label="안 읽은 메시지" value={unread} sub="채널 + 스레드" />
       </div>
       <div className={s.grid2}>
-        <section className={s.card}><h3>내 노드</h3>{mine.length ? mine.slice(0, 8).map((n) => <div key={n.id} className={s.line}><NodeChip nodeId={n.id} /></div>) : <EmptyState text="맡은 노드가 없어요" />}</section>
-        <section className={s.card}><h3>오늘 할 일 <OverdueToTodayButton /></h3>{projTodos.length ? projTodos.map((t) => <TodoRow key={t.id} todo={t} />) : <EmptyState text="오늘 할 일이 없어요" />}</section>
-        <section className={s.card}><h3>스프린트 {sprint && <small>{sprint.name}</small>}</h3>{sprint
-          ? <><ProgressBar value={inSprint.length ? sprintDone / inSprint.length : null} width={200} /><div className={s.chips}>{inSprint.map((n) => <NodeChip key={n.id} nodeId={n.id} />)}</div></>
+        <section className={s.card}><h3><span><Star size={15} className={s.hStar} />내 노드</span></h3>{mine.length ? mine.slice(0, 8).map((n) => <NodeRow key={n.id} nodeId={n.id} showOwner={false} />) : <EmptyState text="맡은 노드가 없어요 🎉" />}</section>
+        <section className={s.card}><h3><span><ListChecks size={15} className={s.hTodo} />오늘 할 일</span> <OverdueToTodayButton /></h3>{projTodos.length ? projTodos.map((t) => <TodoRow key={t.id} todo={t} />) : <EmptyState text="오늘 할 일이 없어요 ☕" />}</section>
+        <section className={s.card}><h3><span><Zap size={15} className={s.hZap} />스프린트</span> {sprint && <small>{sprint.name}</small>}</h3>{sprint
+          ? <><ProgressBar value={inSprint.length ? sprintDone / inSprint.length : null} width={200} /><div className={s.rowsList}>{inSprint.map((n) => <NodeRow key={n.id} nodeId={n.id} />)}</div></>
           : <EmptyState text="진행 중인 스프린트가 없어요" />}</section>
         <RecentChatCard projectId={p.id} />
       </div>

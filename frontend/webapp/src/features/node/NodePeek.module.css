@@ -6,7 +6,25 @@
 .path > b { color: var(--pri); }
 .title { font-size: 19px; font-weight: 700; letter-spacing: -.02em; margin: 0 0 12px; line-height: 1.35; }
 .meta { display: grid; grid-template-columns: 76px 1fr; gap: 8px 10px; align-items: center; margin: 0 0 10px; font-size: 13px; }
-.meta > dt { color: var(--muted); font-weight: 600; font-size: 12px; }
+.meta > dt { color: var(--muted); font-weight: 600; font-size: 12px; display: flex; align-items: center; gap: 5px; }
+.meta select.pill { width: auto; border-radius: 999px; padding: 4px 12px; font-weight: 700; border: 1px solid color-mix(in srgb, var(--c) 35%, #fff); color: var(--c); background-color: color-mix(in srgb, var(--c) 12%, #fff); }
+.hIc { color: var(--pri); }
+.sec > h3 > small { color: var(--muted); font-weight: 600; }
+.chat { display: flex; gap: 8px; width: 100%; text-align: left; border: 0; background: none; padding: 7px 8px; border-radius: 9px; cursor: pointer; }
+.chat:hover { background: #f5f6fb; }
+.chatBody { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.chatHead { display: flex; align-items: baseline; gap: 6px; font-size: 12.5px; }
+.chatHead > small { color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chatText { font-size: 12.5px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.comment { display: flex; align-items: center; gap: 4px; border: 1px solid var(--line); border-radius: 9px; padding: 3px 4px 3px 10px; margin-bottom: 8px; background: #fff; }
+.comment:focus-within { border-color: var(--pri); box-shadow: 0 0 0 3px var(--pri-soft); }
+.comment > input { flex: 1; border: 0; outline: none; background: none; font-size: 13px; padding: 4px 0; }
+.act { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; color: var(--text-2); padding: 4px 2px; }
+.act > i { flex: none; width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; }
+.actSys { background: #c4c8d6; }
+.actComment { background: var(--pri); }
+.act q { color: var(--text); }
+.act small { margin-left: 6px; color: var(--muted); font-size: 11px; }
 .meta > dd { margin: 0; min-width: 0; }
 .meta select { padding: 5px 8px; }
 .period { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }

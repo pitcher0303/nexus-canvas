@@ -30,7 +30,7 @@ export function MiniRoom({ roomId, onClose, onMinimize, onHeadPointerDown, onHea
         <IconButton icon={X} label="닫기" onClick={onClose} />
       </header>
       <MessageList messages={messages.slice(-40)} compact />
-      <SimpleComposer onSend={(text) => chat.sendMessage(roomId, text)} />
+      <SimpleComposer onSend={(text) => chat.sendMessage(roomId, text)} members={channel?.members} projectId={channel?.projectId} />
     </section>
   )
 }

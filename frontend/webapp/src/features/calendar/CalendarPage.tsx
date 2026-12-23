@@ -1,6 +1,6 @@
 // CalendarPage (docs/react-spec/09-pages.md): 머리(이동·필터·일/주/월) + 달력 ↔ 일정 패널(Splitter 'calendar')
 import { addDays, addMonths, differenceInCalendarDays, format, parseISO } from 'date-fns'
-import { ChevronLeft, ChevronRight, CircleCheck, EyeOff, PanelRight, SquareKanban, UserRound } from 'lucide-react'
+import { ChevronLeft, ChevronRight, CircleCheck, EyeOff, PanelLeft, SquareKanban, UserRound } from 'lucide-react'
 import { useState, type PointerEvent } from 'react'
 import { Button, IconButton } from '@/design/Button'
 import { FilterChip, SegmentedControl } from '@/design/choice'
@@ -14,6 +14,7 @@ import { elementAt, usePointerDrag } from '@/hooks/usePointerDrag'
 import { useSplitWidth } from '@/hooks/useSplitter'
 import { Splitter } from '@/shared/Splitter'
 import { useUiStore } from '@/stores/ui'
+import { useViewState } from '@/stores/viewState'
 import { CalendarSide } from './CalendarSide'
 import { layoutWeek, weekOf, weeksOfMonth, type Span } from './calendarLayout'
 import { DayView } from './DayView'
@@ -26,11 +27,12 @@ const shift = (d: string, n: number) => iso(addDays(parseISO(d), n))
 
 export function CalendarPage() {
   const today = iso(new Date())
-  const [view, setView] = useState<View>('month')
-  const [anchor, setAnchor] = useState(today)
-  const [selected, setSelected] = useState(today)
-  const [f, setF] = useState({ todo: true, node: true, mine: false, hideDone: false })
-  const [side, setSide] = useState(true)
+  // 보던 상태는 다른 메뉴에 갔다 와도 유지
+  const [view, setView] = useViewState<View>('calendar:view', 'month')
+  const [anchor, setAnchor] = useViewState('calendar:anchor', today)
+  const [selected, setSelected] = useViewState('calendar:selected', today)
+  const [f, setF] = useViewState('calendar:filter', { todo: true, node: true, mine: false, hideDone: false })
+  const [side, setSide] = useViewState('calendar:side', true)
   const [openWeeks, setOpenWeeks] = useState<Record<string, boolean>>({})
   const pid = useUiStore((st) => st.currentProjectId)
   const project = (useProjects().data ?? []).find((p) => p.id === pid)
@@ -90,9 +92,13 @@ export function CalendarPage() {
         <FilterChip active={f.mine} onToggle={() => setF({ ...f, mine: !f.mine })} color="var(--mine)" icon={UserRound}>내 노드만</FilterChip>
         <FilterChip active={f.hideDone} onToggle={() => setF({ ...f, hideDone: !f.hideDone })} color="#64748b" icon={EyeOff}>완료 노드 숨기기</FilterChip>
         <SegmentedControl label="보기" value={view} onChange={(v) => { setView(v); if (v === 'day') setAnchor(selected) }} items={[['day', '일'], ['week', '주'], ['month', '월']]} />
-        <IconButton icon={PanelRight} label={side ? '패널 숨기기' : '패널 보기'} active={side} onClick={() => setSide(!side)} />
+        <IconButton icon={PanelLeft} label={side ? '패널 숨기기' : '패널 보기'} active={side} onClick={() => setSide(!side)} />
       </div>
       <div className={s.split}>
+        {side && <>
+          <aside className={s.side} style={{ width: sideWidth }} aria-label="일정 패널"><CalendarSide day={selected} onPick={pick} nodes={nodes} project={project} /></aside>
+          <Splitter storageKey="calendar" defaultWidth={340} min={280} max={560} side="left" />
+        </>}
         <div className={s.main}>
           {view === 'day' ? <DayView day={anchor} nodes={shownNodes} todos={shownTodos} project={project} /> : (
             <div className={s.cal}>
@@ -112,10 +118,6 @@ export function CalendarPage() {
             </div>
           )}
         </div>
-        {side && <>
-          <Splitter storageKey="calendar" defaultWidth={340} min={280} max={560} />
-          <aside className={s.side} style={{ width: sideWidth }} aria-label="일정 패널"><CalendarSide day={selected} onPick={pick} nodes={nodes} project={project} /></aside>
-        </>}
       </div>
     </div>
   )

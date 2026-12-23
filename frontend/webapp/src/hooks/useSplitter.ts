@@ -7,25 +7,28 @@ export function useSplitWidth(key: string, def: number) {
   return useUiStore((s) => s.splits[key]) ?? def
 }
 
-export function useSplitter(key: string, def: number, min: number, max: number) {
+/** side = 너비를 저장하는 영역이 어느 쪽인지 (기본 오른쪽. 'left'면 감싸는 요소 왼쪽 끝 ~ 마우스 x) */
+export function useSplitter(key: string, def: number, min: number, max: number, side: 'left' | 'right' = 'right') {
   const width = useSplitWidth(key, def)
   const setSplit = useUiStore((s) => s.setSplit)
   const [active, setActive] = useState(false)
-  const [right, setRight] = useState(0)
+  const [edge, setEdge] = useState(0)
 
   const onPointerDown = (e: PointerEvent<HTMLElement>) => {
     if (e.button !== 0) return
     e.preventDefault()
     // 손잡이(.grip)의 부모가 두 영역을 감싸는 요소
     const wrap = e.currentTarget.parentElement?.parentElement
-    setRight(wrap?.getBoundingClientRect().right ?? innerWidth)
+    const r = wrap?.getBoundingClientRect()
+    setEdge(side === 'left' ? r?.left ?? 0 : r?.right ?? innerWidth)
     e.currentTarget.setPointerCapture(e.pointerId)
     document.body.dataset.dragging = 'resize'
     setActive(true)
   }
   const onPointerMove = (e: PointerEvent<HTMLElement>) => {
     if (!active) return
-    setSplit(key, Math.round(Math.min(max, Math.max(min, right - e.clientX))))
+    const w = side === 'left' ? e.clientX - edge : edge - e.clientX
+    setSplit(key, Math.round(Math.min(max, Math.max(min, w))))
   }
   const onPointerUp = (e: PointerEvent<HTMLElement>) => {
     if (!active) return

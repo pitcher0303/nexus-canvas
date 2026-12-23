@@ -1,4 +1,4 @@
-.bar { height: 58px; display: flex; align-items: center; gap: 12px; padding: 0 22px; background: rgba(255, 255, 255, .9); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); flex-shrink: 0; }
+.bar { position: relative; z-index: 40; height: 58px; display: flex; align-items: center; gap: 12px; padding: 0 22px; background: rgba(255, 255, 255, .9); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); flex-shrink: 0; }
 .proj { display: inline-flex; align-items: center; gap: 8px; font-weight: 650; min-width: 200px; border: 1px solid var(--line); border-radius: 9px; padding: 6px 10px; background: #fff; cursor: pointer; transition: border-color .15s; }
 .proj:hover { border-color: #cfd1f7; }
 .proj > span { flex: 1; text-align: left; }

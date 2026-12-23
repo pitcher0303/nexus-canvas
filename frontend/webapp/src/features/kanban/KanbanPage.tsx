@@ -1,6 +1,7 @@
 // KanbanPage (docs/react-spec/07-kanban.md): 고정 머리(보기·묶어 보기·컬럼 관리·새 노드 + 필터) + 보드
 import { Columns3, Plus } from 'lucide-react'
 import { useState } from 'react'
+import { useViewState } from '@/stores/viewState'
 import { Button } from '@/design/Button'
 import { SegmentedControl } from '@/design/choice'
 import { EmptyState } from '@/design/display'
@@ -24,10 +25,11 @@ export function KanbanPage() {
   const sprints = useSprints(pid).data ?? []
   const users = useUsers().data ?? []
   const actions = useNodeActions()
-  const [mode, setMode] = useState<'root' | 'all'>('root')
-  const [groupBy, setGroupBy] = useState<GroupBy>('status')
-  const [filter, setFilter] = useState(emptyFilter())
-  const [lines, setLines] = useState(true)
+  // 보던 상태는 다른 메뉴에 갔다 와도 유지
+  const [mode, setMode] = useViewState<'root' | 'all'>('kanban:mode', 'root')
+  const [groupBy, setGroupBy] = useViewState<GroupBy>('kanban:groupBy', 'status')
+  const [filter, setFilter] = useViewState('kanban:filter', emptyFilter())
+  const [lines, setLines] = useViewState('kanban:lines', true)
   const [columns, setColumns] = useState(false)
   if (!project) return <div className={s.page}><div className={s.sticky}><h1>칸반</h1></div><EmptyState text="프로젝트를 불러오는 중…" /></div>
 
@@ -66,7 +68,7 @@ export function KanbanPage() {
         <KanbanFilterBar filter={filter} onChange={setFilter} members={members} sprints={sprints} roots={roots}
           lines={mode === 'all' ? { on: lines, toggle: () => setLines(!lines) } : undefined} />
       </div>
-      <CardBoard project={project} nodes={nodes} roots={roots} mode={mode} lanes={lanes} lines={lines} onDrop={onDrop} />
+      <CardBoard project={project} nodes={nodes} roots={roots} mode={mode} lanes={lanes} lines={lines} onDrop={onDrop} scrollKey="kanban" />
       {columns && <ColumnManagerDialog project={project} onClose={() => setColumns(false)} />}
     </div>
   )

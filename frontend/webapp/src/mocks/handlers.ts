@@ -3,6 +3,7 @@
 import { http, HttpResponse, delay } from 'msw'
 import { ME, projects, sprints, users } from './seed/base'
 import { channels, messages, notifications } from './seed/chat'
+import { activityHandlers } from './activity'
 import { chatHandlers } from './chatMutations'
 import { mutationHandlers, store } from './mutations'
 
@@ -18,6 +19,7 @@ const db = {
 export const handlers = [
   ...mutationHandlers,
   ...chatHandlers,
+  ...activityHandlers,
   // 가짜 로그인: 있는 아이디 + 비밀번호 아무거나(빈 값 제외)
   http.post('/api/auth/login', async ({ request }) => {
     await wait()

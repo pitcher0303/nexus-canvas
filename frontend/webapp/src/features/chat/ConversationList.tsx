@@ -1,6 +1,7 @@
 // ConversationList: 찾기 · 안 읽은 대화만 · 새 대화 · 범위(전체/개인/프로젝트) · 전체 스레드 · 개인 대화 / 프로젝트 대화 2단
 import { BellOff, ChevronRight, MessagesSquare, Plus } from 'lucide-react'
-import { createElement, useState } from 'react'
+import { createElement } from 'react'
+import { useViewState } from '@/stores/viewState'
 import { Link, useNavigate } from 'react-router'
 import { IconButton } from '@/design/Button'
 import { FilterChip } from '@/design/choice'
@@ -24,10 +25,10 @@ export function ConversationList({ current }: { current: string }) {
   const projects = useProjects().data ?? []
   const users = useUsers().data ?? []
   const me = useMe().data
-  const [q, setQ] = useState('')
-  const [unreadOnly, setUnreadOnly] = useState(false)
-  const [scope, setScope] = useState('all')
-  const [folded, setFolded] = useState<Record<string, boolean>>({})
+  const [q, setQ] = useViewState('chat:q', '')
+  const [unreadOnly, setUnreadOnly] = useViewState('chat:unreadOnly', false)
+  const [scope, setScope] = useViewState('chat:scope', 'all')
+  const [folded, setFolded] = useViewState<Record<string, boolean>>('chat:folded', {})
   const name = (c: Channel) => roomName(c, users, me?.id)
   const keep = (c: Channel) => (!q.trim() || name(c).toLowerCase().includes(q.trim().toLowerCase())) && (!unreadOnly || c.unread > 0)
   const personal = channels.filter((c) => !c.projectId && keep(c)).sort((a, b) => Number(b.type === 'self') - Number(a.type === 'self') || a.type.localeCompare(b.type))

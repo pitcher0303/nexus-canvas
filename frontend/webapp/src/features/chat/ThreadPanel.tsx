@@ -1,6 +1,5 @@
 // ThreadPanel: 노드 스레드. 채팅 옆 패널(side)과 작은 창(window)이 같은 컴포넌트 (docs/react-spec/06-chat.md)
-import { useQuery } from '@tanstack/react-query'
-import { ExternalLink, Minus, MessageSquareShare, X } from 'lucide-react'
+import { ExternalLink, Minus, MessageSquareShare, MessagesSquare, X } from 'lucide-react'
 import { useState, type PointerEventHandler } from 'react'
 import { Button, IconButton } from '@/design/Button'
 import { Avatar, DueLabel } from '@/design/display'
@@ -25,9 +24,12 @@ export function ThreadPanel({ nodeId, variant, onClose, onMinimize, onHeadPointe
   const chat = useChatActions()
   const nodeActions = useNodeActions()
   const info = useNodeInfo(nodeId)
-  const threadQ = useQuery({ queryKey: ['thread-channel', nodeId], queryFn: () => chat.ensureThread(nodeId) })
-  const channels = useChannels().data ?? []
-  const channel = channels.find((c) => c.id === threadQ.data?.id) ?? threadQ.data
+  const channelsQ = useChannels()
+  const channels = channelsQ.data ?? []
+  // 스레드는 열기만으로 만들지 않는다. 없으면 [스레드 시작하기]를 눌러야 서버에 생긴다
+  const channel = channels.find((c) => c.type === 'thread' && c.nodeId === nodeId)
+  const [starting, setStarting] = useState(false)
+  const start = async () => { setStarting(true); try { await chat.ensureThread(nodeId) } finally { setStarting(false) } }
   const messages = useMessages(channel?.id ?? '').data ?? []
   const projectChannel = channels.find((c) => c.type === 'channel' && c.projectId === info.project?.id)
   const [alsoTo, setAlsoTo] = useState(false)
@@ -72,12 +74,18 @@ export function ThreadPanel({ nodeId, variant, onClose, onMinimize, onHeadPointe
         </div>
       )}
       {info.node && <ThreadFamily nodeId={nodeId} scope={scope} onScope={setScope} />}
-      <MessageList messages={scope === 'family' ? familyMessages : messages} compact={variant === 'window'} />
-      {closed ? (
+      {!channel && scope === 'self' ? (
+        <div className={s.thStart}>
+          <MessagesSquare size={28} />
+          <p>{channelsQ.isPending ? '불러오는 중…' : `${nodeId} 스레드가 아직 없어요`}</p>
+          {!channelsQ.isPending && <Button variant="primary" icon={MessagesSquare} disabled={starting || !info.node} onClick={() => void start()}>스레드 시작하기</Button>}
+        </div>
+      ) : <MessageList messages={scope === 'family' ? familyMessages : messages} compact={variant === 'window'} />}
+      {!channel ? null : closed ? (
         <div className={s.closedBar}>노드가 완료되어 스레드가 종료되었어요.{channel && <Button size="sm" onClick={() => void chat.setThreadClosed(channel.id, false)}>다시 열기</Button>}</div>
       ) : (
-        <SimpleComposer placeholder="스레드에 답글 (Enter 전송)" disabled={!channel}
-          onSend={(text) => channel && chat.sendMessage(channel.id, text, { alsoTo: alsoTo ? projectChannel?.id : null })}
+        <SimpleComposer placeholder="스레드에 답글 (Enter 전송 · # 노드 · @ 멤버)" members={channel.members} projectId={channel.projectId}
+          onSend={(text) => chat.sendMessage(channel.id, text, { alsoTo: alsoTo ? projectChannel?.id : null })}
           extra={projectChannel && <label className={s.also}><Checkbox size="sm" checked={alsoTo} onChange={setAlsoTo} />#{projectChannel.name} 채널에도 보내기</label>} />
       )}
     </section>

@@ -2,6 +2,7 @@
 import { differenceInCalendarDays, format, parseISO } from 'date-fns'
 import { AtSign, Bell, CalendarClock, CheckCheck, MessagesSquare, SquareKanban, UserPlus } from 'lucide-react'
 import { useState } from 'react'
+import { useViewState } from '@/stores/viewState'
 import { useNavigate, useParams } from 'react-router'
 import { pushNotice, openPushTarget } from '@/app/shell/pushStore'
 import { Button } from '@/design/Button'
@@ -26,7 +27,7 @@ export function NotificationsPage() {
   const navigate = useNavigate()
   const list = useNotifications().data ?? []
   const chat = useChatActions()
-  const [filter, setFilter] = useState<'all' | 'unread' | NotificationType>('all')
+  const [filter, setFilter] = useViewState<'all' | 'unread' | NotificationType>('notifications:filter', 'all')
   const [limit, setLimit] = useState(PAGE)
   const shown = list.filter((n) => filter === 'all' || (filter === 'unread' ? !n.read : n.type === filter)).sort((a, b) => b.at.localeCompare(a.at))
   const groups: [string, typeof shown][] = []

@@ -19,6 +19,17 @@ import { openDialog } from '@/stores/dialogs'
 import { ThreadLink } from './ThreadLink'
 import s from './chat.module.css'
 
+/** 답장 원글로 스크롤하고 잠깐 노랗게 강조 */
+function flashMessage(box: HTMLElement | null, id: string) {
+  const el = box?.querySelector<HTMLElement>(`[data-message="${id}"]`)
+  if (!el) { toast('원글이 목록에 없어요'); return }
+  el.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+  el.classList.remove(s.flash!)
+  void el.offsetWidth   // 애니메이션 다시 시작
+  el.classList.add(s.flash!)
+  window.setTimeout(() => el.classList.remove(s.flash!), 1700)
+}
+
 const minute = (iso: string) => iso.slice(0, 16)
 const size = (b: number) => (b > 1e6 ? `${(b / 1e6).toFixed(1)}MB` : `${Math.round(b / 1e3)}KB`)
 
@@ -73,7 +84,7 @@ export function MessageList({ messages, compact, room }: { messages: Message[]; 
               {!grouped && <div className={s.who}>{!mine && <b>{user?.name ?? '알 수 없음'}</b>}<time>{format(parseISO(m.at), 'HH:mm')}</time></div>}
               {m.fromThreadNodeId && <div className={s.from}>{m.fromThreadNodeId} 스레드에서 보낸 답글</div>}
               {orig && (
-                <button type="button" className={s.replyRef} onClick={() => box.current?.querySelector(`[data-message="${orig.id}"]`)?.scrollIntoView?.({ block: 'center' })}>
+                <button type="button" className={s.replyRef} onClick={() => flashMessage(box.current, orig.id)}>
                   <b>{users.find((u) => u.id === orig.userId)?.name}</b> {mdPlain(orig.text, 40)}
                 </button>
               )}

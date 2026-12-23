@@ -18,3 +18,11 @@
 .tog > svg { transition: transform .22s var(--ease); }
 .tog[aria-expanded='true'] > svg { transform: rotate(90deg); }
 .togSpace { width: 20px; flex-shrink: 0; }
+
+/* NodeRow (목업 row-link) */
+.link { display: flex; align-items: center; gap: 9px; padding: 7px 10px 7px 14px; border-radius: 9px; cursor: pointer; font-size: 13px; position: relative; transition: background .15s; }
+.link::before { content: ''; position: absolute; left: 4px; top: 8px; bottom: 8px; width: 3px; border-radius: 2px; background: var(--c); }
+.link:hover, .link:focus-visible { background: #f5f6fb; outline: none; }
+.linkId { font: 700 11.5px var(--mono); color: var(--pri); flex: none; }
+.linkTitle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-weight: 550; }
+.linkDone .linkTitle { color: var(--muted); text-decoration: line-through; }

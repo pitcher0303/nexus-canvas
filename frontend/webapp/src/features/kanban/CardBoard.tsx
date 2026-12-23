@@ -1,6 +1,7 @@
 // CardBoard: 칸반(상태 컬럼)과 스프린트 보드(스프린트 컬럼)가 같이 쓰는 보드. 컬럼·(선택)행·카드 끌기·가족 강조·연결선
 import { ChevronRight } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
+import { useScrollMemory } from '@/hooks/useScrollMemory'
 import { cx } from '@/design/cx'
 import { isDone, rootOf } from '@/domain/nodeRules'
 import type { Node, Project } from '@/domain/types'
@@ -22,10 +23,13 @@ interface Props {
   lanes: BoardLane[]     // 행 없이 보면 lanes 하나 (title 비움)
   lines: boolean
   onDrop: (nodeId: string, colKey: string, laneKey: string) => void
+  /** 스크롤 위치를 기억할 이름 (칸반 / 스프린트 보드) */
+  scrollKey: string
 }
 
-export function CardBoard({ project, nodes, roots, mode, lanes, lines, onDrop }: Props) {
+export function CardBoard({ project, nodes, roots, mode, lanes, lines, onDrop, scrollKey }: Props) {
   const scroller = useRef<HTMLDivElement>(null)
+  useScrollMemory(scrollKey, scroller)
   const familyFocus = useUiStore((st) => st.familyFocus)
   const [hoverRoot, setHoverRoot] = useState<string | null>(null)
   const [folded, setFolded] = useState<Record<string, boolean>>({})

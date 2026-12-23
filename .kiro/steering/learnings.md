@@ -25,3 +25,8 @@
 - 이 PC의 jsdom은 느리다: findBy 5초(asyncUtilTimeout), 테스트 30초 제한. 전체 테스트는 5분 넘게 걸린다.
 - jsdom에는 `ResizeObserver`·`elementFromPoint`가 없다. 끌기는 테스트에서 다루지 않고, 측정 코드는 없을 때 건너뛴다.
 - bash가 앞 터미널에서 도는 동안 Start-Sleep 등 다른 명령을 보내지 않는다(쌓였다가 다음 명령과 섞여 깨짐). 기다릴 때는 run.log를 다시 읽는다.
+- run.sh는 실행 후 task.sh를 task.done으로 바꾼다. 다시 돌릴 때는 task.sh를 새로 쓴다.
+- 화면 검토 피드백 반영: 보던 상태는 `stores/viewState.ts`의 `useViewState('화면:항목', 기본값)`, 스크롤은 `hooks/useScrollMemory.ts`, 메뉴별 마지막 주소는 Sidebar가 기억한다.
+- 스레드는 열기만으로 만들지 않는다. ThreadPanel에서 [스레드 시작하기]를 눌러야 `POST /threads/:nodeId`.
+- `# @` 메뉴는 `features/chat/useMention.ts` + `MentionMenu.tsx` 하나를 Composer·SimpleComposer가 같이 쓴다.
+- 노드 활동(시스템 기록·댓글·언급한 대화) 가짜 API는 `mocks/activity.ts`.

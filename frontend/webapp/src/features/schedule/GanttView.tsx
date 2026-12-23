@@ -11,17 +11,22 @@ import { useMe, useUsers } from '@/domain/api'
 import { childrenOf, descendantsOf, isDone, progressOf, rootOf, rootsOf, sprintOf } from '@/domain/nodeRules'
 import type { Node, Project, Sprint } from '@/domain/types'
 import { elementAt, usePointerDrag } from '@/hooks/usePointerDrag'
+import { useScrollMemory } from '@/hooks/useScrollMemory'
 import { familyColor } from '@/features/kanban/kanbanFilter'
 import { NodeTarget } from '@/features/node/NodeTarget'
+import { statusColor } from '@/features/node/useNodeInfo'
 import { useNodeActions } from '@/features/node/useNodeActions'
 import { openMenu, useContextMenuStore } from '@/shared/contextMenu'
 import { useUiStore } from '@/stores/ui'
+import { useViewState } from '@/stores/viewState'
 import { dayList, dayWidthFor, offsetOf, RANGES, rangeOf, shiftDay, type RangeKey } from './ganttRange'
 import { useBarDrag } from './useBarDrag'
 import { sprintMenuItems } from './useSprintActions'
 import s from './schedule.module.css'
 
 const LEFT = 320
+/** 행 높이 (.row height와 같게) */
+const ROW = 36
 type Mine = 'none' | 'hl' | 'only'
 
 export function GanttView({ project, nodes, sprints }: { project: Project; nodes: Node[]; sprints: Sprint[] }) {
@@ -30,10 +35,11 @@ export function GanttView({ project, nodes, sprints }: { project: Project; nodes
   const users = useUsers().data ?? []
   const expanded = useUiStore((st) => st.expanded)
   const setExpanded = useUiStore((st) => st.setExpanded)
-  const [range, setRange] = useState<RangeKey>('6w')
-  const [custom, setCustom] = useState<[string, string]>(['', ''])
-  const [mine, setMine] = useState<Mine>('none')
+  const [range, setRange] = useViewState<RangeKey>('gantt:range', '6w')
+  const [custom, setCustom] = useViewState<[string, string]>('gantt:custom', ['', ''])
+  const [mine, setMine] = useViewState<Mine>('gantt:mine', 'none')
   const wrap = useRef<HTMLDivElement>(null)
+  useScrollMemory('gantt', wrap)
   const [width, setWidth] = useState(1100)
   useLayoutEffect(() => {
     const el = wrap.current
@@ -84,6 +90,20 @@ export function GanttView({ project, nodes, sprints }: { project: Project; nodes
   const thin = dw < 22
   const tl = days.length * dw
   const curSprint = sprints.find((sp) => today >= sp.start && today <= sp.end)
+  // 펼친 대표 노드의 가족 묶음 상자 (목업 g-group): 대표 행 ~ 마지막 하위 행, 가족 전체 기간
+  const groups = rows.flatMap(({ node, depth }, i) => {
+    if (depth !== 0 || !expanded[node.id]) return []
+    let j = i
+    while (j + 1 < rows.length && rows[j + 1]!.depth > 0) j++
+    const fam = [node, ...descendantsOf(nodes, node.id)].filter((n) => n.start && n.due)
+    if (j === i || !fam.length) return []
+    const s0 = fam.reduce((a, n) => (n.start! < a ? n.start! : a), fam[0]!.start!)
+    const e0 = fam.reduce((a, n) => (n.due! > a ? n.due! : a), fam[0]!.due!)
+    const l = Math.max(0, x(s0)), r = Math.min(tl, x(e0) + dw)
+    if (r <= 0 || l >= tl) return []
+    return [{ id: node.id, top: i * ROW + 2, height: (j - i + 1) * ROW - 4, left: l - 4, width: r - l + 8, color: familyColor(roots, node.id),
+      label: `${node.id} 하위 ${descendantsOf(nodes, node.id).length}개 · ${format(parseISO(s0), 'M/d')}~${format(parseISO(e0), 'M/d')}` }]
+  })
 
   return (
     <div className={s.gantt}>
@@ -96,6 +116,7 @@ export function GanttView({ project, nodes, sprints }: { project: Project; nodes
         <Select aria-label="내 담당" value={mine} onChange={(e) => setMine(e.target.value as Mine)}>
           <option value="none">내 담당: 표시 안 함</option><option value="hl">내 담당: 강조</option><option value="only">내 것만 진하게</option>
         </Select>
+        <small className={s.sub}>{days.length}일 · 화면 너비 맞춤</small>
         <span style={{ flex: 1 }} />
         <Button size="sm" onClick={toggleAll}>{allOpen ? '모두 접기' : '모두 펼치기'}</Button>
         <Button size="sm" variant="primary" icon={Plus} onClick={() => actions.addRoot(undefined, project.id)}>새 대표 노드</Button>
@@ -111,12 +132,17 @@ export function GanttView({ project, nodes, sprints }: { project: Project; nodes
                   onContextMenu={(e) => openMenu(e, sprintMenuItems(sp), sp.name)} data-hint={`${sp.name}|우클릭: 이름·기간 편집 · 삭제`}>{sp.name}</div>
               })}
             </div>
+            {/* 월 표시는 스프린트 띠와 겹치지 않게 따로 한 줄 */}
+            <div className={s.months}>
+              {days.filter((d, i) => i === 0 || d.endsWith('-01')).map((d, k) => <span key={d} style={{ left: x(d) }}>{format(parseISO(d), k === 0 || d.endsWith('01-01') ? 'yyyy년 M월' : 'M월')}</span>)}
+              {today >= from && today <= to && <i className={s.todayFlag} style={{ left: x(today) + dw / 2 }}>오늘 {format(parseISO(today), 'M/d')}</i>}
+            </div>
             <div className={s.days}>
               {days.map((d) => {
                 const dt = parseISO(d), wd = dt.getDay(), first = dt.getDate() === 1
                 const show = !thin || wd === 1 || first
-                return <div key={d} className={cx(s.day, (wd === 0 || wd === 6) && s.weekend, d === today && s.today)} title={d}>
-                  {(first || d === from) && <span className={s.month}>{format(dt, 'M월')}</span>}{show ? dt.getDate() : ''}
+                return <div key={d} className={cx(s.day, (wd === 0 || wd === 6) && s.weekend, d === today && s.today, d === today && thin && s.todayThin)} title={d}>
+                  {show && d !== today ? dt.getDate() : d === today && !thin ? dt.getDate() : ''}
                 </div>
               })}
             </div>
@@ -124,6 +150,11 @@ export function GanttView({ project, nodes, sprints }: { project: Project; nodes
         </div>
         <div className={s.body} style={{ width: LEFT + tl }}>
           {today >= from && today <= to && <div className={s.todayLine} style={{ left: LEFT + x(today) + dw / 2 }} />}
+          {groups.map((g) => (
+            <div key={g.id} className={s.group} style={{ top: g.top, height: g.height, left: LEFT + g.left, width: g.width, '--fam': g.color } as CSSProperties} aria-hidden="true">
+              <span>{g.label}</span>
+            </div>
+          ))}
           {rows.map(({ node, depth }) => {
             const kids = childrenOf(nodes, node.id)
             const root = rootOf(nodes, node.id)
@@ -138,7 +169,9 @@ export function GanttView({ project, nodes, sprints }: { project: Project; nodes
                     ? <button type="button" className={s.tog} aria-expanded={!!expanded[node.id]} aria-label={expanded[node.id] ? '접기' : '펼치기'}
                         onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); setExpanded(node.id, !expanded[node.id]) }}><ChevronRight size={14} /></button>
                     : <span className={s.togSpace} />}
+                  <i className={s.stDot} style={{ background: statusColor(project, node.statusId) }} />
                   <b>{node.id}</b><span className={cx(s.title, isDone(project, node) && s.doneText)}>{node.title}</span>
+                  {mine !== 'none' && mineRow && <span className={s.meTag}>나</span>}
                   {kids.length > 0 && <small className={s.kids}>{kids.length}</small>}
                   {user && <Avatar user={user} size={20} />}
                 </NodeTarget>
@@ -153,6 +186,7 @@ export function GanttView({ project, nodes, sprints }: { project: Project; nodes
           <button type="button" className={s.addRoot} onClick={() => actions.addRoot(undefined, project.id)}><Plus size={14} />새 대표 노드</button>
         </div>
       </div>
+      <p className={s.hint}>💡 막대를 끌면 일정 이동(하위 함께) · 오른쪽 끝을 끌면 마감 변경 · 더블클릭 = 기간 편집 · 왼쪽 행을 끌면 순서·상위 변경 · 빈 곳 우클릭 = 그날 시작하는 새 노드 · 스프린트 띠 우클릭 = 스프린트 편집</p>
     </div>
   )
 }
@@ -169,9 +203,10 @@ function Bar({ node, project, nodes, sprints, start, due, left, width, isParent,
   const done = isDone(project, node)
   const progress = progressOf(nodes, project, node.id)
   const sp = sprintOf(sprints, { projectId: node.projectId, start })
+  // 막대 색 = 상태 색 (칸반 카드·노드 칩과 같은 색)
   return (
     <NodeTarget nodeId={node.id} context="ganttBar" className={cx(s.bar, isParent && s.parentBar, done && s.barDone, mine && s.barMine)}
-      style={{ left, width: Math.max(width, 6), '--p': `${Math.round((progress ?? 0) * 100)}%` } as CSSProperties}
+      style={{ left, width: Math.max(width, 6), '--p': `${Math.round((progress ?? 0) * 100)}%`, '--c': statusColor(project, node.statusId) } as CSSProperties}
       extra={{ onPointerDown: (e: RPointerEvent<HTMLElement>) => onDrag(e, node, 'move'), onDoubleClick: () => actions.editPeriod(node.id), 'aria-label': `${node.id} ${start}~${due}${sp ? ` · ${sp.name}` : ''}` }}>
       {!isParent && <span className={s.barText}>{node.title}</span>}
       {mine && <span className={s.meTag}>나</span>}

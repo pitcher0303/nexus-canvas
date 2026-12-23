@@ -8,6 +8,7 @@ import { CountBadge, ProgressBar } from '@/design/display'
 import { SearchInput } from '@/design/inputs'
 import { useAllNodes, useChannels, useMe, useProjects } from '@/domain/api'
 import { isDone } from '@/domain/nodeRules'
+import { projectColor } from '@/domain/projectColor'
 import { useProjectActions } from '@/domain/projects'
 import type { Project } from '@/domain/types'
 import { useUiStore } from '@/stores/ui'
@@ -47,11 +48,11 @@ export function HomePage() {
         <div className={s.rows}>
           {sorted.map(({ p, progress, mine, unread }, i) => (
             <div key={p.id}>
-              {(i === 0 && p.pinned) && <div className={s.group}>즐겨찾기</div>}
-              {!p.pinned && (i === 0 || sorted[i - 1]!.p.pinned) && <div className={s.group}>활동순</div>}
+              {(i === 0 && p.pinned) && <div className={s.group}>⭐ 즐겨찾기</div>}
+              {!p.pinned && (i === 0 || sorted[i - 1]!.p.pinned) && <div className={s.group}>🔥 활동순</div>}
               <div role="button" tabIndex={0} className={cx(s.row, p.id === current?.id && s.on)} onClick={() => setProject(p.id)}
                 onKeyDown={(e) => { if (e.key === 'Enter') setProject(p.id) }} aria-current={p.id === current?.id}>
-                <b className={s.key}>{p.key}</b>
+                <b className={s.key} style={{ background: projectColor(projects, p.id) }}>{p.key}</b>
                 <span className={s.name}>{p.name}<ProgressBar value={progress} width={60} /></span>
                 {mine > 0 && <small className={s.mine} title="내 진행 중 노드">{mine}</small>}
                 <CountBadge count={unread} />

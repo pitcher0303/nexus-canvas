@@ -3,7 +3,9 @@ import { useQuery } from '@tanstack/react-query'
 import { ChartGantt, CalendarDays, Check, CircleCheck, ExternalLink, Folder, Hash, House, LayoutTemplate, ListPlus, MessageSquare, MessagesSquare, PanelLeft, Pin, Plus, SquareKanban, Bell, CalendarArrowUp, type LucideIcon, User } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { api, useAllNodes, useChannels, useMe, useProjects, useTodos, useUsers } from '@/domain/api'
+import { projectColor } from '@/domain/projectColor'
 import type { Message } from '@/domain/types'
+import { statusColor } from '@/features/node/useNodeInfo'
 import { roomIcon, roomName } from '@/features/chat/room'
 import { useNodeActions } from '@/features/node/useNodeActions'
 import { todoDateText } from '@/features/todo/todoMenu'
@@ -20,6 +22,20 @@ export interface PaletteItem {
   icon: LucideIcon
   label: string
   sub?: string
+  /** 노드 번호처럼 라벨 앞에 붙는 고정폭 글자 */
+  code?: string
+  /** 상태 색 점 */
+  dot?: string
+  /** 프로젝트 태그 */
+  tag?: { text: string; color: string }
+  /** 사람 아바타(아이콘 대신 그린다) */
+  avatar?: { name: string; color: string }
+  /** 오른쪽 아바타(담당자 등) */
+  owner?: { name: string; color: string }
+  /** 안 읽은 수 */
+  count?: number
+  /** Todo 체크 상자 (true = 완료) */
+  check?: boolean
   primary: () => void
   actions?: MenuItem[]
 }
@@ -45,9 +61,15 @@ export function usePaletteItems(query: string): PaletteItem[] {
   const msgs = useQuery({ queryKey: ['search', 'messages', q], queryFn: () => api<Message[]>(`/search/messages?q=${encodeURIComponent(q)}`), enabled: searchMsgs }).data ?? []
   const limit = scope ? 30 : 5
   const want = (s: string) => !scope || scope === s
+  const projTag = (pid: string) => {
+    const p = projects.find((x) => x.id === pid)
+    return p ? { text: p.key, color: projectColor(projects, pid) } : undefined
+  }
 
   const nodeItems: PaletteItem[] = !want('#') ? [] : nodes.filter((n) => has(q, n.id, n.title)).slice(0, limit).map((n) => ({
-    kind: 'node', id: n.id, icon: Hash, label: `${n.id} ${n.title}`, sub: projects.find((p) => p.id === n.projectId)?.name,
+    kind: 'node', id: n.id, icon: Hash, label: n.title, code: n.id,
+    dot: statusColor(projects.find((p) => p.id === n.projectId), n.statusId),
+    tag: projTag(n.projectId), owner: users.find((u) => u.id === n.assigneeId),
     primary: () => na.open(n.id),
     actions: [
       { icon: ExternalLink, label: '상세', run: () => na.open(n.id) },
@@ -58,7 +80,9 @@ export function usePaletteItems(query: string): PaletteItem[] {
     ],
   }))
   const roomItems: PaletteItem[] = !want('@') ? [] : channels.filter((c) => c.type !== 'thread' && has(q, roomName(c, users, me?.id))).slice(0, limit).map((c) => ({
-    kind: 'room', id: c.id, icon: roomIcon(c), label: roomName(c, users, me?.id), sub: projects.find((p) => p.id === c.projectId)?.name,
+    kind: 'room', id: c.id, icon: roomIcon(c), label: roomName(c, users, me?.id),
+    tag: c.projectId ? projTag(c.projectId) : undefined, count: c.unread || undefined,
+    avatar: c.type === 'dm' ? users.find((u) => u.id !== me?.id && c.members.includes(u.id)) : undefined,
     primary: () => openRoom(c.id, { mini: true }),
     actions: [
       { icon: MessageSquare, label: '작은 창으로 열기', run: () => openRoom(c.id, { mini: true }) },
@@ -67,13 +91,14 @@ export function usePaletteItems(query: string): PaletteItem[] {
   }))
   const dmOf = (uid: string) => channels.find((c) => c.type === 'dm' && c.members.includes(uid))
   const personItems: PaletteItem[] = !want('@') ? [] : users.filter((u) => u.id !== me?.id && has(q, u.name, u.loginId)).slice(0, limit).map((u) => ({
-    kind: 'person', id: u.id, icon: User, label: u.name, sub: u.loginId,
+    kind: 'person', id: u.id, icon: User, label: u.name, sub: u.loginId, avatar: u, count: dmOf(u.id)?.unread || undefined,
     primary: () => { const dm = dmOf(u.id); if (dm) openRoom(dm.id, { mini: true }); else toast(`${u.name}님과의 1:1 대화는 채팅 화면에서 만들 수 있어요`) },
   }))
   const msgItems: PaletteItem[] = !searchMsgs ? [] : msgs.slice(0, limit).map((m) => {
     const c = channels.find((x) => x.id === m.channelId)
     return {
       kind: 'message', id: m.id, icon: MessageSquare, label: m.text.replace(/\s+/g, ' ').slice(0, 80),
+      avatar: users.find((u) => u.id === m.userId),
       sub: `${roomName(c, users, me?.id)} · ${users.find((u) => u.id === m.userId)?.name ?? ''}`,
       primary: () => openRoom(m.channelId, { mini: true }),
       actions: [
@@ -83,7 +108,7 @@ export function usePaletteItems(query: string): PaletteItem[] {
     }
   })
   const todoItems: PaletteItem[] = !want('!') ? [] : todos.filter((t) => has(q, t.title)).slice(0, limit).map((t) => ({
-    kind: 'todo', id: t.id, icon: CircleCheck, label: t.title, sub: `${todoDateText(t)}${t.done ? ' · 완료' : ''}`,
+    kind: 'todo', id: t.id, icon: CircleCheck, label: t.title, sub: todoDateText(t), check: t.done,
     primary: () => ta.open(t.id),
     actions: [
       { icon: Check, label: t.done ? '완료 되돌리기' : '완료', run: () => void ta.toggleDone(t.id) },

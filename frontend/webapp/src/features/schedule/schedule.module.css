@@ -21,10 +21,20 @@
 .weekend { color: #b4b8cc; background: #fafbfd; }
 .today { color: #fff; font-weight: 700; }
 .today::before { content: ''; position: absolute; inset: 4px 1px; border-radius: 6px; background: var(--bad); z-index: -1; }
-.month { position: absolute; left: 2px; top: -12px; font-size: 10px; font-weight: 700; color: var(--pri); white-space: nowrap; line-height: 1; }
+/* 월 줄: 스프린트 띠 아래, 날짜 위 */
+.months { position: relative; height: 18px; border-bottom: 1px solid var(--line-2); }
+.months > span { position: absolute; top: 0; padding: 0 6px; font-size: 11px; font-weight: 700; color: var(--pri); line-height: 18px; white-space: nowrap; border-left: 2px solid var(--pri); }
+.todayFlag { position: absolute; top: 1px; transform: translateX(-50%); font-style: normal; font-size: 10.5px; font-weight: 700; color: #fff; background: var(--bad); border-radius: 8px; padding: 0 6px; line-height: 16px; white-space: nowrap; z-index: 1; box-shadow: 0 1px 3px rgba(239, 68, 68, .35); }
+/* 날짜 칸이 좁을 때(3개월 등): 숫자 대신 빨간 세로 막대로 오늘 표시 */
+.todayThin::before { inset: 3px 0; border-radius: 3px; }
+/* 가족 묶음 상자 (목업 g-group) */
+.group { position: absolute; z-index: 0; pointer-events: none; border: 1.5px dashed var(--fam); border-radius: 10px; background: color-mix(in srgb, var(--fam) 5%, transparent); }
+.group > span { position: absolute; right: 10px; bottom: -9px; font-size: 10.5px; font-weight: 700; color: var(--fam); background: #fff; padding: 0 6px; border-radius: 6px; line-height: 16px; white-space: nowrap; }
+.stDot { flex: none; width: 8px; height: 8px; border-radius: 50%; }
+.hint { margin: 8px 2px 0; font-size: 12px; color: var(--muted); }
 
 .body { position: relative; min-width: 100%; }
-.todayLine { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--bad); opacity: .5; z-index: 1; pointer-events: none; }
+.todayLine { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--bad); opacity: .75; z-index: 1; pointer-events: none; }
 .row { display: flex; height: 36px; border-bottom: 1px solid var(--line-2); }
 .row:hover { background: #fafbfd; }
 .left { --fam: var(--pri); position: sticky; left: 0; z-index: 2; width: var(--left); flex-shrink: 0; display: flex; align-items: center; gap: 6px; padding-right: 10px; background: inherit; background-color: #fff; border-right: 1px solid var(--line); box-shadow: inset 3px 0 0 var(--fam); font-size: 13px; cursor: grab; outline: none; touch-action: none; }
@@ -40,20 +50,22 @@
 .tog > svg { transition: transform .2s var(--ease); }
 .tog[aria-expanded='true'] > svg { transform: rotate(90deg); }
 .togSpace { width: 20px; flex-shrink: 0; }
-.mine .left { box-shadow: inset 3px 0 0 var(--mine); }
+.mine .left, .row.mine:hover .left { box-shadow: inset 4px 0 0 var(--mine); background-color: color-mix(in srgb, var(--mine) 12%, #fff); font-weight: 650; }
+.mine .track { background-color: color-mix(in srgb, var(--mine) 5%, transparent); }
+.left > .meTag { margin-left: 0; }
 .faded { opacity: .38; }
 
 .track { position: relative; flex-shrink: 0; background-image: linear-gradient(to right, var(--line-2) 1px, transparent 1px); background-size: var(--dw) 100%; }
-.bar { position: absolute; top: 7px; height: 22px; border-radius: 6px; background: linear-gradient(180deg, #7b7bf5, var(--pri)); color: #fff; font-size: 11.5px; font-weight: 600; display: flex; align-items: center; padding: 0 8px; cursor: grab; outline: none; touch-action: none; box-shadow: var(--sh-1); white-space: nowrap; transition: box-shadow .15s; animation: grow .45s var(--ease) both; transform-origin: left; }
+.bar { --c: var(--pri); position: absolute; z-index: 1; top: 7px; height: 22px; border-radius: 6px; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 72%, #fff), var(--c)); color: #fff; font-size: 11.5px; font-weight: 600; display: flex; align-items: center; padding: 0 8px; cursor: grab; outline: none; touch-action: none; box-shadow: var(--sh-1); white-space: nowrap; transition: box-shadow .15s; animation: grow .45s var(--ease) both; transform-origin: left; }
 .bar:hover, .bar:focus-visible { box-shadow: var(--sh-2), 0 0 0 2px var(--pri-ring); }
 .barText { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .barDone { background: linear-gradient(180deg, #4ade80, var(--ok)); }
 .barMine { outline: 2px solid var(--mine); outline-offset: 1px; }
 .meTag { margin-left: auto; font-size: 10px; background: var(--mine); color: #fff; border-radius: 4px; padding: 0 4px; }
-.parentBar { top: 13px; height: 10px; border-radius: 2px; padding: 0; background: linear-gradient(to right, var(--pri) var(--p), #c7c8f7 var(--p)); overflow: visible; }
-.parentBar::before, .parentBar::after { content: ''; position: absolute; bottom: -5px; border: 5px solid transparent; border-top-color: var(--pri); }
-.parentBar::before { left: 0; border-left-color: var(--pri); }
-.parentBar::after { right: 0; border-right-color: var(--pri); }
+.parentBar { top: 13px; height: 10px; border-radius: 2px; padding: 0; background: linear-gradient(to right, var(--c) var(--p), color-mix(in srgb, var(--c) 30%, #fff) var(--p)); overflow: visible; }
+.parentBar::before, .parentBar::after { content: ''; position: absolute; bottom: -5px; border: 5px solid transparent; border-top-color: var(--c); }
+.parentBar::before { left: 0; border-left-color: var(--c); }
+.parentBar::after { right: 0; border-right-color: var(--c); }
 .barLabel { position: absolute; left: calc(100% + 8px); top: -5px; color: var(--text); font-size: 12px; font-weight: 600; }
 .handle { position: absolute; right: -3px; top: 0; bottom: 0; width: 8px; cursor: ew-resize; }
 .noDate { position: absolute; top: 7px; height: 22px; border: 1px dashed #c5c9d8; background: #fff; color: var(--muted); font-size: 11.5px; border-radius: 6px; padding: 0 8px; cursor: pointer; white-space: nowrap; }

@@ -34,7 +34,7 @@ describe('노드 미리보기', () => {
     const row = (await within(panel).findByText('파일 첨부 업로드')).closest('[data-node]')!
     fireEvent.contextMenu(row)
     const menu = screen.getByRole('menu', { name: 'NX-105 파일 첨부 업로드' })
-    for (const label of ['노드 상세', '노드 스레드 열기', 'Todo로 추가…', '기간 편집', '완료로 표시', '하위 노드 추가', '새 상위 노드로 묶기'])
+    for (const label of ['노드 상세', '노드 스레드 열기', 'Todo로 추가…', '기간 편집', 'ID 복사', '완료로 표시', '하위 노드 추가', '새 상위 노드로 묶기'])
       expect(within(menu).getByRole('menuitem', { name: new RegExp(label) })).toBeInTheDocument()
   })
 })

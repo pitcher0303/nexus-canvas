@@ -1,11 +1,14 @@
 /* 캘린더 (목업 calendar.css, round7.css) */
-.page { padding: 18px 26px 24px; display: flex; flex-direction: column; min-height: 100%; }
+.page { padding: 18px 26px 24px; display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
 .head > h1 { margin: 0 6px; min-width: 150px; }
-.split { display: flex; align-items: flex-start; gap: 0; }
-.main { flex: 1; min-width: 0; padding-right: 14px; }
-.side { flex-shrink: 0; padding-left: 14px; }
-.cal { background: #fff; border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: var(--sh-1); overflow: hidden; }
+/* 왼쪽 일정 패널 | 손잡이 | 달력(남은 너비·높이 전부) */
+.split { flex: 1; min-height: 0; display: flex; align-items: stretch; gap: 0; }
+.main { flex: 1; min-width: 0; padding-left: 14px; overflow: auto; display: flex; flex-direction: column; }
+.side { flex-shrink: 0; padding-right: 14px; overflow: auto; }
+.cal { flex: 1; display: flex; flex-direction: column; min-height: max-content; background: #fff; border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: var(--sh-1); overflow: hidden; }
+.cal > div:not(.dow) { flex: 1; display: flex; flex-direction: column; }
+.cal > div:not(.dow) > .week { flex: 1; }
 .dow { display: grid; grid-template-columns: repeat(7, 1fr); border-bottom: 1px solid var(--line); background: #fafbfd; font-size: 12px; font-weight: 700; color: var(--muted); }
 .dow > span { padding: 7px 10px; }
 .dow > span:first-child { color: var(--bad); }
@@ -47,6 +50,8 @@ body[data-dragging] [data-cal-bar] { pointer-events: none; }
 .miniDow { font-size: 11px; color: var(--muted); font-weight: 700; padding: 2px 0; }
 .miniDay { position: relative; border: 0; background: none; border-radius: 8px; padding: 5px 0 7px; font-size: 12px; cursor: pointer; color: var(--text); }
 .miniDay:hover { background: #f3f4f8; }
+.miniDay.isToday:hover { background: #b91c1c; color: #fff; }
+.miniDay.isToday > i { background: #fff; }
 .miniDay.other { color: #c5c9d8; background: none; }
 .miniDay.selected { box-shadow: inset 0 0 0 2px var(--pri); }
 .miniDay > i { position: absolute; left: 50%; bottom: 2px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--pri); }

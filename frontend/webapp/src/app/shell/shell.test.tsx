@@ -42,6 +42,16 @@ describe('작은 창', () => {
     await userEvent.click(screen.getByRole('button', { name: 'NX-103 스레드' }))
     expect(await screen.findByRole('region', { name: '작은 창' })).toBeInTheDocument()
   })
+
+  it('스레드가 없는 노드는 열기만으로 만들지 않고 [스레드 시작하기]를 눌러야 생긴다', async () => {
+    await ready()
+    act(() => openThread('NX-104'))
+    const win = await screen.findByRole('region', { name: '작은 창' })
+    expect(await within(win).findByText('NX-104 스레드가 아직 없어요')).toBeInTheDocument()
+    expect(within(win).queryByLabelText('메시지 입력')).not.toBeInTheDocument()
+    await userEvent.click(within(win).getByRole('button', { name: '스레드 시작하기' }))
+    expect(await within(win).findByLabelText('메시지 입력')).toBeInTheDocument()
+  })
 })
 
 describe('알림 벨', () => {

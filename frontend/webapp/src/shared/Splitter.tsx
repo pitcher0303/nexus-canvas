@@ -5,10 +5,10 @@ import { cx } from '@/design/cx'
 import { useSplitter } from '@/hooks/useSplitter'
 import s from './Splitter.module.css'
 
-export interface SplitterProps { storageKey: string; defaultWidth: number; min: number; max: number }
+export interface SplitterProps { storageKey: string; defaultWidth: number; min: number; max: number; side?: 'left' | 'right' }
 
-export function Splitter({ storageKey, defaultWidth, min, max }: SplitterProps) {
-  const { width, active, handlers } = useSplitter(storageKey, defaultWidth, min, max)
+export function Splitter({ storageKey, defaultWidth, min, max, side }: SplitterProps) {
+  const { width, active, handlers } = useSplitter(storageKey, defaultWidth, min, max, side)
   return (
     <div className={s.grip}>
       <button type="button" className={cx(s.btn, active && s.active)} {...handlers}

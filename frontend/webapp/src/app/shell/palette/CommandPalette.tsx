@@ -1,14 +1,33 @@
-// CommandPalette: 화면 가운데 검색·명령 창 (docs/react-spec/03-app-shell.md)
+﻿// CommandPalette: 화면 가운데 검색·명령 창 (docs/react-spec/03-app-shell.md)
 // 열기: Ctrl/⌘+K · 입력 중이 아닐 때 / 또는 # @ $ ! > · 상단 검색 버튼. ↑↓ 이동, Enter 기본 동작, → (끝에서)·우클릭·⋯ = 동작 메뉴, Esc 닫기
-import { Ellipsis, Search } from 'lucide-react'
-import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
+import { Check, CircleCheck, Ellipsis, Hash, MessageSquare, MessagesSquare, Search, SquareTerminal, User, type LucideIcon } from 'lucide-react'
+import { createElement, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { cx } from '@/design/cx'
+import { Avatar } from '@/design/display'
 import { isComposing } from '@/hooks/useComposition'
 import { openMenu, useContextMenuStore } from '@/shared/contextMenu'
 import { parseQuery, SCOPES, usePaletteStore } from '@/stores/palette'
 import { groupName, usePaletteItems, type PaletteItem } from './usePaletteItems'
 import s from './CommandPalette.module.css'
+
+const SCOPE_ICON: Record<string, LucideIcon> = { '': Search, '#': Hash, '@': User, '$': MessageSquare, '!': CircleCheck, '>': SquareTerminal }
+const GROUP_ICON: Record<PaletteItem['kind'], LucideIcon> = { node: Hash, room: MessagesSquare, person: User, message: MessageSquare, todo: CircleCheck, command: SquareTerminal }
+const TINT: Record<PaletteItem['kind'], string> = { node: '#4f46e5', room: '#ea580c', person: '#0891b2', message: '#ea580c', todo: '#16a34a', command: '#6b7280' }
+
+/** 왼쪽 표시: 아바타 > Todo 체크 상자 > 색 있는 아이콘 상자 */
+function Lead({ it }: { it: PaletteItem }) {
+  if (it.avatar) return <Avatar user={it.avatar} size={24} />
+  if (it.check !== undefined) return <span className={cx(s.cb, it.check && s.cbOn)} aria-hidden>{it.check && <Check size={12} strokeWidth={3} />}</span>
+  return <span className={s.ic} style={{ '--c': TINT[it.kind] } as CSSProperties}>{createElement(it.icon, { size: 14 })}</span>
+}
+
+/** 검색어 부분을 <mark>로 */
+function Marked({ text, q }: { text: string; q: string }) {
+  const i = q ? text.toLowerCase().indexOf(q.toLowerCase()) : -1
+  if (i < 0) return <>{text}</>
+  return <>{text.slice(0, i)}<mark>{text.slice(i, i + q.length)}</mark>{text.slice(i + q.length)}</>
+}
 
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))
 
@@ -38,7 +57,7 @@ export function CommandPalette() {
 function PaletteBox({ query, setQuery, hide }: { query: string; setQuery: (q: string) => void; hide: () => void }) {
   const items = usePaletteItems(query)
   const [sel, setSel] = useState(0)
-  const [scope] = parseQuery(query)
+  const [scope, q] = parseQuery(query)
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const cur = Math.min(sel, Math.max(0, items.length - 1))
@@ -74,7 +93,7 @@ function PaletteBox({ query, setQuery, hide }: { query: string; setQuery: (q: st
             onChange={(e) => { setQuery(e.target.value); setSel(0) }} onKeyDown={onKeyDown} />
         </div>
         <div className={s.scopes}>
-          {SCOPES.map((sc) => <button key={sc.key} type="button" aria-pressed={scope === sc.key} onClick={() => setScope(sc.key)}>{sc.label}</button>)}
+          {SCOPES.map((sc) => <button key={sc.key} type="button" aria-pressed={scope === sc.key} onClick={() => setScope(sc.key)}>{createElement(SCOPE_ICON[sc.key] ?? Search, { size: 13 })}{sc.label}</button>)}
         </div>
         <div ref={list} id="palette-list" className={s.list} role="listbox" aria-label="결과">
           {items.length === 0 && <div className={s.empty}>결과가 없어요</div>}
@@ -82,12 +101,19 @@ function PaletteBox({ query, setQuery, hide }: { query: string; setQuery: (q: st
             const head = i === 0 || items[i - 1]!.kind !== it.kind
             return (
               <div key={`${it.kind}:${it.id}`}>
-                {head && <div className={s.group}>{groupName(it.kind)}</div>}
+                {head && <div className={s.group}>{createElement(GROUP_ICON[it.kind], { size: 12 })}{groupName(it.kind)}<span>{items.filter((x) => x.kind === it.kind).length}</span></div>}
                 <div id={`pal-${i}`} role="option" aria-selected={i === cur} className={cx(s.item, i === cur && s.on)}
                   onMouseMove={() => setSel(i)} onClick={() => run(it)} onContextMenu={(e) => actionsMenu(it, e)}>
-                  <it.icon size={16} />
-                  <span className={s.label}>{it.label}</span>
+                  <Lead it={it} />
+                  <span className={s.label}>
+                    {it.dot && <i className={s.dot} style={{ background: it.dot }} />}
+                    {it.code && <><span className={s.code}>{it.code}</span>{' '}</>}
+                    <Marked text={it.label} q={q} />
+                  </span>
+                  {it.tag && <span className={s.tag} style={{ '--c': it.tag.color } as CSSProperties}>{it.tag.text}</span>}
                   {it.sub && <span className={s.sub}>{it.sub}</span>}
+                  {it.owner && <Avatar user={it.owner} size={20} />}
+                  {it.count ? <span className={s.cnt} aria-label={`안 읽음 ${it.count}`}>{it.count}</span> : null}
                   {it.actions && <button type="button" className={s.more} aria-label="동작 메뉴" onClick={(e) => { e.stopPropagation(); actionsMenu(it, e) }}><Ellipsis size={15} /></button>}
                 </div>
               </div>
