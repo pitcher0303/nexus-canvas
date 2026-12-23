@@ -6,6 +6,7 @@ import { useToastStore } from '@/design/toast'
 import { handlers, resetUsers } from '@/mocks/handlers'
 import { resetActivity } from '@/mocks/activity'
 import { resetChat } from '@/mocks/chatMutations'
+import { resetFiles } from '@/mocks/files'
 import { resetStore } from '@/mocks/mutations'
 import { useContextMenuStore } from '@/shared/contextMenu'
 import { useDialogs } from '@/stores/dialogs'
@@ -21,7 +22,7 @@ configure({ asyncUtilTimeout: 10_000 })
 export const server = setupServer(...handlers)
 beforeAll(() => server.listen())
 afterEach(() => {
-  server.resetHandlers(); cleanup(); localStorage.clear(); resetStore(); resetChat(); resetActivity(); resetUsers()
+  server.resetHandlers(); cleanup(); localStorage.clear(); resetStore(); resetChat(); resetActivity(); resetUsers(); resetFiles()
   // 전역 저장소는 테스트마다 처음 상태로
   useUiStore.setState(useUiStore.getInitialState(), true)
   useToastStore.setState(useToastStore.getInitialState(), true)

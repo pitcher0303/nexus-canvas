@@ -16,6 +16,7 @@ import { Markdown } from '@/shared/Markdown'
 import { MarkdownEditor } from '@/shared/MarkdownEditor'
 import { useUiStore } from '@/stores/ui'
 import { NodeActivity } from './NodeActivity'
+import { NodeFiles } from './NodeFiles'
 import { nodeMenuItems } from './nodeMenu'
 import { NodeTree } from './NodeTree'
 import { useNodeActions } from './useNodeActions'
@@ -111,6 +112,8 @@ export function NodePeek({ nodeId, full }: { nodeId: string; full?: boolean }) {
           </>
         ) : node.desc.trim() ? <Markdown source={node.desc} onNodeClick={(id) => actions.open(id)} /> : <p className={s.muted}>내용이 없어요</p>}
       </section>
+
+      <NodeFiles node={node} />
 
       <section className={s.sec}>
         <h3><Network size={14} className={s.hIc} />연결 구조</h3>

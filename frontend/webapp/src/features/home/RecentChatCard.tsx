@@ -5,6 +5,7 @@ import { EmptyState } from '@/design/display'
 import { api, qk, useChannels, useUsers } from '@/domain/api'
 import type { Message } from '@/domain/types'
 import { mdPlain } from '@/shared/renderMarkdown'
+import { filesLabel } from '@/features/files/upload'
 import { openRoom } from '@/shared/openRoom'
 import s from './home.module.css'
 
@@ -22,7 +23,7 @@ export function RecentChatCard({ projectId }: { projectId: string }) {
         const c = chans.find((x) => x.id === m.channelId)
         return (
           <button key={m.id} type="button" className={s.chat} onClick={() => openRoom(m.channelId, { mini: true })}>
-            <b>{users.find((u) => u.id === m.userId)?.name}</b><span>{mdPlain(m.text, 50)}</span>
+            <b>{users.find((u) => u.id === m.userId)?.name}</b><span>{mdPlain(m.text, 50) || filesLabel(m.files)}</span>
             <small>#{c?.name} · {format(parseISO(m.at), 'HH:mm')}</small>
           </button>
         )

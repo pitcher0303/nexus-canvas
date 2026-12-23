@@ -1,6 +1,6 @@
 // API 클라이언트 + TanStack Query 훅. 화면은 fetch를 직접 쓰지 않고 여기 훅만 쓴다
-import { useQueries, useQuery } from '@tanstack/react-query'
-import type { Channel, Message, Node, Notification, Project, Sprint, Todo, User } from './types'
+import { useQueries, useQuery, type QueryClient } from '@tanstack/react-query'
+import type { Channel, Message, Node, NodeFile, Notification, Project, Sprint, Todo, User } from './types'
 
 export class ApiError extends Error {
   constructor(readonly status: number, message: string) { super(message) }
@@ -23,6 +23,15 @@ export const qk = {
   channels: ['channels'] as const,
   messages: (channelId: string) => ['channels', channelId, 'messages'] as const,
   notifications: ['notifications'] as const,
+  /** 노드 첨부 파일 / 프로젝트의 노드별 첨부 수 */
+  nodeFiles: (nodeId: string) => ['nodeFiles', nodeId] as const,
+  fileCounts: (projectId: string) => ['fileCounts', projectId] as const,
+}
+
+/** 첨부 파일이 바뀌었을 때 (노드에 올리기·떼기, 파일 붙은 메시지 보내기) 노드 첨부 목록·수를 전부 다시 받는다 */
+export function refreshNodeFiles(qc: QueryClient) {
+  void qc.invalidateQueries({ queryKey: ['nodeFiles'] })
+  void qc.invalidateQueries({ queryKey: ['fileCounts'] })
 }
 
 /** 쓰기 요청 도우미 */
@@ -56,4 +65,9 @@ export const useTodos = () => useQuery({ queryKey: qk.todos, queryFn: () => api<
 export const useChannels = () => useQuery({ queryKey: qk.channels, queryFn: () => api<Channel[]>('/channels') })
 export const useMessages = (channelId: string) =>
   useQuery({ queryKey: qk.messages(channelId), queryFn: () => api<Message[]>(`/channels/${channelId}/messages`), enabled: !!channelId })
+export const useNodeFiles = (nodeId: string) =>
+  useQuery({ queryKey: qk.nodeFiles(nodeId), queryFn: () => api<NodeFile[]>(`/nodes/${nodeId}/files`), enabled: !!nodeId })
+/** 노드별 첨부 수 { 'NX-104': 2 } (없는 노드는 빠진다) */
+export const useFileCounts = (projectId: string | undefined) =>
+  useQuery({ queryKey: qk.fileCounts(projectId ?? ''), queryFn: () => api<Record<string, number>>(`/projects/${projectId}/file-counts`), enabled: !!projectId })
 export const useNotifications = () => useQuery({ queryKey: qk.notifications, queryFn: () => api<Notification[]>('/notifications') })

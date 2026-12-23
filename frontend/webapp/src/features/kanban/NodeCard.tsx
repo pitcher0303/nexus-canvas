@@ -7,6 +7,7 @@ import { useUsers } from '@/domain/api'
 import { childrenOf, descendantsOf, isDone, progressOf, rootOf } from '@/domain/nodeRules'
 import type { Node, Project } from '@/domain/types'
 import { NodeTarget } from '@/features/node/NodeTarget'
+import { FileMark } from '@/features/node/FileMark'
 import { ThreadMark } from '@/features/node/ThreadMark'
 import { useNodeActions } from '@/features/node/useNodeActions'
 import { statusColor } from '@/features/node/useNodeInfo'
@@ -62,6 +63,7 @@ export function NodeCard({ node, project, nodes, roots, mode, highlight, onDragS
           {assignee && <Avatar user={assignee} size={20} />}
           <PeriodLabel start={node.start} due={node.due} done={done} />
           <ThreadMark nodeId={node.id} />
+          <FileMark nodeId={node.id} projectId={project.id} />
           <span style={{ flex: 1 }} />
           {mode === 'root' && kids.length > 0 && (
             <button type="button" className={s.expand} aria-expanded={expanded} onPointerDown={(e) => e.stopPropagation()}

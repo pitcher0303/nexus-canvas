@@ -48,7 +48,13 @@ export interface Channel {
   unread: number; muted: boolean; hidden: boolean
 }
 
-export interface FileRef { id: Id; name: string; size: number; mime: string }
+/** 올린 파일. url = 내려받기/보기 주소(`/api/files/:id`), thumbUrl = 이미지 썸네일 (이미지만. 그 밖의 파일은 확장자 아이콘) */
+export interface FileRef { id: Id; name: string; size: number; mime: string; url?: string; thumbUrl?: string }
+/** 노드 첨부 파일. source 'node' = 노드에 직접 올림, 'chat' = 이 노드를 언급·연결한 메시지에 붙은 파일 */
+export interface NodeFile {
+  file: FileRef; userId: Id; at: IsoDateTime; source: 'node' | 'chat'
+  messageId?: Id; channelId?: Id
+}
 export interface Message {
   id: Id; channelId: Id; userId: Id | 'system'; at: IsoDateTime; text: string
   files: FileRef[]; replyTo: Id | null; fromThreadNodeId?: string; readBy: number

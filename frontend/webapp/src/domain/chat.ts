@@ -1,8 +1,8 @@
 // 채팅 쓰기 동작 (보내기 · 스레드 찾기/만들기 · 읽음 · 스레드 종료). 화면은 이 훅만 쓴다
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/design/toast'
-import { qk, send, useMe } from './api'
-import type { Channel, Message, Notification } from './types'
+import { qk, refreshNodeFiles, send, useMe } from './api'
+import type { Channel, FileRef, Message, Notification } from './types'
 
 export function useChatActions() {
   const qc = useQueryClient()
@@ -12,8 +12,9 @@ export function useChatActions() {
 
   return {
     /** 보내기: 먼저 목록에 붙이고(낙관적) 서버 응답으로 바꾼다 */
-    async sendMessage(channelId: string, text: string, opts: { replyTo?: string | null; alsoTo?: string | null } = {}) {
-      const tmp: Message = { id: `tmp-${Date.now()}`, channelId, userId: me?.id ?? '', at: new Date().toISOString(), text, files: [], replyTo: opts.replyTo ?? null, readBy: 0 }
+    /** files = 먼저 올려 둔 파일 (글 없이 파일만 보내도 된다) */
+    async sendMessage(channelId: string, text: string, opts: { replyTo?: string | null; alsoTo?: string | null; files?: FileRef[] } = {}) {
+      const tmp: Message = { id: `tmp-${Date.now()}`, channelId, userId: me?.id ?? '', at: new Date().toISOString(), text, files: opts.files ?? [], replyTo: opts.replyTo ?? null, readBy: 0 }
       // 진행 중인 조회가 늦게 도착해 방금 넣은 메시지를 덮지 않도록 먼저 멈춘다
       await qc.cancelQueries({ queryKey: qk.messages(channelId) })
       qc.setQueryData<Message[]>(qk.messages(channelId), (old) => [...(old ?? []), tmp])
@@ -21,6 +22,8 @@ export function useChatActions() {
         const msg = await send<Message>('POST', `/channels/${channelId}/messages`, { text, ...opts })
         qc.setQueryData<Message[]>(qk.messages(channelId), (old) => (old ?? []).map((m) => (m.id === tmp.id ? msg : m)))
         if (opts.alsoTo) void qc.invalidateQueries({ queryKey: qk.messages(opts.alsoTo) })
+        // 파일이 붙은 메시지는 언급한 노드의 첨부 파일에도 보이므로 노드 첨부 수·목록을 다시 받는다
+        if (msg.files.length) refreshNodeFiles(qc)
         return msg
       } catch {
         qc.setQueryData<Message[]>(qk.messages(channelId), (old) => (old ?? []).filter((m) => m.id !== tmp.id))

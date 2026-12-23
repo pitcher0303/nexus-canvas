@@ -2,6 +2,7 @@
 import type { CSSProperties } from 'react'
 import { Avatar, DueLabel, StatusBadge } from '@/design/display'
 import { cx } from '@/design/cx'
+import { FileMark } from './FileMark'
 import { NodeTarget } from './NodeTarget'
 import { ThreadMark } from './ThreadMark'
 import { useNodeInfo } from './useNodeInfo'
@@ -15,6 +16,7 @@ export function NodeRow({ nodeId, showOwner = true }: { nodeId: string; showOwne
       <b className={s.linkId}>{nodeId}</b>
       <span className={s.linkTitle}>{info.node.title}</span>
       <ThreadMark nodeId={nodeId} />
+      <FileMark nodeId={nodeId} projectId={info.project?.id} />
       <StatusBadge name={info.status?.name ?? info.node.statusId} color={info.statusColor} />
       <DueLabel due={info.node.due} done={info.done} />
       {showOwner && info.assignee && <Avatar user={info.assignee} size={20} />}

@@ -19,6 +19,8 @@
 .tog[aria-expanded='true'] > svg { transform: rotate(90deg); }
 .togSpace { width: 20px; flex-shrink: 0; }
 
+/* FileMark: 첨부 파일 있음 (클립 + 수) */
+.fileMark { flex: none; display: inline-flex; align-items: center; gap: 2px; height: 20px; padding: 0 3px; font-size: 11px; color: var(--muted); }
 /* ThreadMark: 스레드 있음 표시 */
 .threadMark { position: relative; flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--pri); cursor: pointer; }
 .threadMark:hover { background: var(--pri-soft); }

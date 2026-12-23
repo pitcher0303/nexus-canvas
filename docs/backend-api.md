@@ -115,7 +115,7 @@
 |---|---|---|---|---|
 | GET | `/channels` | | Channel[] | 내가 멤버인 방 전부. **숨긴 방도 `hidden: true`로 함께** 보낸다(목록 맨 아래 "숨긴 대화"에서 다시 보이게 하려고) |
 | GET | `/channels/:cid/messages` | | Message[] (오래된 순) | 가짜 API는 전부. 실제 서버는 페이지 나누기 필요 (아래 미정) |
-| POST | `/channels/:cid/messages` | `{ text, replyTo?, alsoTo? }` | Message (201) | 빈 text 400. 종료된 스레드면 409. `alsoTo`(채널 ID)가 있고 스레드에서 보낸 것이면 그 채널에도 같은 글을 `fromThreadNodeId`를 붙여 하나 더 남긴다 |
+| POST | `/channels/:cid/messages` | `{ text, replyTo?, alsoTo?, files? }` | Message (201) | `files` = 먼저 `POST /files`로 올린 FileRef[]. 글과 파일이 둘 다 없으면 400. 종료된 스레드면 409. `alsoTo`(채널 ID)가 있고 스레드에서 보낸 것이면 그 채널에도 같은 글을 `fromThreadNodeId`를 붙여 하나 더 남긴다 |
 | POST | `/channels/:cid/read` | | Channel | 내 unread = 0 |
 | POST | `/channels/:cid/closed` | `{ closed }` | Channel | 스레드만(아니면 400). 수동 종료/다시 열기. 시스템 메시지 `스레드가 종료되었습니다` / `스레드가 다시 열렸습니다` |
 | POST | `/channels` | `{ type: dm\|group\|channel, name?, members[], projectId? }` | Channel (201, dm이 이미 있으면 200) | 나를 멤버에 넣는다. dm은 같은 상대 방이 있으면 그 방을 돌려주고 숨김을 푼다. group·channel은 이름 필수. projectId는 channel일 때만 |
@@ -130,6 +130,20 @@
 - 메시지 text는 마크다운. `#NX-104`는 노드, `@이름`은 멘션 (프론트가 그린다). 서버는 멘션·노드 언급을 뽑아 알림·노드 활동에 쓴다
 - 노드를 처음 언급한 메시지 아래 "NX-104 스레드" 링크는 프론트가 계산한다 (서버 필드 없음)
 - 파일 첨부(`files`)는 아직 프론트에 업로드가 없다 (토스트만). 저장소는 로컬 디스크 → 나중에 MinIO
+
+## 8-1. 파일 · 노드 첨부 (`mocks/files.ts`)
+
+| 메서드 | 경로 | 요청 | 응답 | 규칙 |
+|---|---|---|---|---|
+| POST | `/files` | multipart `file` 하나 | FileRef (201) | 100MB 넘으면 413 (Spring multipart·앞단 프록시 제한도 100MB로). `url` = `/api/files/:id`. PNG·JPG·GIF·WebP 이미지만 `thumbUrl`(썸네일). SVG는 썸네일 없음(스크립트 위험). PPT·PDF 등은 썸네일 없이 확장자 아이콘 |
+| GET | `/files/:id` | | 파일 내용 | 로그인 세션으로 권한 확인(그 파일이 붙은 방·노드를 볼 수 있는 사람만). `?download`면 `Content-Disposition: attachment` |
+| GET | `/nodes/:id/files` | | NodeFile[] | 직접 올린 것(최신순) + 이 노드를 `#번호`로 언급했거나 연결한 메시지, 그 노드 스레드 메시지의 파일(`source: 'chat'`, 최신순) |
+| POST | `/nodes/:id/files` | `{ fileIds }` | NodeFile[] (201) | 올린 파일을 노드에 붙인다. 활동에 "파일 첨부: 이름" |
+| DELETE | `/nodes/:id/files/:fid` | | 204 | 직접 올린 파일만. 올린 사람 또는 관리자만(아니면 403). 대화에서 온 파일은 떼지 않는다 |
+| GET | `/projects/:pid/file-counts` | | `{ [nodeId]: 수 }` | 노드 보드·목록의 클립 표시. 0개인 노드는 빠진다 |
+
+- `FileRef` = `{ id, name, size, mime, url?, thumbUrl? }`, `NodeFile` = `{ file, userId, at, source('node'/'chat'), messageId?, channelId? }`
+- 마크다운 본문에는 이미지를 보여 주지 않는다 (`<img>`는 계속 걸러 낸다). 이미지는 첨부로만
 
 ## 9. 알림
 

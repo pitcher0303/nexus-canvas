@@ -1,0 +1,36 @@
+/* 파일 칸: 위 미리보기(썸네일 또는 확장자 아이콘) + 아래 이름·크기 */
+.list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.cell { display: flex; flex-direction: column; gap: 3px; width: 132px; }
+.tile { position: relative; width: 132px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); overflow: hidden; }
+.tileError { border-color: var(--bad); }
+.open { display: flex; flex-direction: column; width: 100%; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; color: inherit; font: inherit; }
+div.open { cursor: default; }
+.open:focus-visible { outline: 2px solid var(--pri-ring); outline-offset: -2px; }
+.preview { position: relative; display: grid; place-items: center; height: 88px; background: var(--bg); overflow: hidden; }
+.preview > img { width: 100%; height: 100%; object-fit: cover; }
+.kind { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.kind > b { font-size: 10.5px; letter-spacing: .04em; }
+.meta { display: flex; flex-direction: column; padding: 5px 8px 6px; min-width: 0; }
+.name { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meta > small { font-size: 11px; color: var(--muted); }
+.remove { position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgb(0 0 0 / .45); color: #fff; cursor: pointer; }
+.remove:hover { background: rgb(0 0 0 / .65); }
+/* 올리는 중: 원형 진행률 */
+.ring { position: absolute; width: 40px; height: 40px; transform: rotate(-90deg); }
+.ringBg { fill: rgb(255 255 255 / .85); stroke: var(--line); stroke-width: 3; }
+.ringFg { fill: none; stroke: var(--pri); stroke-width: 3; stroke-linecap: round; transition: stroke-dashoffset .2s; }
+/* 크게 보기 */
+.viewer { display: grid; place-items: center; min-height: 200px; max-height: 70vh; overflow: auto; background: var(--bg); border-radius: 8px; }
+.viewer > img { max-width: 100%; max-height: 70vh; object-fit: contain; }
+/* 끌어다 놓는 중인 칸 */
+.dropping { outline: 2px dashed var(--pri); outline-offset: -4px; background: var(--pri-soft); }
+.dropHint { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 14px; border: 1.5px dashed var(--line); border-radius: 10px; color: var(--muted); font-size: 12.5px; }
+.dropping .dropHint { border-color: var(--pri); color: var(--pri); }
+/* 대화방 전체에 덮이는 "여기에 놓기" (부모는 position: relative 여야 한다) */
+.dropping { position: relative; }
+.dropOverlay { position: absolute; inset: 8px; z-index: 20; display: flex; align-items: center; justify-content: center; gap: 8px; border: 2px dashed var(--pri); border-radius: 12px; background: color-mix(in srgb, var(--pri-soft) 85%, transparent); color: var(--pri); font-size: 14px; font-weight: 600; pointer-events: none; }
+/* 입력창 위 올릴 파일 줄 */
+.pending { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 10px 2px; }
+.pending .tile { width: 108px; }
+.pending .preview { height: 64px; }
+.from { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

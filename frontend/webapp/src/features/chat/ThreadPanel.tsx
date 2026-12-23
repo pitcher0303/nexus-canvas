@@ -91,7 +91,7 @@ export function ThreadPanel({ nodeId, variant, onClose, onMinimize, onHeadPointe
         <SimpleComposer full={variant === 'side'} members={channel.members} projectId={channel.projectId}
           placeholder={alsoTo && projectChannel ? `스레드와 #${projectChannel.name}에 함께 보내기` : '스레드에 답글 (Enter 전송 · # 노드 · @ 멤버)'}
           sendLabel={alsoTo && projectChannel ? '함께 전송' : '답글 전송'}
-          onSend={(text) => chat.sendMessage(channel.id, text, { alsoTo: alsoTo ? projectChannel?.id : null })}
+          onSend={(text, files) => chat.sendMessage(channel.id, text, { alsoTo: alsoTo ? projectChannel?.id : null, files })}
           extra={projectChannel && (
             // 채널에도 남기기: 체크 상자 대신 켜고 끄는 알약 버튼. 켜면 색이 바뀌고 전송 버튼 글자도 바뀐다
             <button type="button" className={cx(s.alsoChip, alsoTo && s.alsoOn)} aria-pressed={alsoTo} onClick={() => setAlsoTo(!alsoTo)}

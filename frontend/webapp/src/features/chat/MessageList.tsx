@@ -1,7 +1,7 @@
 // 메시지 목록. 같은 사람이 같은 분에 연달아 보낸 메시지만 묶는다. 새 메시지가 오면 맨 아래로, 원글 이동 시 노란 강조
 // room을 주면(채팅 화면) hover 동작 · 우클릭 메뉴 · 답장 원글 · 노드 스레드 링크가 붙는다
 import { format, parseISO } from 'date-fns'
-import { Copy, Ellipsis, ExternalLink, FileText, Forward, Link2, ListPlus, Maximize2, MessagesSquare, Reply, SquarePlus, Trash2 } from 'lucide-react'
+import { Copy, Ellipsis, ExternalLink, Forward, Link2, ListPlus, Maximize2, MessagesSquare, Reply, SquarePlus, Trash2 } from 'lucide-react'
 import { useEffect, useRef, type MouseEvent } from 'react'
 import { Avatar } from '@/design/display'
 import { tagText } from '@/design/userTags'
@@ -11,6 +11,7 @@ import { useChannels, useMe, useUsers } from '@/domain/api'
 import { useChatActions } from '@/domain/chat'
 import { nodeIdsInText } from '@/domain/todoRules'
 import type { Message } from '@/domain/types'
+import { FileList } from '@/features/files/FileList'
 import { NodeChip } from '@/features/node/NodeChip'
 import { useNodeActions } from '@/features/node/useNodeActions'
 import { useTodoActions } from '@/features/todo/useTodoActions'
@@ -37,7 +38,6 @@ function flashMessage(box: HTMLElement | null, id: string) {
 const isLong = (text: string) => text.length > 600 || text.split('\n').length > 12
 
 const minute = (iso: string) => iso.slice(0, 16)
-const size = (b: number) => (b > 1e6 ? `${(b / 1e6).toFixed(1)}MB` : `${Math.round(b / 1e3)}KB`)
 
 export interface RoomOptions { onReply: (m: Message) => void; highlight?: string | null; projectId?: string | null; threadLinks?: boolean }
 
@@ -112,7 +112,7 @@ export function MessageList({ messages, compact, room }: { messages: Message[]; 
                     <Maximize2 size={12} />전체 보기 <small>{m.text.split('\n').length}줄 · {m.text.length.toLocaleString()}자</small>
                   </button>
                 )}
-                {m.files.map((f) => <span key={f.id} className={s.file}><FileText size={14} />{f.name}<small>{size(f.size)}</small></span>)}
+                <FileList files={m.files} />
               </div>
               {!!m.linkedNodeIds?.length && (
                 <div className={s.linked} aria-label="연결된 노드">

@@ -1,7 +1,7 @@
 // 가짜 API: 메시지 보내기 · 스레드 만들기 · 읽음 · 알림 읽음 · 메시지 검색
 import { http, HttpResponse, delay } from 'msw'
 import { isDone } from '@/domain/nodeRules'
-import type { Channel, Message } from '@/domain/types'
+import type { Channel, FileRef, Message } from '@/domain/types'
 import { ME, projects, users } from './seed/base'
 import { channels, messages, notifications } from './seed/chat'
 import { store } from './mutations'
@@ -21,7 +21,8 @@ export function threadFor(nodeId: string): Channel | null {
   return th
 }
 
-type SendBody = { text: string; replyTo?: string | null; alsoTo?: string | null }
+/** files = 먼저 POST /files로 올린 파일. 글 없이 파일만 보내도 된다 */
+type SendBody = { text: string; replyTo?: string | null; alsoTo?: string | null; files?: FileRef[] }
 
 export const chatHandlers = [
   http.post<{ nodeId: string }>('/api/threads/:nodeId', async ({ params }) => {
@@ -34,9 +35,10 @@ export const chatHandlers = [
     await wait()
     const ch = channels.find((c) => c.id === params.cid)
     const body = await request.json()
-    if (!ch || !body.text?.trim()) return HttpResponse.json({ message: '보낼 수 없습니다' }, { status: 400 })
+    const files = body.files ?? []
+    if (!ch || (!body.text?.trim() && !files.length)) return HttpResponse.json({ message: '보낼 수 없습니다' }, { status: 400 })
     if (ch.type === 'thread' && ch.closed) return HttpResponse.json({ message: '종료된 스레드입니다' }, { status: 409 })
-    const msg: Message = { id: `m${++seq}`, channelId: ch.id, userId: ME, at: new Date().toISOString(), text: body.text.trim(), files: [], replyTo: body.replyTo ?? null, readBy: 0 }
+    const msg: Message = { id: `m${++seq}`, channelId: ch.id, userId: ME, at: new Date().toISOString(), text: (body.text ?? '').trim(), files, replyTo: body.replyTo ?? null, readBy: 0 }
     messages.push(msg)
     if (body.alsoTo && ch.nodeId) messages.push({ ...msg, id: `m${++seq}`, channelId: body.alsoTo, fromThreadNodeId: ch.nodeId })
     return HttpResponse.json(msg, { status: 201 })

@@ -5,6 +5,7 @@ import { ME, projects, sprints, users } from './seed/base'
 import { channels, messages, notifications } from './seed/chat'
 import { activityHandlers, linksOf } from './activity'
 import { chatHandlers } from './chatMutations'
+import { fileHandlers } from './files'
 import { mutationHandlers, store } from './mutations'
 
 // 화면 확인용 지연 (로딩 상태가 보이도록 아주 짧게)
@@ -24,6 +25,7 @@ export const handlers = [
   ...mutationHandlers,
   ...chatHandlers,
   ...activityHandlers,
+  ...fileHandlers,
   // 가짜 로그인: 있는 아이디 + 비밀번호 아무거나(빈 값 제외)
   http.post('/api/auth/login', async ({ request }) => {
     await wait()

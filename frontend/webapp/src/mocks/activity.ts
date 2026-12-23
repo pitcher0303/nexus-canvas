@@ -17,14 +17,25 @@ export function logActivity(nodeId: string, text: string, userId: string = ME) {
   log.push({ id: `a${++seq}`, nodeId, userId, at: new Date().toISOString(), kind: 'system', text })
 }
 
-/** 이 노드를 #번호로 언급한 메시지 (내가 속한 대화만, 스레드 자체는 뺀다) */
-function chatOf(nodeId: string): Activity[] {
+/**
+ * 이 노드와 관계된 메시지: #번호로 언급했거나 이 노드에 연결한 메시지 (내가 속한 대화만).
+ * withThread = 그 노드의 스레드 자체도 넣을지 (활동에서는 빼고, 첨부 파일 모으기에서는 넣는다)
+ */
+export function relatedMessages(nodeId: string, withThread = false) {
   const re = new RegExp(`#${nodeId}(?![\\d-])`)
-  const mine = new Map(channels.filter((c) => c.members.includes(ME) && !(c.type === 'thread' && c.nodeId === nodeId)).map((c) => [c.id, c]))
+  const mine = new Map(channels.filter((c) => c.members.includes(ME)).map((c) => [c.id, c]))
   const linked = new Set(links.filter((l) => l.nodeId === nodeId).map((l) => l.messageId))
-  return messages.filter((m) => mine.has(m.channelId) && m.userId !== 'system' && (re.test(m.text) || linked.has(m.id))).map((m) => ({
-    id: `chat-${m.id}`, nodeId, userId: m.userId, at: m.at, kind: 'chat', text: m.text, messageId: m.id, channelId: m.channelId,
-    how: linked.has(m.id) && !re.test(m.text) ? '연결' : mine.get(m.channelId)!.type === 'thread' ? '스레드' : '언급',
+  return messages.filter((m) => {
+    const ch = mine.get(m.channelId)
+    if (!ch || m.userId === 'system') return false
+    if (ch.type === 'thread' && ch.nodeId === nodeId) return withThread
+    return re.test(m.text) || linked.has(m.id)
+  }).map((m) => ({ m, how: (linked.has(m.id) && !re.test(m.text) ? '연결' : mine.get(m.channelId)!.type === 'thread' ? '스레드' : '언급') as Activity['how'] }))
+}
+
+function chatOf(nodeId: string): Activity[] {
+  return relatedMessages(nodeId).map(({ m, how }) => ({
+    id: `chat-${m.id}`, nodeId, userId: m.userId, at: m.at, kind: 'chat', text: m.text, messageId: m.id, channelId: m.channelId, how,
   }))
 }
 

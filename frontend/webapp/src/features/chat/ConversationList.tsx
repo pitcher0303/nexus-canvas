@@ -10,6 +10,7 @@ import { AvatarWithTag, CountBadge } from '@/design/display'
 import { SearchInput, Select } from '@/design/inputs'
 import { useChannels, useMe, useMessages, useProjects, useUsers } from '@/domain/api'
 import { mdPlain } from '@/shared/renderMarkdown'
+import { filesLabel } from '@/features/files/upload'
 import { useChatActions } from '@/domain/chat'
 import type { Channel } from '@/domain/types'
 import { openMenu } from '@/shared/contextMenu'
@@ -127,5 +128,5 @@ function Item({ c, current, name, sub }: { c: Channel; current: string; name: st
 function useMessagesLast(channelId: string) {
   const list = useMessages(channelId).data ?? []
   const m = list.at(-1)
-  return m ? mdPlain(m.text, 34) : ''
+  return m ? mdPlain(m.text, 34) || filesLabel(m.files) : ''
 }
