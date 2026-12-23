@@ -17,9 +17,10 @@
 - Windows는 파일 이름 대소문자를 구분하지 않는다. `markdown.ts`와 `Markdown.tsx`처럼 대소문자만 다른 이름을 만들지 않는다.
 
 ## 진행 상황
-- `docs/react-spec/11-build-order.md` 기준. 0단계(기반), 1단계(기본 UI, `/dev/preview`), 2단계(공용 도메인), 3단계(앱 틀) 완료. 다음은 4단계 화면(칸반부터).
+- `docs/react-spec/11-build-order.md` 기준. 0단계(기반), 1단계(기본 UI, `/dev/preview`), 2단계(공용 도메인), 3단계(앱 틀), 4단계(화면 전부) 완료. 다음은 5단계 채팅.
 - 사용자 요청: 단계마다 묻지 말고 끝까지 이어서 진행한다.
 - 규칙은 `src/domain/nodeRules.ts`, `todoRules.ts` 순수 함수 하나로 두고, 가짜 API(`mocks/mutations.ts`)와 화면(낙관적 갱신)이 같이 쓴다.
 - 스레드 열기는 `shared/openThread.ts` 하나. 작은 창·채팅 단계에서 `setThreadOpener`로 실제 동작을 등록한다.
 - 공용 실행기: `_kiro/task.sh`에 할 일을 쓰고 `& 'C:\Program Files\Git\bin\bash.exe' /c/Users/hchan0303/kiro-workspace/_kiro/run.sh`(로그 `_kiro/run.log`). 터미널이 `>` 이어쓰기 상태로 멈추면 `Write-Output 'ping'`을 한 번 보내면 대기 중이던 명령이 실행된다.
+- 이 PC의 jsdom은 느리다: findBy 5초(asyncUtilTimeout), 테스트 30초 제한. 전체 테스트는 5분 넘게 걸린다.
 - jsdom에는 `ResizeObserver`·`elementFromPoint`가 없다. 끌기는 테스트에서 다루지 않고, 측정 코드는 없을 때 건너뛴다.

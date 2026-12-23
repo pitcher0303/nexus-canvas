@@ -20,7 +20,8 @@ import s from './NodePeek.module.css'
 
 const PRIO: [Priority, string][] = [['high', '높음'], ['mid', '보통'], ['low', '낮음']]
 
-export function NodePeek({ nodeId }: { nodeId: string }) {
+/** full = 노드 화면(/nodes/:id)에서 쓸 때 (전체 화면 버튼 숨김) */
+export function NodePeek({ nodeId, full }: { nodeId: string; full?: boolean }) {
   const info = useNodeInfo(nodeId)
   const actions = useNodeActions()
   const users = useUsers().data ?? []
@@ -41,7 +42,7 @@ export function NodePeek({ nodeId }: { nodeId: string }) {
         <Button size="sm" icon={ListPlus} onClick={() => actions.addTodo(node.id, node.title)}>Todo로 추가</Button>
         <IconButton icon={MessagesSquare} label="노드 스레드" onClick={() => actions.openThread(node.id)} />
         <IconButton icon={Ellipsis} label="노드 메뉴" onClick={(e) => openMenu(e, nodeMenuItems(actions, node, project, info.nodes, familyFocus), `${node.id} ${node.title}`)} />
-        <IconButton icon={Maximize2} label="전체 화면" onClick={() => navigate(`/nodes/${node.id}`)} />
+        {!full && <IconButton icon={Maximize2} label="전체 화면" onClick={() => { useUiStore.getState().closePeek(); navigate(`/nodes/${node.id}`, { state: { from: location.pathname } }) }} />}
       </div>
       <h2 className={s.title}>{node.title}</h2>
       <dl className={s.meta}>

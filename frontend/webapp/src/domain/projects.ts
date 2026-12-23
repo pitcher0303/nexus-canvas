@@ -1,0 +1,41 @@
+// 프로젝트 쓰기 동작: 만들기 · 즐겨찾기/이름/설명 · 멤버(초대·내보내기, 되돌리기)
+import { useQueryClient } from '@tanstack/react-query'
+import { toast } from '@/design/toast'
+import { qk, send } from './api'
+import type { Project } from './types'
+
+export function useProjectActions() {
+  const qc = useQueryClient()
+  const put = (p: Project) => qc.setQueryData<Project[]>(qk.projects, (old) => (old ? (old.some((x) => x.id === p.id) ? old.map((x) => (x.id === p.id ? p : x)) : [...old, p]) : old))
+  const list = () => qc.getQueryData<Project[]>(qk.projects) ?? []
+  const actions = {
+    async create(input: { name: string; key: string; desc: string; members: string[] }) {
+      try {
+        const p = await send<Project>('POST', '/projects', input)
+        put(p)
+        void qc.invalidateQueries({ queryKey: qk.channels })
+        toast(`${p.key} · ${p.name} 프로젝트를 만들었어요`, { kind: 'ok' })
+        return p
+      } catch (e) {
+        toast(String(e).includes('409') ? '이미 쓰는 키예요' : '프로젝트를 만들지 못했어요', { kind: 'warn' })
+        return undefined
+      }
+    },
+    async update(id: string, fields: Partial<Pick<Project, 'pinned' | 'name' | 'desc'>>) {
+      const old = list().find((p) => p.id === id)
+      if (old) put({ ...old, ...fields })
+      try { put(await send<Project>('PATCH', `/projects/${id}`, fields)) } catch { if (old) put(old); toast('저장하지 못했어요', { kind: 'warn' }) }
+    },
+    async setMembers(id: string, members: string[], undoText?: string) {
+      const old = list().find((p) => p.id === id)
+      if (!old) return
+      put({ ...old, members })
+      try {
+        put(await send<Project>('PUT', `/projects/${id}/members`, { members }))
+        void qc.invalidateQueries({ queryKey: qk.channels })
+        if (undoText) toast(undoText, { action: { label: '되돌리기', run: () => void actions.setMembers(id, old.members) } })
+      } catch { put(old); toast('멤버를 바꾸지 못했어요', { kind: 'warn' }) }
+    },
+  }
+  return actions
+}

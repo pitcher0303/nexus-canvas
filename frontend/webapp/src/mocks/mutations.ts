@@ -80,6 +80,38 @@ export const mutationHandlers = [
     return HttpResponse.json(res, { status: 201 })
   }),
 
+  // 프로젝트 만들기: 키(영문 2~5, 중복 불가) + 기본 컬럼 3개 + #키-general 채널
+  http.post<never, { name: string; key: string; desc?: string; members?: string[] }>('/api/projects', async ({ request }) => {
+    await wait()
+    const b = await request.json(), key = b.key?.trim().toUpperCase()
+    if (!b.name?.trim() || !/^[A-Z]{2,5}$/.test(key ?? '')) return bad('이름과 영문 2~5자 키가 필요합니다')
+    if (projects.some((p) => p.key === key)) return bad('이미 쓰는 키입니다', 409)
+    const members = [...new Set([ME, ...(b.members ?? [])])]
+    const p = { id: `p${Date.now().toString(36)}`, key: key!, name: b.name.trim(), desc: b.desc ?? '', pinned: false, members,
+      statuses: [{ id: 'todo', name: '할 일' }, { id: 'doing', name: '진행 중' }, { id: 'done', name: '완료', done: true }] }
+    projects.push(p)
+    channels.push({ id: `ch-${p.id}`, type: 'channel', projectId: p.id, name: `${key!.toLowerCase()}-general`, members: [...members], unread: 0, muted: false, hidden: false })
+    return HttpResponse.json(p, { status: 201 })
+  }),
+  // 즐겨찾기 · 이름 · 설명
+  http.patch<{ pid: string }, { pinned?: boolean; name?: string; desc?: string }>('/api/projects/:pid', async ({ params, request }) => {
+    await wait()
+    const p = projectOf(params.pid), b = await request.json()
+    if (!p) return bad('없는 프로젝트', 404)
+    if (b.name !== undefined && !b.name.trim()) return bad('이름이 필요합니다')
+    Object.assign(p, b.name !== undefined ? { name: b.name.trim() } : {}, b.desc !== undefined ? { desc: b.desc } : {}, b.pinned !== undefined ? { pinned: b.pinned } : {})
+    return HttpResponse.json(p)
+  }),
+  // 멤버 바꾸기. 프로젝트 채널 멤버도 같이 맞춘다
+  http.put<{ pid: string }, { members: string[] }>('/api/projects/:pid/members', async ({ params, request }) => {
+    await wait()
+    const p = projectOf(params.pid), { members } = await request.json()
+    if (!p || !members.length) return bad('멤버가 필요합니다')
+    p.members = [...new Set(members)]
+    for (const c of channels) if (c.projectId === p.id) c.members = [...p.members]
+    return HttpResponse.json(p)
+  }),
+
   // 칸반 컬럼(상태) 바꾸기. 없어진 컬럼의 노드는 첫 컬럼으로. 완료 컬럼은 하나만
   http.put<{ pid: string }, { statuses: { id: string; name: string; done?: boolean }[] }>('/api/projects/:pid/statuses', async ({ params, request }) => {
     await wait()
@@ -162,11 +194,12 @@ export const mutationHandlers = [
 ]
 
 /** 테스트용: 저장소를 처음 데이터로 */
+const initialProjects = projects.map((p) => ({ ...p, members: [...p.members] }))
 const initialStatuses = projects.map((p) => p.statuses.map((s) => ({ ...s })))
 const initialSprints = sprints.map((s) => ({ ...s }))
 export function resetStore() {
   sprints.splice(0, sprints.length, ...initialSprints.map((s) => ({ ...s })))
   store.nodes = [...seedNodes]
   store.todos = [...seedTodos]
-  projects.forEach((p, i) => { p.statuses = initialStatuses[i]!.map((s) => ({ ...s })) })
+  projects.splice(0, projects.length, ...initialProjects.map((p, i) => ({ ...p, members: [...p.members], statuses: initialStatuses[i]!.map((s) => ({ ...s })) })))
 }

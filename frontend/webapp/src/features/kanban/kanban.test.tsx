@@ -30,7 +30,7 @@ describe('칸반', () => {
   it('하위 펼치기와 컬럼 이름 바꾸기', async () => {
     renderRoute('/kanban')
     const doing = await screen.findByRole('region', { name: '진행 중' })
-    await userEvent.click(within(doing).getAllByRole('button', { name: '하위 3' })[0]!)
+    await userEvent.click((await within(doing).findAllByRole('button', { name: '하위 3' }))[0]!)
     expect(within(doing).getByText('WebSocket 메시지 서버')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: '컬럼 관리' }))
     const dialog = screen.getByRole('dialog', { name: 'NX 컬럼 관리' })

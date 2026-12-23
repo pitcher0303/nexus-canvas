@@ -18,6 +18,13 @@ const db = {
 export const handlers = [
   ...mutationHandlers,
   ...chatHandlers,
+  // 가짜 로그인: 있는 아이디 + 비밀번호 아무거나(빈 값 제외)
+  http.post('/api/auth/login', async ({ request }) => {
+    await wait()
+    const b = (await request.json()) as { loginId?: string; password?: string }
+    const u = db.users.find((x) => x.loginId === b.loginId)
+    return u && b.password ? HttpResponse.json(u) : HttpResponse.json({ message: '로그인 실패' }, { status: 401 })
+  }),
   http.get('/api/me', async () => { await wait(); return HttpResponse.json(db.users.find((u) => u.id === ME)) }),
   http.get('/api/users', async () => { await wait(); return HttpResponse.json(db.users) }),
   http.get('/api/projects', async () => {

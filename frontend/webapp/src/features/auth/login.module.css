@@ -1,0 +1,15 @@
+.page { display: flex; height: 100vh; }
+.intro { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 22px; padding: 60px; background: linear-gradient(160deg, var(--side), #262a52); color: #e8e9f3; }
+.logo { display: flex; align-items: center; gap: 10px; font-size: 18px; }
+.logo em { font-style: normal; color: #a5a6fb; }
+.intro h1 { font-size: 30px; line-height: 1.35; color: #fff; }
+.intro ul { margin: 0; padding-left: 18px; line-height: 2; color: #c3c6dc; }
+.formWrap { width: 460px; display: grid; place-items: center; background: #fff; }
+.form { width: 340px; display: flex; flex-direction: column; gap: 12px; }
+.form > h2 { font-size: 22px; font-weight: 750; margin-bottom: 6px; }
+.form label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 550; color: var(--text-2); }
+.pw { border: 1px solid var(--line); border-radius: var(--r-sm); padding: 8px 11px; outline: none; }
+.pw:focus { border-color: var(--pri); box-shadow: 0 0 0 3px var(--pri-ring); }
+.err { margin: 0; color: var(--bad); font-size: 12.5px; }
+.or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; }
+.or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--line); }

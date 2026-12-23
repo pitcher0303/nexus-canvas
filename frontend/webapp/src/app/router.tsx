@@ -1,6 +1,12 @@
-// 경로 표 (docs/react-spec/03-app-shell.md). 각 화면은 이후 단계에서 채운다
+// 경로 표 (docs/react-spec/03-app-shell.md)
 import { createBrowserRouter, type RouteObject } from 'react-router'
+import { LoginPage } from '@/features/auth/LoginPage'
+import { CalendarPage } from '@/features/calendar/CalendarPage'
+import { HomePage } from '@/features/home/HomePage'
 import { KanbanPage } from '@/features/kanban/KanbanPage'
+import { NodePage } from '@/features/node/NodePage'
+import { NotificationsPage } from '@/features/notifications/NotificationsPage'
+import { ProjectsPage } from '@/features/projects/ProjectsPage'
 import { SchedulePage } from '@/features/schedule/SchedulePage'
 import { Placeholder } from './Placeholder'
 import { RootLayout } from './RootLayout'
@@ -15,20 +21,20 @@ export const routes: RouteObject[] = [
   {
     element: <RootLayout />,
     children: [
-      { path: '/login', element: <Placeholder title="로그인" /> },
+      { path: '/login', element: <LoginPage /> },
       ...devRoutes,
       {
         path: '/',
         element: <AppShell />,
         children: [
-          { index: true, element: <Placeholder title="홈" /> },
+          { index: true, element: <HomePage /> },
           { path: 'chat/:roomId?', element: <Placeholder title="채팅" /> },
           { path: 'kanban', element: <KanbanPage /> },
-          { path: 'calendar', element: <Placeholder title="Todo · 캘린더" /> },
+          { path: 'calendar', element: <CalendarPage /> },
           { path: 'schedule', element: <SchedulePage /> },
-          { path: 'nodes/:nodeId', element: <Placeholder title="노드" /> },
-          { path: 'projects', element: <Placeholder title="프로젝트" /> },
-          { path: 'notifications/:tab?', element: <Placeholder title="알림" /> },
+          { path: 'nodes/:nodeId', element: <NodePage /> },
+          { path: 'projects', element: <ProjectsPage /> },
+          { path: 'notifications/:tab?', element: <NotificationsPage /> },
           { path: '*', element: <Placeholder title="없는 페이지" /> },
         ],
       },

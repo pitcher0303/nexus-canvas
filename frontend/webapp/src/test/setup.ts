@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll } from 'vitest'
 import { useToastStore } from '@/design/toast'
@@ -11,6 +11,9 @@ import { useDialogs } from '@/stores/dialogs'
 import { useMiniStore } from '@/stores/mini'
 import { usePaletteStore } from '@/stores/palette'
 import { useUiStore } from '@/stores/ui'
+
+// 사내 PC에서는 jsdom이 느려 findBy 기본 1초로는 모자란다
+configure({ asyncUtilTimeout: 5000 })
 
 // 테스트도 화면과 같은 가짜 API를 쓴다
 export const server = setupServer(...handlers)
