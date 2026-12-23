@@ -1,5 +1,6 @@
 // 5단계 채팅 (가짜 API 위에서)
-import { act, fireEvent, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { useDialogs } from '@/stores/dialogs'
 import { useUiStore } from '@/stores/ui'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
@@ -14,7 +15,8 @@ describe('채팅', () => {
     expect(router.state.location.pathname).toBe('/chat/c1')
     expect(await within(r).findByText('오늘 스탠드업은 10시에 진행합니다')).toBeInTheDocument()
     await userEvent.type(within(r).getByLabelText('메시지 입력'), '안녕하세요{Enter}')
-    expect(await within(r).findByText('안녕하세요')).toBeInTheDocument()
+    // 임시 메시지가 서버 응답으로 바뀌며 다시 그려지므로, 찾은 요소를 붙잡지 않고 매번 새로 찾는다
+    await waitFor(() => expect(within(r).getByText('안녕하세요')).toBeInTheDocument())
     await userEvent.click(await within(r).findByRole('button', { name: /NX-103 스레드/ }))
     const th = await screen.findByRole('region', { name: 'NX-103 스레드' })
     expect(await within(th).findByText('채팅 UI 1차 구현 완료했습니다. 리뷰 부탁드려요')).toBeInTheDocument()
@@ -89,7 +91,7 @@ describe('채팅', () => {
     await room()
     act(() => useUiStore.getState().openPeek({ kind: 'node', id: 'NX-103' }))
     const peek = await screen.findByRole('complementary', { name: '노드 미리보기' })
-    await userEvent.click(within(peek).getByRole('button', { name: '노드 스레드' }))
+    await userEvent.click(await within(peek).findByRole('button', { name: '노드 스레드' }))
     expect(await screen.findByRole('region', { name: 'NX-103 스레드' })).toBeInTheDocument()
     expect(screen.queryByRole('complementary', { name: '노드 미리보기' })).not.toBeInTheDocument()
   })
@@ -101,8 +103,11 @@ describe('채팅', () => {
     await userEvent.click(within(r).getByLabelText('메시지 입력'))
     await userEvent.paste(long)
     await userEvent.keyboard('{Enter}')
+    // 먼저 붙은 임시 메시지가 서버 응답으로 바뀐 뒤에 누른다 (바뀌는 순간 누르면 버튼이 새로 그려져 클릭이 사라진다)
+    await waitFor(() => expect(r.querySelector('[data-message^="tmp-"]')).toBeNull())
     await userEvent.click(await within(r).findByRole('button', { name: /전체 보기/ }))
-    const dialog = await screen.findByRole('dialog', { name: '메시지 전체 보기' })
+    expect(useDialogs.getState().messageView).not.toBeNull()
+    const dialog = await screen.findByRole('dialog', { name: '메시지 전체 보기' }, { timeout: 10_000 })
     expect(within(dialog).getByText(/20번째 줄 내용입니다/)).toBeInTheDocument()
   })
 

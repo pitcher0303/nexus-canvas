@@ -33,6 +33,8 @@ export function useChatActions() {
       const cached = qc.getQueryData<Channel[]>(qk.channels)?.find((c) => c.type === 'thread' && c.nodeId === nodeId)
       if (cached) return cached
       const ch = await send<Channel>('POST', `/threads/${nodeId}`)
+      // 진행 중이던 목록 조회(새 스레드가 없는 옛 목록)가 늦게 도착해 덮어쓰지 않게 먼저 멈춘다
+      await qc.cancelQueries({ queryKey: qk.channels })
       setChannel(ch)
       return ch
     },

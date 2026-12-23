@@ -16,6 +16,8 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
     testTimeout: 30_000,
+    // 이 PC는 jsdom이 느려 파일을 한꺼번에 많이 돌리면 서로 느려져 시간 초과가 난다
+    maxWorkers: 4,
     css: { modules: { classNameStrategy: 'non-scoped' } },
   },
 })
