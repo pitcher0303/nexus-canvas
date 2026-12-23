@@ -62,7 +62,8 @@ export function MessageList({ messages, compact, room }: { messages: Message[]; 
     { icon: SquarePlus, label: '이 메시지로 노드 만들기', run: () => makeNode(m) },
     { icon: ListPlus, label: 'Todo로 추가…', run: () => addTodo(m) },
     { icon: Copy, label: '텍스트 복사', run: () => { void navigator.clipboard?.writeText(m.text); toast('복사했어요') } },
-    ...(m.userId === me?.id ? ['separator' as const, { icon: MoveRight, label: '다른 대화방으로 옮기기…', run: () => openDialog('messageMove', m) }, { icon: Trash2, label: '삭제', danger: true, run: () => void chat.deleteMessage(m.channelId, m.id) }] : []),
+    { icon: MoveRight, label: '다른 대화방으로 옮기기…', run: () => openDialog('messageMove', m) },
+    ...(m.userId === me?.id ? ['separator' as const, { icon: Trash2, label: '삭제', danger: true, run: () => void chat.deleteMessage(m.channelId, m.id) }] : []),
   ]
   // 노드를 처음 언급한 메시지 아래에만 스레드 링크
   const firstMention = new Map<string, string>()

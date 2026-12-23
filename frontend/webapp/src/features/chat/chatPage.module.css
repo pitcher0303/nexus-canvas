@@ -38,6 +38,11 @@
 .roomTitle small { font-size: 11.5px; color: var(--muted); }
 .members { border: 0; background: none; cursor: pointer; padding: 2px; border-radius: 8px; }
 .members:hover { background: #f3f4f8; }
+/* 스레드 모아보기 머리: 높이 고정 대신 줄바꿈 */
+.inboxBar { height: auto; min-height: 56px; flex-wrap: wrap; row-gap: 8px; padding-top: 8px; padding-bottom: 8px; }
+.inboxBar > .roomTitle { flex: 1 1 200px; }
+.inboxBar > .roomTitle small { white-space: normal; }
+.inboxBar > :last-child { flex-shrink: 0; white-space: nowrap; }
 .searchInfo { margin: 8px 18px 0; padding: 7px 12px; background: #fff8e1; border-radius: 8px; font-size: 12.5px; }
 
 .composer { position: relative; border-top: 1px solid var(--line-2); padding: 8px 14px 10px; }
@@ -87,6 +92,13 @@
 .pill { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: #fff; border-radius: 20px; padding: 3px 10px 3px 4px; font-size: 12.5px; cursor: pointer; }
 .pillOn { border-color: #cfd1f7; background: var(--pri-soft); color: var(--pri); font-weight: 600; }
 @keyframes pop { from { opacity: 0; transform: translateY(6px); } }
+/* 노드 카드의 스레드 상태 알약 */
+.thPill { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 650; border-radius: 9px; padding: 0 8px; line-height: 18px; white-space: nowrap; }
+.thPill::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.thPillOpen { color: #15803d; background: #dcfce7; }
+.thPillClosed { color: #6b7280; background: #f1f2f6; }
+.thPillNone { color: var(--muted); border: 1px dashed #c5c9d8; }
+.thPillNone::before { display: none; }
 /* 메시지 옮기기 창 */
 .movePreview { margin: 0 0 12px; padding: 8px 12px; border-left: 3px solid var(--pri); background: #f6f7fb; border-radius: 6px; font-size: 13px; color: var(--text-2); }
 .moveList { margin-top: 8px; max-height: 280px; overflow: auto; display: flex; flex-direction: column; gap: 2px; }

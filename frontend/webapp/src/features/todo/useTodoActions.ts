@@ -4,7 +4,7 @@ import { addDays, format } from 'date-fns'
 import { qk, send, useMe } from '@/domain/api'
 import { optimistic, patchTodos } from '@/domain/cache'
 import { addTodo, moveTodo, overdueToToday, type AddResult, type NewTodoInput } from '@/domain/todoRules'
-import type { IsoDate, Todo } from '@/domain/types'
+import type { ChecklistItem, IsoDate, Todo } from '@/domain/types'
 import { toast } from '@/design/toast'
 import { openDialog } from '@/stores/dialogs'
 import { useUiStore } from '@/stores/ui'
@@ -60,6 +60,17 @@ export function useTodoActions() {
     if (t && title.trim() && title.trim() !== t.title) await patch(id, { title: title.trim() }, { ...t, title: title.trim() })
   }
 
+  async function setMemo(id: string, memo: string) {
+    const t = find(id)
+    if (t && memo !== (t.memo ?? '')) await patch(id, { memo }, { ...t, memo })
+  }
+
+  /** 체크리스트 통째로 바꾸기 (추가·체크·이름 변경·삭제·순서 모두 이것으로) */
+  async function setChecklist(id: string, checklist: ChecklistItem[]) {
+    const t = find(id)
+    if (t) await patch(id, { checklist }, { ...t, checklist })
+  }
+
   async function setLinks(id: string, nodeIds: string[]) {
     const t = find(id)
     if (t) await patch(id, { nodeIds }, { ...t, nodeIds: [...new Set(nodeIds)] })
@@ -85,7 +96,7 @@ export function useTodoActions() {
   }
 
   return {
-    add, wouldDuplicate, toggleDone, moveTo, setPeriod, setTitle, setLinks, remove, moveOverdueToToday,
+    add, wouldDuplicate, toggleDone, moveTo, setPeriod, setTitle, setMemo, setChecklist, setLinks, remove, moveOverdueToToday,
     open: (id: string) => useUiStore.getState().openPeek({ kind: 'todo', id }),
     openQuickAdd: (prefill: { title?: string; nodeIds?: string[]; date?: IsoDate } = {}) => openDialog('todoAdd', prefill),
     editLinks: (id: string) => openDialog('todoLinks', id),

@@ -42,10 +42,14 @@ describe('채팅', () => {
     expect(await within(list).findByText('이서연')).toBeInTheDocument()
   })
 
-  it('내 메시지를 다른 대화방으로 옮기면 원래 방에서 빠지고 안내가 남는다', async () => {
+  it('다른 사람 메시지도 다른 대화방으로 옮기면 원래 방에서 빠지고 안내가 남는다', async () => {
     renderRoute('/chat/c1')
     const r = await room()
     const msg = (await within(r).findByText(/칸반 쪽은/)).closest('[data-message]')!
+    // 다른 사람(박지훈 등)이 쓴 메시지에도 옮기기 메뉴가 있다
+    fireEvent.contextMenu((await within(r).findByText('오늘 스탠드업은 10시에 진행합니다')).closest('[data-message]')!)
+    expect(screen.getByRole('menuitem', { name: '다른 대화방으로 옮기기…' })).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
     fireEvent.contextMenu(msg)
     await userEvent.click(screen.getByRole('menuitem', { name: '다른 대화방으로 옮기기…' }))
     const dialog = await screen.findByRole('dialog', { name: '다른 대화방으로 옮기기' })

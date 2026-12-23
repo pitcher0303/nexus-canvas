@@ -95,13 +95,14 @@ export const chatHandlers = [
     if (note) messages.push({ id: `m${++seq}`, channelId: ch.id, userId: 'system', at: new Date().toISOString(), text: note, files: [], replyTo: null, readBy: 0 })
     return HttpResponse.json(ch)
   }),
-  // 메시지 옮기기: 내 메시지만, 내가 속한 대화방으로. note면 원래 자리에 안내를 남긴다. 답장 연결은 끊는다
+  // 메시지 옮기기: 누구 메시지든(시스템 안내 제외), 둘 다 내가 속한 대화방이어야 한다. note면 원래 자리에 안내를 남긴다. 답장 연결은 끊는다
   http.post<{ mid: string }, { to: string; note?: boolean }>('/api/messages/:mid/move', async ({ params, request }) => {
     await wait()
     const { to, note } = await request.json()
     const m = messages.find((x) => x.id === params.mid)
     const target = channels.find((c) => c.id === to)
-    if (!m || m.userId !== ME) return HttpResponse.json({ message: '내 메시지만 옮길 수 있습니다' }, { status: 403 })
+    const src = m && channels.find((c) => c.id === m.channelId)
+    if (!m || m.userId === 'system' || !src?.members.includes(ME)) return HttpResponse.json({ message: '옮길 수 없는 메시지입니다' }, { status: 403 })
     if (!target || !target.members.includes(ME) || target.id === m.channelId) return HttpResponse.json({ message: '옮길 수 없는 대화방입니다' }, { status: 400 })
     if (target.type === 'thread' && target.closed) return HttpResponse.json({ message: '종료된 스레드입니다' }, { status: 409 })
     const from = m.channelId

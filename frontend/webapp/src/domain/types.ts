@@ -27,7 +27,14 @@ export interface Activity {
 
 export interface Sprint { id: Id; projectId: Id; name: string; start: IsoDate; end: IsoDate }
 
-export interface Todo { id: Id; ownerId: Id; title: string; date: IsoDate; end: IsoDate | null; done: boolean; nodeIds: string[] }
+export interface ChecklistItem { id: Id; text: string; done: boolean }
+export interface Todo {
+  id: Id; ownerId: Id; title: string; date: IsoDate; end: IsoDate | null; done: boolean; nodeIds: string[]
+  /** 메모 (마크다운) */
+  memo?: string
+  /** 작은 단계 목록 */
+  checklist?: ChecklistItem[]
+}
 
 export type ChannelType = 'self' | 'dm' | 'group' | 'channel' | 'thread'
 export interface Channel {

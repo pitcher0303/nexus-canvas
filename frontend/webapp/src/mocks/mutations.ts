@@ -35,7 +35,7 @@ const bad = (msg: string, status = 400) => HttpResponse.json({ message: msg }, {
 
 type NodePatch = Partial<Pick<Node, 'title' | 'desc' | 'assigneeId' | 'priority' | 'statusId'>>
 type PeriodBody = { start: string | null; due: string | null; withChildren?: boolean }
-type TodoPatch = Partial<Pick<Todo, 'title' | 'done' | 'date' | 'end' | 'nodeIds'>>
+type TodoPatch = Partial<Pick<Todo, 'title' | 'done' | 'date' | 'end' | 'nodeIds' | 'memo' | 'checklist'>>
 
 export const mutationHandlers = [
   // 노드 필드 수정. statusId가 있으면 재오픈 규칙 적용. 응답 = 바뀐 노드 목록
@@ -180,6 +180,8 @@ export const mutationHandlers = [
     if (body.title !== undefined) next.title = body.title.trim()
     if (body.done !== undefined) next.done = body.done
     if (body.nodeIds !== undefined) next.nodeIds = [...new Set(body.nodeIds)]
+    if (body.memo !== undefined) next.memo = body.memo
+    if (body.checklist !== undefined) next.checklist = body.checklist.filter((c) => c.text.trim())
     if (next.end && next.end <= next.date) next = { ...next, end: null }
     store.todos = store.todos.map((x) => (x.id === t.id ? next : x))
     return HttpResponse.json(next)

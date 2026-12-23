@@ -20,7 +20,8 @@ export function ThreadsInbox({ projectId, current, onOpen }: { projectId?: strin
   const [f, setF] = useState<F>('all')
   return (
     <section className={s.room} aria-label="스레드 모아보기">
-      <header className={s.roomHead}>
+      {/* 좁아지면 필터가 줄어들지 않고 아래 줄로 내려간다 */}
+      <header className={cx(s.roomHead, s.inboxBar)}>
         <div className={s.roomTitle}><b>{projectId ? `${projects[0]?.key ?? ''} 스레드` : '전체 스레드'}</b><span><small>내가 답글을 썼거나 · 담당이거나 · 멘션된 스레드</small></span></div>
         <span style={{ flex: 1 }} />
         <SegmentedControl label="스레드 필터" value={f} onChange={setF} items={[['all', '전체'], ['unread', '안 읽음'], ['mine', '내가 참여'], ['open', '진행 중']]} />
@@ -54,11 +55,12 @@ function ThreadCard({ ch, filter, on, onOpen }: { ch: Channel; filter: F; on: bo
   if ((filter === 'unread' && !ch.unread) || (filter === 'mine' && !mine) || (filter === 'open' && ch.closed)) return null
   return (
     <div role="button" tabIndex={0} className={cx(s.threadCard, on && s.on)} onClick={() => ch.nodeId && onOpen(ch.nodeId)} onKeyDown={(e) => { if (e.key === 'Enter' && ch.nodeId) onOpen(ch.nodeId) }}>
-      <div className={s.ntTop}><b>{ch.nodeId}</b>{info.node && <StatusBadge name={info.status?.name ?? ''} color={info.statusColor} />}{ch.closed && <small>종료됨</small>}{!!ch.unread && <i>{ch.unread}</i>}</div>
+      <div className={s.ntTop}><b>{ch.nodeId}</b>{info.node && <StatusBadge name={info.status?.name ?? ''} color={info.statusColor} />}{!!ch.unread && <i>{ch.unread}</i>}</div>
       <div className={s.ntTitle}>{info.node?.title}</div>
       {last && <div className={s.preview}>{users.find((u) => u.id === last.userId)?.name}: {mdPlain(last.text, 60)}</div>}
       <div className={s.ntMeta}>
-        <AvatarStack users={users.filter((u) => people.includes(u.id))} max={4} size={18} /><span>답글 {msgs.length}</span>
+        <AvatarStack users={users.filter((u) => people.includes(u.id))} max={4} size={18} />
+        <span className={cx(s.thPill, ch.closed ? s.thPillClosed : s.thPillOpen)}>{ch.closed ? '종료됨' : '진행 중'} · 답글 {msgs.length}</span>
         {projChannel && <button type="button" onClick={(e) => { e.stopPropagation(); openRoom(projChannel.id) }}><MessageSquareShare size={13} />채팅방에서 보기</button>}
       </div>
     </div>

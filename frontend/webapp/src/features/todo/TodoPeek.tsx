@@ -1,6 +1,6 @@
-// TodoPeek: 큰 체크 + 제목 편집, 시작일·종료일(일수), 연결된 노드(NodeChip + 해제) + [노드 연결]
+// TodoPeek: 큰 체크 + 제목 편집, 시작일·종료일(일수), 메모(마크다운), 체크리스트, 연결된 노드(NodeChip + 해제) + [노드 연결]
 import { differenceInCalendarDays, parseISO } from 'date-fns'
-import { Link2, Trash2, X } from 'lucide-react'
+import { Link2, Pencil, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 import { Button, IconButton } from '@/design/Button'
 import { EmptyState } from '@/design/display'
@@ -8,7 +8,10 @@ import { Checkbox, DateInput } from '@/design/inputs'
 import { useComposition } from '@/hooks/useComposition'
 import { useTodos } from '@/domain/api'
 import { todoEnd } from '@/domain/todoRules'
+import { Markdown } from '@/shared/Markdown'
+import { MarkdownEditor } from '@/shared/MarkdownEditor'
 import { NodeChip } from '../node/NodeChip'
+import { TodoChecklist } from './TodoChecklist'
 import { useTodoActions } from './useTodoActions'
 import s from './todo.module.css'
 
@@ -16,6 +19,7 @@ export function TodoPeek({ todoId }: { todoId: string }) {
   const todo = (useTodos().data ?? []).find((t) => t.id === todoId)
   const actions = useTodoActions()
   const [draft, setDraft] = useState<string | null>(null)
+  const [memo, setMemo] = useState<string | null>(null)   // null = 보기, 문자열 = 편집 중
   const commit = () => { if (draft !== null) void actions.setTitle(todoId, draft); setDraft(null) }
   const onKey = useComposition<HTMLInputElement>(() => commit(), (e) => { if (e.key === 'Escape') setDraft(null) })
   if (!todo) return <EmptyState text="없는 Todo입니다" />
@@ -34,6 +38,21 @@ export function TodoPeek({ todoId }: { todoId: string }) {
           onChange={(e) => void actions.setPeriod(todoId, todo.date, e.target.value || null)} /></label>
       </div>
       <p style={{ margin: '0 0 18px', fontSize: 12, color: 'var(--muted)' }}>{days > 1 ? `${days}일 동안` : '하루'}</p>
+      <section className={s.sec}>
+        <h4>메모 {memo === null && <IconButton icon={Pencil} size="sm" label="메모 편집" onClick={() => setMemo(todo.memo ?? '')} />}</h4>
+        {memo !== null ? (
+          <>
+            <MarkdownEditor value={memo} onChange={setMemo} rows={6} label="메모" placeholder="메모를 마크다운으로 적을 수 있어요" />
+            <div className={s.memoBtns}>
+              <Button size="sm" variant="ghost" onClick={() => setMemo(null)}>취소</Button>
+              <Button size="sm" variant="primary" onClick={() => { void actions.setMemo(todoId, memo); setMemo(null) }}>저장</Button>
+            </div>
+          </>
+        ) : todo.memo?.trim()
+          ? <div className={s.memo} onDoubleClick={() => setMemo(todo.memo ?? '')}><Markdown source={todo.memo} /></div>
+          : <button type="button" className={s.memoEmpty} onClick={() => setMemo('')}>메모 추가… (마크다운)</button>}
+      </section>
+      <TodoChecklist todo={todo} />
       <h4 style={{ fontSize: 13, margin: '0 0 8px' }}>연결된 노드</h4>
       <div className={s.links}>
         {todo.nodeIds.map((id) => (

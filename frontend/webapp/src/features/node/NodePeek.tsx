@@ -1,12 +1,14 @@
 // NodePeek: 미리보기 패널 안의 노드 내용 (docs/react-spec/04-node.md)
-import { differenceInCalendarDays, parseISO } from 'date-fns'
+import { differenceInCalendarDays, format, parseISO } from 'date-fns'
 import { CalendarDays, ChartGantt, ChartPie, Ellipsis, FileText, Flag, ListPlus, Maximize2, MessagesSquare, Network, Pencil, User as UserIcon, Zap } from 'lucide-react'
 import { useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router'
 import { Button, IconButton } from '@/design/Button'
 import { EmptyState, ProgressBar } from '@/design/display'
 import { DateInput, Select } from '@/design/inputs'
-import { useUsers } from '@/domain/api'
+import { useChannels, useMessages, useUsers } from '@/domain/api'
+import { useChatActions } from '@/domain/chat'
+import { openThread } from '@/shared/openThread'
 import type { Priority } from '@/domain/types'
 import { openMenu } from '@/shared/contextMenu'
 import { Markdown } from '@/shared/Markdown'
@@ -20,6 +22,29 @@ import { useNodeInfo } from './useNodeInfo'
 import s from './NodePeek.module.css'
 
 const PRIO: [Priority, string][] = [['high', '높음'], ['mid', '보통'], ['low', '낮음']]
+
+/** 스레드 상태: 없음 / 진행 중(답글 수·안 읽음·마지막 시각) / 종료됨. 버튼으로 열기·시작 */
+function ThreadStatus({ nodeId }: { nodeId: string }) {
+  const th = (useChannels().data ?? []).find((c) => c.type === 'thread' && c.nodeId === nodeId)
+  const replies = (useMessages(th?.id ?? '').data ?? []).filter((m) => m.userId !== 'system')
+  const chat = useChatActions()
+  if (!th) return (
+    <span className={s.thStat}>
+      <i className={s.thNone} />스레드 없음
+      <Button size="sm" variant="ghost" onClick={() => void chat.ensureThread(nodeId).then(() => openThread(nodeId))}>시작하기</Button>
+    </span>
+  )
+  const last = replies.at(-1)
+  return (
+    <span className={s.thStat}>
+      <i className={th.closed ? s.thClosed : s.thOpen} />
+      <b>{th.closed ? '종료됨' : '진행 중'}</b>
+      <span className={s.muted}>답글 {replies.length}{last ? ` · 마지막 ${format(parseISO(last.at), 'M/d HH:mm')}` : ''}</span>
+      {!!th.unread && <span className={s.thUnread}>안 읽음 {th.unread}</span>}
+      <Button size="sm" variant="ghost" onClick={() => openThread(nodeId)}>열기</Button>
+    </span>
+  )
+}
 
 /** full = 노드 화면(/nodes/:id)에서 쓸 때 (전체 화면 버튼 숨김) */
 export function NodePeek({ nodeId, full }: { nodeId: string; full?: boolean }) {
@@ -66,6 +91,8 @@ export function NodePeek({ nodeId, full }: { nodeId: string; full?: boolean }) {
           <DateInput aria-label="마감" value={node.due ?? ''} onChange={(e) => void actions.setPeriod(node.id, node.start, e.target.value || null)} />
           <span className={s.muted}>{days ? `${days}일` : '일정 없음'}</span>
         </dd>
+        <dt><MessagesSquare size={13} />스레드</dt>
+        <dd><ThreadStatus nodeId={node.id} /></dd>
         <dt><ChartGantt size={13} />스프린트</dt>
         <dd className={s.muted}>{info.sprint?.name ?? '백로그'} <small>(시작일 기준)</small></dd>
         {info.progress !== null && <><dt><ChartPie size={13} />진행률</dt><dd><ProgressBar value={info.progress} width={140} /></dd></>}

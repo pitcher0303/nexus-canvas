@@ -2,7 +2,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { formatDistanceToNow, parseISO } from 'date-fns'
 import { ko } from 'date-fns/locale'
-import { Activity as ActivityIcon, MessageCircle, Send } from 'lucide-react'
+import { Activity as ActivityIcon, CornerUpRight, MessageCircle, Send } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { IconButton } from '@/design/Button'
@@ -11,10 +11,36 @@ import { api, send, useChannels, useMe, useUsers } from '@/domain/api'
 import type { Activity, Node } from '@/domain/types'
 import { roomName } from '@/features/chat/room'
 import { isComposing } from '@/hooks/useComposition'
+import { Markdown } from '@/shared/Markdown'
 import { useUiStore } from '@/stores/ui'
+import { cx } from '@/design/cx'
+import { useNodeActions } from './useNodeActions'
 import s from './NodePeek.module.css'
 
 const ago = (at: string) => formatDistanceToNow(parseISO(at), { addSuffix: true, locale: ko })
+
+interface LinkedChatProps { a: Activity; user?: { name: string; color: string }; room: string; meName?: string; onJump: () => void; onNode: (id: string) => void }
+
+/** 연결된 대화 한 건: 채팅처럼 말풍선 + 마크다운(굵게·@멘션·#노드 칩). 길면 3줄까지, [더 보기]로 펼침 */
+function LinkedChat({ a, user, room, meName, onJump, onNode }: LinkedChatProps) {
+  const [open, setOpen] = useState(false)
+  const long = a.text.length > 140 || a.text.split('\n').length > 3
+  return (
+    <div className={s.lc}>
+      {user && <Avatar user={user} size={26} />}
+      <div className={s.lcCol}>
+        <div className={s.lcHead}>
+          <b>{user?.name ?? ''}</b><small>{room} · {a.how} · {ago(a.at)}</small>
+          <button type="button" className={s.lcJump} onClick={onJump}><CornerUpRight size={12} />원글 보기</button>
+        </div>
+        <div className={cx(s.lcBubble, long && !open && s.lcClamp)}>
+          <Markdown source={a.text} meName={meName} onNodeClick={(id) => onNode(id)} />
+        </div>
+        {long && <button type="button" className={s.lcMore} onClick={() => setOpen(!open)}>{open ? '접기' : '더 보기'}</button>}
+      </div>
+    </div>
+  )
+}
 
 export function NodeActivity({ node }: { node: Node }) {
   const key = ['nodes', node.id, 'activity', node.statusId, node.assigneeId]
@@ -24,6 +50,7 @@ export function NodeActivity({ node }: { node: Node }) {
   const me = useMe().data
   const qc = useQueryClient()
   const navigate = useNavigate()
+  const actions = useNodeActions()
   const [text, setText] = useState('')
   const chats = list.filter((a) => a.kind === 'chat')
   const logs = list.filter((a) => a.kind !== 'chat')
@@ -39,18 +66,10 @@ export function NodeActivity({ node }: { node: Node }) {
     <>
       <section className={s.sec}>
         <h3><MessageCircle size={14} className={s.hIc} />연결된 대화 <small>{chats.length}</small></h3>
-        {chats.length ? chats.map((a) => {
-          const u = who(a.userId)
-          return (
-            <button key={a.id} type="button" className={s.chat} onClick={() => jump(a)} title="대화에서 원글 보기">
-              {u && <Avatar user={u} size={22} />}
-              <span className={s.chatBody}>
-                <span className={s.chatHead}><b>{u?.name ?? ''}</b><small>{roomName(channels.find((c) => c.id === a.channelId), users, me?.id)} · {a.how} · {ago(a.at)}</small></span>
-                <span className={s.chatText}>{a.text}</span>
-              </span>
-            </button>
-          )
-        }) : <p className={s.muted}>이 노드를 #{node.id}로 언급한 대화가 없어요</p>}
+        {chats.length ? chats.map((a) => (
+          <LinkedChat key={a.id} a={a} user={who(a.userId)} room={roomName(channels.find((c) => c.id === a.channelId), users, me?.id)} meName={me?.name}
+            onJump={() => jump(a)} onNode={(id) => actions.open(id)} />
+        )) : <p className={s.muted}>이 노드를 #{node.id}로 언급한 대화가 없어요</p>}
       </section>
       <section className={s.sec}>
         <h3><ActivityIcon size={14} className={s.hIc} />최근 활동</h3>

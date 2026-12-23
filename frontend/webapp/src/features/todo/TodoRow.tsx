@@ -1,5 +1,5 @@
-// TodoRow: 두 줄. [체크] 제목 / 날짜(기간이면 3/14~3/17) · 연결 노드 번호(최대 3 + +N). 체크 = 완료, 나머지 클릭 = 미리보기
-import { CalendarArrowUp } from 'lucide-react'
+// TodoRow: 두 줄. [체크] 제목 / 날짜(기간이면 3/14~3/17) · 체크리스트 진행(2/5) · 메모 표시 · 연결 노드 번호(최대 3 + +N). 체크 = 완료, 나머지 클릭 = 미리보기
+import { CalendarArrowUp, ListChecks, StickyNote } from 'lucide-react'
 import { Button } from '@/design/Button'
 import { cx } from '@/design/cx'
 import { Checkbox } from '@/design/inputs'
@@ -15,6 +15,7 @@ export function TodoRow({ todo }: { todo: Todo }) {
   const actions = useTodoActions()
   const late = isOverdue(todo, todayIso())
   const shown = todo.nodeIds.slice(0, 3), more = todo.nodeIds.length - shown.length
+  const cl = todo.checklist ?? [], clDone = cl.filter((c) => c.done).length
   return (
     <TodoTarget todoId={todo.id} context="row" className={cx(s.row, todo.done && s.done)}>
       <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} className={s.check}>
@@ -24,6 +25,8 @@ export function TodoRow({ todo }: { todo: Todo }) {
         <span className={s.title}>{todo.title}</span>
         <span className={s.meta}>
           <span className={cx(late && s.late)}>{todoDateText(todo)}{late && ' · 밀림'}</span>
+          {cl.length > 0 && <span className={cx(s.clCount, clDone === cl.length && s.clAll)} title="체크리스트"><ListChecks size={12} />{clDone}/{cl.length}</span>}
+          {!!todo.memo?.trim() && <span className={s.memoMark} title="메모 있음"><StickyNote size={12} /></span>}
           {shown.map((id) => <b key={id} className={s.nid}>{id}</b>)}
           {more > 0 && <span>+{more}</span>}
         </span>

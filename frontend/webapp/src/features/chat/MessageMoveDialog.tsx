@@ -1,4 +1,4 @@
-// MessageMoveDialog: 내 메시지를 다른 대화방(채널·1:1·그룹·나와의 대화·열린 스레드)으로 옮긴다
+// MessageMoveDialog: 메시지(다른 사람 것 포함)를 다른 대화방(채널·1:1·그룹·나와의 대화·열린 스레드)으로 옮긴다
 import { createElement, useState } from 'react'
 import { Button } from '@/design/Button'
 import { cx } from '@/design/cx'

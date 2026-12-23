@@ -36,6 +36,22 @@ describe('캘린더', () => {
     expect(screen.getByRole('grid', { name: '3월 미니 달력' })).toBeInTheDocument()
   })
 
+  it('Todo 미리보기에서 메모와 체크리스트를 쓰면 목록 줄에 진행(1/2)이 보인다', async () => {
+    renderRoute('/calendar')
+    const side = await screen.findByRole('complementary', { name: '일정 패널' })
+    await userEvent.click((await within(side).findAllByText('주간 회의 자료 정리'))[0]!)
+    const peek = await screen.findByRole('complementary', { name: 'Todo 미리보기' })
+    await userEvent.click(within(peek).getByRole('button', { name: /메모 추가/ }))
+    await userEvent.type(within(peek).getByRole('textbox', { name: '메모' }), '**자료** 정리')
+    await userEvent.click(within(peek).getByRole('button', { name: '저장' }))
+    expect(await within(peek).findByText('자료')).toBeInTheDocument()
+    const add = within(peek).getByLabelText('단계 추가')
+    await userEvent.type(add, '표 만들기{Enter}')
+    await userEvent.type(add, '공유하기{Enter}')
+    await userEvent.click(await within(peek).findByRole('checkbox', { name: '표 만들기 완료' }))
+    expect((await within(side).findAllByText('1/2')).length).toBeGreaterThan(0)
+  })
+
   it('일 보기는 할 일 · 이날 마감 · 진행 기간 중 3열', async () => {
     renderRoute('/calendar')
     await screen.findAllByText('실시간 채팅 기능')

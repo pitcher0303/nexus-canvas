@@ -25,6 +25,7 @@ describe('노드 미리보기', () => {
 
   it('스레드가 있는 노드에만 스레드 아이콘이 붙고, 누르면 스레드가 열린다', async () => {
     const panel = await peek('NX-104')
+    expect(await within(panel).findByText('스레드 없음')).toBeInTheDocument()
     await userEvent.click(await within(panel).findByRole('button', { name: /^스레드 열기 \(NX-103/ }))
     expect(within(panel).queryByRole('button', { name: /^스레드 열기 \(NX-104/ })).not.toBeInTheDocument()
     expect(await screen.findByRole('region', { name: 'NX-103 스레드' })).toBeInTheDocument()

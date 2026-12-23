@@ -1,6 +1,7 @@
 // ChatSidePanel (스레드가 닫혀 있을 때 오른쪽): 이 대화의 노드·스레드 카드 + 사용 안내
 import { ExternalLink, MessagesSquare } from 'lucide-react'
 import type { MouseEvent } from 'react'
+import { cx } from '@/design/cx'
 import { Avatar, StatusBadge } from '@/design/display'
 import { useChannels, useMessages, useUsers } from '@/domain/api'
 import { nodeIdsInText } from '@/domain/todoRules'
@@ -41,9 +42,16 @@ function NodeThreadCard({ nodeId }: { nodeId: string }) {
   })
   return (
     <NodeTarget nodeId={nodeId} context="list" className={s.ntCard} onPrimary={() => undefined} extra={{ onClick: pick }}>
-      <div className={s.ntTop}><b>{nodeId}</b>{info.node && <StatusBadge name={info.status?.name ?? ''} color={info.statusColor} />}{th?.closed && <small>종료됨</small>}</div>
+      <div className={s.ntTop}><b>{nodeId}</b>{info.node && <StatusBadge name={info.status?.name ?? ''} color={info.statusColor} />}</div>
       <div className={s.ntTitle}>{info.node?.title ?? '없는 노드'}</div>
-      <div className={s.ntMeta}>{assignee && <Avatar user={assignee} size={18} />}<span>답글 {replies}</span>{!!th?.unread && <i>{th.unread}</i>}</div>
+      <div className={s.ntMeta}>
+        {assignee && <Avatar user={assignee} size={18} />}
+        {/* 스레드 상태를 한눈에: 없음(점선) / 진행 중(초록) / 종료됨(회색) */}
+        <span className={cx(s.thPill, !th ? s.thPillNone : th.closed ? s.thPillClosed : s.thPillOpen)}>
+          {!th ? '스레드 없음' : th.closed ? `종료됨 · 답글 ${replies}` : `스레드 진행 중 · 답글 ${replies}`}
+        </span>
+        {!!th?.unread && <i>{th.unread}</i>}
+      </div>
     </NodeTarget>
   )
 }

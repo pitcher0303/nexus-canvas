@@ -16,3 +16,28 @@
 .peekTitle:focus { border-color: var(--pri); box-shadow: 0 0 0 3px var(--pri-ring); }
 .links { display: flex; flex-direction: column; gap: 6px; }
 .link { display: flex; align-items: center; gap: 6px; }
+.sec { border-top: 1px solid var(--line-2); padding-top: 12px; margin: 0 0 16px; }
+.sec > h4 { display: flex; align-items: center; gap: 6px; font-size: 13px; margin: 0 0 8px; }
+.sec > h4 > small { color: var(--muted); font-weight: 600; }
+/* 메모 */
+.memo { font-size: 13px; padding: 8px 10px; border-radius: 8px; background: #fafbfd; border: 1px solid var(--line-2); cursor: text; }
+.memoEmpty { width: 100%; text-align: left; border: 1px dashed #c5c9d8; background: none; border-radius: 8px; padding: 8px 10px; font-size: 12.5px; color: var(--muted); cursor: pointer; }
+.memoEmpty:hover { border-color: var(--pri); color: var(--pri); }
+.memoBtns { display: flex; justify-content: flex-end; gap: 6px; margin-top: 6px; }
+/* 체크리스트 */
+.clBar { height: 4px; border-radius: 2px; background: #eceef4; overflow: hidden; margin-bottom: 6px; }
+.clBar > i { display: block; height: 100%; background: var(--ok, #16a34a); transition: width .3s var(--ease); }
+.cl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.cl > li { display: flex; align-items: center; gap: 8px; padding: 3px 4px; border-radius: 6px; font-size: 13px; }
+.cl > li:hover { background: #f5f6fb; }
+.clText { flex: 1; min-width: 0; cursor: text; overflow-wrap: anywhere; }
+.clDone .clText { color: var(--muted); text-decoration: line-through; }
+.clInput { flex: 1; min-width: 0; font: inherit; border: 1px solid var(--pri); border-radius: 6px; padding: 2px 6px; outline: none; }
+.clAdd { display: flex; align-items: center; gap: 8px; padding: 4px 6px; margin-top: 2px; color: var(--muted); }
+.clAdd > input { flex: 1; border: 0; outline: none; background: none; font-size: 13px; padding: 3px 0; border-bottom: 1px dashed transparent; }
+.clAdd > input:focus { border-bottom-color: var(--pri); }
+.clHint { margin: 6px 0 0; font-size: 12px; color: var(--ok, #16a34a); }
+/* 목록 줄의 작은 표시 */
+.clCount { display: inline-flex; align-items: center; gap: 3px; font-weight: 600; }
+.clAll { color: var(--ok, #16a34a); }
+.memoMark { display: inline-flex; color: #ca8a04; }
