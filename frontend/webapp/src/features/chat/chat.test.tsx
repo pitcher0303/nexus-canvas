@@ -43,6 +43,17 @@ describe('채팅', () => {
     expect(await within(list).findByText('이서연')).toBeInTheDocument()
   })
 
+  it('숨긴 대화는 목록 맨 아래 "숨긴 대화"를 펼쳐 다시 보이게 할 수 있다', async () => {
+    renderRoute('/chat/c1')
+    const list = await screen.findByRole('navigation', { name: '대화 목록' })
+    fireEvent.contextMenu((await within(list).findByText('나와의 대화')).closest('[data-room]')!)
+    await userEvent.click(screen.getByRole('menuitem', { name: '숨기기' }))
+    await userEvent.click(await within(list).findByRole('button', { name: /숨긴 대화 1/ }))
+    await userEvent.click(await within(list).findByRole('button', { name: '나와의 대화 다시 보이기' }))
+    expect(within(list).queryByRole('button', { name: /숨긴 대화/ })).not.toBeInTheDocument()
+    expect(within(list).getByText('나와의 대화')).toBeInTheDocument()
+  })
+
   it('다른 사람 메시지도 다른 대화방으로 옮기면 원래 방에서 빠지고 안내가 남는다', async () => {
     renderRoute('/chat/c1')
     const r = await room()

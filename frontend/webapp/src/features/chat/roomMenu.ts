@@ -1,5 +1,5 @@
 // RoomContextMenu 항목: 대화 열기 · 읽음 · 멤버 · 초대 · 이름 변경 · 알림 끄기/켜기 · 나가기(1:1·나와의 대화는 숨기기)
-import { BellOff, BellRing, CheckCheck, EyeOff, LogOut, MessageSquare, Pencil, UserPlus, Users } from 'lucide-react'
+import { BellOff, BellRing, CheckCheck, Eye, EyeOff, LogOut, MessageSquare, Pencil, UserPlus, Users } from 'lucide-react'
 import { create } from 'zustand'
 import type { Channel } from '@/domain/types'
 import type { useChatActions } from '@/domain/chat'
@@ -27,7 +27,9 @@ export function roomMenuItems(chat: Chat, c: Channel, meId: string, opts: { from
     ? { icon: BellRing, label: '알림 켜기', run: () => void chat.updateRoom(c.id, { muted: false }) }
     : { icon: BellOff, label: '알림 끄기', run: () => void chat.updateRoom(c.id, { muted: true }) })
   items.push('separator')
-  if (personal) {
+  if (personal && c.hidden) {
+    items.push({ icon: Eye, label: '다시 보이기', run: () => void chat.updateRoom(c.id, { hidden: false }) })
+  } else if (personal) {
     items.push({ icon: EyeOff, label: '숨기기', run: () => { void chat.updateRoom(c.id, { hidden: true }); toast('대화를 숨겼어요', { action: { label: '되돌리기', run: () => void chat.updateRoom(c.id, { hidden: false }) } }) } })
   } else {
     items.push({ icon: LogOut, label: '나가기', danger: true, run: () => {

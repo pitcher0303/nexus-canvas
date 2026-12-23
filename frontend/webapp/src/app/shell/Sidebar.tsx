@@ -19,7 +19,7 @@ const NAV: { to: string; label: string; icon: LucideIcon }[] = [
 export function Sidebar({ collapsed }: { collapsed: boolean }) {
   const toggle = useUiStore((st) => st.toggleNav)
   const me = useMe().data
-  const unread = (useChannels().data ?? []).reduce((n, c) => n + c.unread, 0)   // 채널 + 스레드
+  const unread = (useChannels().data ?? []).filter((c) => !c.hidden).reduce((n, c) => n + c.unread, 0)   // 채널 + 스레드 (숨긴 대화 제외)
   // 사이드바 접기 단축키 Ctrl+\
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key === '\\') { e.preventDefault(); toggle() } }

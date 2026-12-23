@@ -44,7 +44,8 @@ export const handlers = [
   http.get('/api/todos', async () => { await wait(); return HttpResponse.json(db.todos.filter((t) => t.ownerId === ME)) }),
   http.get('/api/channels', async () => {
     await wait()
-    return HttpResponse.json(db.channels.filter((c) => c.members.includes(ME) && !c.hidden))
+    // 숨긴 대화도 hidden: true로 함께 보낸다 (목록 맨 아래 "숨긴 대화"에서 다시 보이게 하려고)
+    return HttpResponse.json(db.channels.filter((c) => c.members.includes(ME)))
   }),
   http.get('/api/channels/:cid/messages', async ({ params }) => {
     await wait()

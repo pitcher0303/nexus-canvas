@@ -1,5 +1,5 @@
 // ConversationList: 찾기 · 안 읽은 대화만 · 새 대화 · 범위(전체/개인/프로젝트) · 전체 스레드 · 개인 대화 / 프로젝트 대화 2단
-import { BellOff, ChevronRight, MessagesSquare, Plus } from 'lucide-react'
+import { BellOff, ChevronRight, Eye, EyeOff, MessagesSquare, Plus } from 'lucide-react'
 import { createElement } from 'react'
 import { useViewState } from '@/stores/viewState'
 import { Link, useNavigate } from 'react-router'
@@ -21,7 +21,9 @@ import s from './chatPage.module.css'
 const ITEM_HINT = { keys: [['클릭', '대화 열기'], ['우클릭', '읽음 · 알림 끄기 · 멤버 · 나가기']] as [string, string][] }
 
 export function ConversationList({ current }: { current: string }) {
-  const channels = (useChannels().data ?? []).filter((c) => !c.hidden)
+  const all = useChannels().data ?? []
+  const channels = all.filter((c) => !c.hidden)
+  const chat = useChatActions()
   const projects = useProjects().data ?? []
   const users = useUsers().data ?? []
   const me = useMe().data
@@ -32,6 +34,8 @@ export function ConversationList({ current }: { current: string }) {
   const name = (c: Channel) => roomName(c, users, me?.id)
   const keep = (c: Channel) => (!q.trim() || name(c).toLowerCase().includes(q.trim().toLowerCase())) && (!unreadOnly || c.unread > 0)
   const personal = channels.filter((c) => !c.projectId && keep(c)).sort((a, b) => Number(b.type === 'self') - Number(a.type === 'self') || a.type.localeCompare(b.type))
+  // 숨긴 1:1 · 나와의 대화: 목록 맨 아래 "숨긴 대화"에 접어 두고 다시 보이게 할 수 있다
+  const hidden = all.filter((c) => c.hidden && !c.projectId && keep(c))
   const threads = channels.filter((c) => c.type === 'thread')
   const showPersonal = scope === 'all' || scope === 'personal'
   const shownProjects = projects.filter((p) => scope === 'all' || scope === p.id)
@@ -56,6 +60,19 @@ export function ConversationList({ current }: { current: string }) {
         {showPersonal && <>
           <div className={s.tier}>개인 대화</div>
           {personal.map((c) => <Item key={c.id} c={c} current={current} name={name(c)} />)}
+          {hidden.length > 0 && <>
+            <button type="button" className={cx(s.section, s.hiddenHead)} aria-expanded={folded.__hidden === false} onClick={() => setFolded({ ...folded, __hidden: folded.__hidden !== false })}>
+              <ChevronRight size={13} /><EyeOff size={13} /><span>숨긴 대화 {hidden.length}</span>
+            </button>
+            {folded.__hidden === false && hidden.map((c) => (
+              <div key={c.id} className={s.hiddenRow}>
+                <Item c={c} current={current} name={name(c)} sub />
+                <button type="button" className={s.unhide} onClick={() => void chat.updateRoom(c.id, { hidden: false })} aria-label={`${c.type === 'self' ? '나와의 대화' : name(c)} 다시 보이기`}>
+                  <Eye size={13} />다시 보이기
+                </button>
+              </div>
+            ))}
+          </>}
         </>}
         <div className={s.tier}>프로젝트 대화</div>
         {shownProjects.map((p) => {
