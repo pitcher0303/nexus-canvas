@@ -4,15 +4,16 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { renderRoute } from '@/test/render'
 
-describe('간트 범위 옮기기', () => {
-  it('2주 보기에서 다음으로 2주 옮기고, 오늘로 돌아온다', async () => {
+describe('간트 범위 늘리기', () => {
+  it('2주 보기에서 › 를 누르면 시작은 그대로 두고 뒤로 7일이 더해지고, 오늘로 돌아온다', async () => {
     renderRoute('/schedule')
     await screen.findByText('실시간 채팅 기능')
     await userEvent.click(screen.getByRole('button', { name: '2주' }))
-    const label = () => screen.getByText(/^\d+\/\d+ ~ \d+\/\d+$/).textContent
+    const label = () => screen.getByText(/^\d+\/\d+ ~ \d+\/\d+$/).textContent!
     const first = label()
     expect(screen.getByRole('button', { name: '오늘' })).toBeDisabled()
-    await userEvent.click(screen.getByRole('button', { name: /^다음 14일/ }))
+    await userEvent.click(screen.getByRole('button', { name: /^뒤로 7일 더 보기/ }))
+    expect(label().split(' ~ ')[0]).toBe(first.split(' ~ ')[0])
     expect(label()).not.toBe(first)
     await userEvent.click(screen.getByRole('button', { name: '오늘' }))
     expect(label()).toBe(first)

@@ -1,7 +1,7 @@
 // GanttView (docs/react-spec/08-schedule.md): 왼쪽 트리(끌어서 순서·상위 변경) + 오른쪽 타임라인(스프린트 띠·날짜·막대)
 import { format, parseISO } from 'date-fns'
 import { CalendarPlus, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent as RPointerEvent, type WheelEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent as RPointerEvent } from 'react'
 import { Button, IconButton } from '@/design/Button'
 import { SegmentedControl } from '@/design/choice'
 import { Avatar } from '@/design/display'
@@ -52,22 +52,28 @@ export function GanttView({ project, nodes, sprints }: { project: Project; nodes
   const today = format(new Date(), 'yyyy-MM-dd')
   // 보기 범위 위치: 오늘 기준에서 옮긴 날 수 (2주·6주·3개월만). 다른 메뉴에 갔다 와도 유지
   const [shift, setShift] = useViewState('gantt:shift', 0)
-  const [from, to] = rangeOf(range, new Date(), nodes, custom[0] && custom[1] ? custom : undefined, shift)
-  const days = dayList(from, to)
+  // ‹ › 는 범위를 넘기지 않고 그쪽으로 기간을 덧붙인다 [앞에 더한 날, 뒤에 더한 날]
+  const [ext, setExt] = useViewState<[number, number]>('gantt:ext', [0, 0])
+  const [baseFrom, baseTo] = rangeOf(range, new Date(), nodes, custom[0] && custom[1] ? custom : undefined, shift)
   const movable = canShift(range)
-  const step = (dir: number, n = days.length) => { if (movable) setShift((v) => v + dir * n) }
+  const from = movable ? shiftDay(baseFrom, -ext[0]) : baseFrom, to = movable ? shiftDay(baseTo, ext[1]) : baseTo
+  const days = dayList(from, to)
+  const unit = range === '3m' ? 14 : 7
+  const extend = (dir: -1 | 1, n = unit) => { if (movable) setExt(([a, b]) => (dir < 0 ? [a + n, b] : [a, b + n])) }
+  const reset = () => { setShift(0); setExt([0, 0]) }
   // 막대가 잘린 쪽으로 옮겨 그 노드를 보여 주고 잠깐 강조
   const [flash, setFlash] = useState<string | null>(null)
   const showNode = (n: Node, side: 'start' | 'end') => {
     if (!n.start || !n.due) return
-    const len = days.length
+    const len = dayList(baseFrom, baseTo).length
+    if (movable) setExt([0, 0])
     if (movable) setShift(side === 'start' ? shiftToShow(range, new Date(), nodes, n.start, 2) : shiftToShow(range, new Date(), nodes, n.due, len - 3))
     else setCustom(side === 'start' ? [shiftDay(n.start, -2), shiftDay(n.start, len - 3)] : [shiftDay(n.due, 3 - len), shiftDay(n.due, 2)])
     if (!movable) setRange('custom')
     setFlash(n.id)
     window.setTimeout(() => setFlash((f) => (f === n.id ? null : f)), 1600)
   }
-  // ← → 키로 범위 옮기기 (입력 중·창이 열려 있을 때는 무시)
+  // ← → 키: 그쪽으로 기간 덧붙이기 (입력 중·창이 열려 있을 때는 무시)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return
@@ -75,20 +81,11 @@ export function GanttView({ project, nodes, sprints }: { project: Project; nodes
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return
       if (document.querySelector('[role=dialog], [role=menu]')) return
       e.preventDefault()
-      step(e.key === 'ArrowLeft' ? -1 : 1, e.shiftKey ? 1 : days.length)
+      extend(e.key === 'ArrowLeft' ? -1 : 1)
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   })
-  // Shift + 휠: 범위를 1/4씩 옮긴다 (화면 너비 맞춤이라 가로 스크롤이 없으므로)
-  const lastWheel = useRef(0)
-  const onWheel = (e: WheelEvent<HTMLDivElement>) => {
-    if (!movable || !e.shiftKey) return
-    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
-    if (!d || Date.now() - lastWheel.current < 120) return
-    lastWheel.current = Date.now()
-    step(d > 0 ? 1 : -1, Math.max(1, Math.round(days.length / 4)))
-  }
   const dw = dayWidthFor(width - LEFT - 2, days.length)
   const roots = rootsOf(nodes, project.id)
   const rows: { node: Node; depth: number }[] = []
@@ -146,12 +143,12 @@ export function GanttView({ project, nodes, sprints }: { project: Project; nodes
   return (
     <div className={s.gantt}>
       <div className={s.toolbar}>
-        <SegmentedControl label="보기 범위" value={range} onChange={(v) => { setRange(v); setShift(0) }} items={RANGES} />
+        <SegmentedControl label="보기 범위" value={range} onChange={(v) => { setRange(v); reset() }} items={RANGES} />
         {movable && (
           <span className={s.nav}>
-            <IconButton icon={ChevronLeft} label={`이전 ${days.length}일|← · Shift+휠`} bordered onClick={() => step(-1)} />
-            <Button size="sm" disabled={shift === 0} onClick={() => setShift(0)}>오늘</Button>
-            <IconButton icon={ChevronRight} label={`다음 ${days.length}일|→ · Shift+휠`} bordered onClick={() => step(1)} />
+            <IconButton icon={ChevronLeft} label={`앞으로 ${unit}일 더 보기|←`} bordered onClick={() => extend(-1)} />
+            <Button size="sm" disabled={shift === 0 && !ext[0] && !ext[1]} onClick={reset}>오늘</Button>
+            <IconButton icon={ChevronRight} label={`뒤로 ${unit}일 더 보기|→`} bordered onClick={() => extend(1)} />
             <small className={s.sub}>{format(parseISO(from), 'M/d')} ~ {format(parseISO(to), 'M/d')}</small>
           </span>
         )}
@@ -167,7 +164,7 @@ export function GanttView({ project, nodes, sprints }: { project: Project; nodes
         <Button size="sm" onClick={toggleAll}>{allOpen ? '모두 접기' : '모두 펼치기'}</Button>
         <Button size="sm" variant="primary" icon={Plus} onClick={() => actions.addRoot(undefined, project.id)}>새 대표 노드</Button>
       </div>
-      <div ref={wrap} className={s.grid} onWheel={onWheel} style={{ '--dw': `${dw}px`, '--left': `${LEFT}px` } as CSSProperties}>
+      <div ref={wrap} className={s.grid} style={{ '--dw': `${dw}px`, '--left': `${LEFT}px` } as CSSProperties}>
         <div className={s.headRow}>
           <div className={s.leftHead}>노드 <small>{nodes.length}개</small></div>
           <div className={s.timeHead} style={{ width: tl }}>
