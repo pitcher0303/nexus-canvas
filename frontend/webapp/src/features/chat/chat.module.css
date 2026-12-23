@@ -15,6 +15,21 @@
 .mine .bubble { border-radius: 14px 4px 14px 14px; background: #ebeafe; color: #1e1b4b; }
 .file { display: flex; align-items: center; gap: 6px; margin-top: 6px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-size: 12.5px; }
 .file > small { color: var(--muted); margin-left: auto; }
+.msg { position: relative; }
+.hl .bubble { animation: hl 2.4s ease; box-shadow: 0 0 0 2px #facc15; }
+@keyframes hl { 0%, 60% { background: #fef3c7; } }
+.hover { position: absolute; top: -10px; right: 8px; display: none; gap: 1px; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--sh-2); padding: 2px; z-index: 2; }
+.mine .hover { right: auto; left: 8px; }
+.msg:hover .hover { display: flex; }
+.hover > button { border: 0; background: none; padding: 4px 6px; border-radius: 6px; cursor: pointer; color: var(--muted); display: grid; place-items: center; }
+.hover > button:hover { background: var(--pri-soft); color: var(--pri); }
+.replyRef { border: 0; background: none; border-left: 3px solid #c9ccdb; padding: 1px 8px; font-size: 12px; color: var(--muted); cursor: pointer; text-align: left; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.replyRef > b { color: var(--text-2); }
+.threadLink { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; border: 1px solid #e9d5ff; background: #faf5ff; color: var(--thread); border-radius: 8px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
+.mine .threadLink { align-self: flex-end; }
+.threadLink > span { color: var(--text-2); }
+.threadLink > i { font-style: normal; background: var(--thread); color: #fff; border-radius: 8px; padding: 0 5px; font-size: 11px; font-weight: 700; }
+.threadLink:hover { border-color: var(--thread); }
 
 .composer { border-top: 1px solid var(--line-2); padding: 8px 10px; background: #fff; }
 .composerRow { display: flex; align-items: flex-end; gap: 6px; }
@@ -28,4 +43,14 @@
 .thTitle > small { font-size: 11px; color: var(--thread); font-weight: 700; }
 .thTitle > span { font-size: 13.5px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .thBar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 7px 14px; border-bottom: 1px solid var(--line-2); background: #fafbfd; font-size: 12px; }
+.family { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 14px; border-bottom: 1px solid var(--line-2); font-size: 12px; }
+.familyStrip { flex: 1; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; color: var(--muted); min-width: 0; }
+.familyStrip > span { display: inline-flex; align-items: center; gap: 4px; }
+.fChip { position: relative; display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 1px 6px; font: 700 11px var(--mono); color: var(--pri); cursor: pointer; }
+.fChip:disabled { background: #faf5ff; border-color: var(--thread); color: var(--thread); cursor: default; }
+.fChip > small { font-family: inherit; color: var(--muted); font-weight: 600; }
+.fChip > i { position: absolute; top: -3px; right: -3px; width: 7px; height: 7px; border-radius: 50%; background: #f04444; }
+.scope { display: inline-flex; background: #eceef4; border-radius: 7px; padding: 2px; }
+.scope > button { border: 0; background: none; padding: 3px 8px; border-radius: 5px; font-size: 11.5px; font-weight: 600; color: var(--text-2); cursor: pointer; }
+.scope > button[aria-pressed='true'] { background: #fff; box-shadow: var(--sh-1); color: var(--text); }
 .closedBar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--line-2); background: #fafbfd; font-size: 12.5px; color: var(--muted); }

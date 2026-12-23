@@ -1,0 +1,50 @@
+// 5단계 채팅 (가짜 API 위에서)
+import { fireEvent, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { renderRoute } from '@/test/render'
+
+const room = () => screen.findByRole('region', { name: '#nexus-general 대화' })
+
+describe('채팅', () => {
+  it('첫 채널로 열리고, Enter로 보내며, 노드를 처음 언급한 메시지 아래 스레드 링크', async () => {
+    const { router } = renderRoute('/chat')
+    const r = await room()
+    expect(router.state.location.pathname).toBe('/chat/c1')
+    expect(await within(r).findByText('오늘 스탠드업은 10시에 진행합니다')).toBeInTheDocument()
+    await userEvent.type(within(r).getByLabelText('메시지 입력'), '안녕하세요{Enter}')
+    expect(await within(r).findByText('안녕하세요')).toBeInTheDocument()
+    await userEvent.click(await within(r).findByRole('button', { name: /NX-103 스레드/ }))
+    const th = await screen.findByRole('region', { name: 'NX-103 스레드' })
+    expect(await within(th).findByText('채팅 UI 1차 구현 완료했습니다. 리뷰 부탁드려요')).toBeInTheDocument()
+  })
+
+  it('# 를 치면 노드 메뉴, Enter로 넣고 /todo 는 바로 Todo로 추가', async () => {
+    renderRoute('/chat/c1')
+    const input = within(await room()).getByLabelText('메시지 입력')
+    await userEvent.type(input, '#NX-10')
+    expect(await screen.findByRole('listbox', { name: '노드' })).toBeInTheDocument()
+    await userEvent.keyboard('{Enter}')
+    expect(input).toHaveValue('#NX-101 ')
+    await userEvent.clear(input)
+    await userEvent.type(input, '/todo 회의 준비{Enter}')
+    expect(await screen.findByText('Todo를 추가했어요: 회의 준비')).toBeInTheDocument()
+  })
+
+  it('목록 우클릭 메뉴로 1:1 대화를 숨기고 되돌린다', async () => {
+    renderRoute('/chat/c1')
+    const list = await screen.findByRole('navigation', { name: '대화 목록' })
+    const item = (await within(list).findByText('이서연')).closest('[data-room]')!
+    fireEvent.contextMenu(item)
+    await userEvent.click(screen.getByRole('menuitem', { name: '숨기기' }))
+    expect(within(list).queryByText('이서연')).not.toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: '되돌리기' }))
+    expect(await within(list).findByText('이서연')).toBeInTheDocument()
+  })
+
+  it('th-노드 주소는 프로젝트 채널 옆에 스레드를 연다', async () => {
+    const { router } = renderRoute('/chat/th-NX-112')
+    expect(await screen.findByRole('region', { name: 'NX-112 스레드' })).toBeInTheDocument()
+    expect(router.state.location.search).toContain('thread=NX-112')
+  })
+})

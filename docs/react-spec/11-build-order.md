@@ -9,7 +9,7 @@
 | 2. 공용 도메인 ✅ | `NodeTarget`, `NodeContextMenu`, `NodeCreateDialog`, `NodePeriodDialog`, `PeekPanel`+`NodePeek`, `TodoTarget`, `TodoRow`, `TodoQuickAdd`, `TodoPeek`, `useNodeActions`, `useTodoActions`, `usePointerDrag` | 재오픈·진행률·중복 Todo 규칙 단위 테스트 통과 |
 | 3. 앱 틀 ✅ | Sidebar, Topbar, CommandPalette, MiniWindowHost, PushNotice | 어느 화면에서든 검색·작은 창 동작 |
 | 4. 화면 ✅ | 칸반 → 일정관리 → 캘린더 → 홈 → 노드 화면 → 프로젝트 → 알림 → 로그인 | 화면별로 목업과 같은 동작(아래 체크리스트) |
-| 5. 채팅 | ConversationList, RoomView, Composer, ThreadPanel, ThreadsInbox, 대화방 관리 | 메시지 → 노드 생성·첨부·Todo, 스레드 가족 보기 |
+| 5. 채팅 ✅ | ConversationList, RoomView, Composer, ThreadPanel, ThreadsInbox, 대화방 관리 | 메시지 → 노드 생성·첨부·Todo, 스레드 가족 보기 |
 | 6. 백엔드 연동 | 가짜 API → Spring API, WebSocket 실시간 | 두 브라우저에서 메시지·노드 변경이 실시간 반영 |
 
 ## 화면별 확인 체크리스트 (목업 기준)

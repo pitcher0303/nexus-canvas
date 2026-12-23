@@ -1,49 +1,96 @@
-// 메시지 목록. 같은 사람이 같은 분에 연달아 보낸 메시지만 묶는다. 새 메시지가 오면 맨 아래로
+// 메시지 목록. 같은 사람이 같은 분에 연달아 보낸 메시지만 묶는다. 새 메시지가 오면 맨 아래로, 원글 이동 시 노란 강조
+// room을 주면(채팅 화면) hover 동작 · 우클릭 메뉴 · 답장 원글 · 노드 스레드 링크가 붙는다
 import { format, parseISO } from 'date-fns'
-import { ExternalLink, FileText, MessagesSquare } from 'lucide-react'
+import { Copy, Ellipsis, ExternalLink, FileText, ListPlus, MessagesSquare, Reply, SquarePlus, Trash2 } from 'lucide-react'
 import { useEffect, useRef, type MouseEvent } from 'react'
 import { Avatar } from '@/design/display'
 import { cx } from '@/design/cx'
+import { toast } from '@/design/toast'
 import { useMe, useUsers } from '@/domain/api'
+import { useChatActions } from '@/domain/chat'
+import { nodeIdsInText } from '@/domain/todoRules'
 import type { Message } from '@/domain/types'
 import { useNodeActions } from '@/features/node/useNodeActions'
-import { useContextMenuStore } from '@/shared/contextMenu'
+import { useTodoActions } from '@/features/todo/useTodoActions'
+import { openMenu, useContextMenuStore, type MenuItem } from '@/shared/contextMenu'
 import { Markdown } from '@/shared/Markdown'
+import { mdPlain } from '@/shared/renderMarkdown'
+import { openDialog } from '@/stores/dialogs'
+import { ThreadLink } from './ThreadLink'
 import s from './chat.module.css'
 
 const minute = (iso: string) => iso.slice(0, 16)
 const size = (b: number) => (b > 1e6 ? `${(b / 1e6).toFixed(1)}MB` : `${Math.round(b / 1e3)}KB`)
 
-export function MessageList({ messages, compact }: { messages: Message[]; compact?: boolean }) {
+export interface RoomOptions { onReply: (m: Message) => void; highlight?: string | null; projectId?: string | null; threadLinks?: boolean }
+
+export function MessageList({ messages, compact, room }: { messages: Message[]; compact?: boolean; room?: RoomOptions }) {
   const users = useUsers().data ?? []
   const me = useMe().data
   const nodes = useNodeActions()
+  const todo = useTodoActions()
+  const chat = useChatActions()
   const end = useRef<HTMLDivElement>(null)
-  useEffect(() => { end.current?.scrollIntoView?.({ block: 'end' }) }, [messages.length])
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (!room?.highlight) end.current?.scrollIntoView?.({ block: 'end' }) }, [messages.length, room?.highlight])
+  useEffect(() => {
+    if (!room?.highlight) return
+    box.current?.querySelector(`[data-message="${room.highlight}"]`)?.scrollIntoView?.({ block: 'center' })
+  }, [room?.highlight, messages.length])
   // 대화 속 노드를 누르면 스레드 / 상세 중 고른다
   const onNode = (id: string, e: MouseEvent<HTMLElement>) => useContextMenuStore.getState().show({
     x: e.clientX, y: e.clientY + 6, title: id,
     items: [{ icon: MessagesSquare, label: '스레드 열기', run: () => nodes.openThread(id) }, { icon: ExternalLink, label: '노드 상세', run: () => nodes.open(id) }],
   })
+  const makeNode = (m: Message) => openDialog('nodeCreate', { title: mdPlain(m.text, 60), desc: `> ${m.text.replace(/\n/g, '\n> ')}`, projectId: room?.projectId ?? undefined })
+  const addTodo = (m: Message) => todo.openQuickAdd({ title: mdPlain(m.text, 60), nodeIds: nodeIdsInText(m.text) })
+  const menuFor = (m: Message): MenuItem[] => [
+    { icon: Reply, label: '답장', run: () => room?.onReply(m) },
+    { icon: SquarePlus, label: '이 메시지로 노드 만들기', run: () => makeNode(m) },
+    { icon: ListPlus, label: 'Todo로 추가…', run: () => addTodo(m) },
+    { icon: Copy, label: '텍스트 복사', run: () => { void navigator.clipboard?.writeText(m.text); toast('복사했어요') } },
+    ...(m.userId === me?.id ? ['separator' as const, { icon: Trash2, label: '삭제', danger: true, run: () => void chat.deleteMessage(m.channelId, m.id) }] : []),
+  ]
+  // 노드를 처음 언급한 메시지 아래에만 스레드 링크
+  const firstMention = new Map<string, string>()
+  if (room?.threadLinks) for (const m of messages) for (const id of nodeIdsInText(m.text)) if (!firstMention.has(id)) firstMention.set(id, m.id)
+
   return (
-    <div className={cx(s.list, compact && s.compact)}>
+    <div ref={box} className={cx(s.list, compact && s.compact)}>
       {messages.map((m, i) => {
         if (m.userId === 'system') return <div key={m.id} className={s.system}>{m.text}</div>
         const prev = messages[i - 1]
-        const grouped = !!prev && prev.userId === m.userId && minute(prev.at) === minute(m.at)
+        const grouped = !!prev && prev.userId === m.userId && minute(prev.at) === minute(m.at) && !m.replyTo
         const user = users.find((u) => u.id === m.userId)
         const mine = m.userId === me?.id
+        const orig = m.replyTo ? messages.find((x) => x.id === m.replyTo) : undefined
+        const links = [...firstMention].filter(([, mid]) => mid === m.id).map(([id]) => id)
         return (
-          <div key={m.id} className={cx(s.msg, mine && s.mine, grouped && s.grouped)} data-message={m.id}>
+          <div key={m.id} className={cx(s.msg, mine && s.mine, grouped && s.grouped, room?.highlight === m.id && s.hl)} data-message={m.id}
+            onContextMenu={room ? (e) => openMenu(e, menuFor(m), `${user?.name ?? ''} · ${format(parseISO(m.at), 'HH:mm')}`) : undefined}>
             {!grouped && !mine && <Avatar user={user ?? { name: '?', color: '#9ca3af' }} size={compact ? 26 : 32} />}
             <div className={s.bubbleCol}>
               {!grouped && <div className={s.who}>{!mine && <b>{user?.name ?? '알 수 없음'}</b>}<time>{format(parseISO(m.at), 'HH:mm')}</time></div>}
               {m.fromThreadNodeId && <div className={s.from}>{m.fromThreadNodeId} 스레드에서 보낸 답글</div>}
+              {orig && (
+                <button type="button" className={s.replyRef} onClick={() => box.current?.querySelector(`[data-message="${orig.id}"]`)?.scrollIntoView?.({ block: 'center' })}>
+                  <b>{users.find((u) => u.id === orig.userId)?.name}</b> {mdPlain(orig.text, 40)}
+                </button>
+              )}
               <div className={s.bubble}>
                 <Markdown source={m.text} meName={me?.name} onNodeClick={onNode} />
                 {m.files.map((f) => <span key={f.id} className={s.file}><FileText size={14} />{f.name}<small>{size(f.size)}</small></span>)}
               </div>
+              {links.map((id) => <ThreadLink key={id} nodeId={id} />)}
             </div>
+            {room && (
+              <div className={s.hover}>
+                <button type="button" aria-label="답장" data-hint="답장" onClick={() => room.onReply(m)}><Reply size={14} /></button>
+                <button type="button" aria-label="이 메시지로 노드 만들기" data-hint="노드 생성" onClick={() => makeNode(m)}><SquarePlus size={14} /></button>
+                <button type="button" aria-label="Todo로 추가" data-hint="Todo" onClick={() => addTodo(m)}><ListPlus size={14} /></button>
+                <button type="button" aria-label="메시지 메뉴" onClick={(e) => openMenu(e, menuFor(m), '메시지')}><Ellipsis size={14} /></button>
+              </div>
+            )}
           </div>
         )
       })}

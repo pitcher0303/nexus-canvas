@@ -2,6 +2,7 @@
 import { createBrowserRouter, type RouteObject } from 'react-router'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { CalendarPage } from '@/features/calendar/CalendarPage'
+import { ChatPage } from '@/features/chat/ChatPage'
 import { HomePage } from '@/features/home/HomePage'
 import { KanbanPage } from '@/features/kanban/KanbanPage'
 import { NodePage } from '@/features/node/NodePage'
@@ -28,7 +29,7 @@ export const routes: RouteObject[] = [
         element: <AppShell />,
         children: [
           { index: true, element: <HomePage /> },
-          { path: 'chat/:roomId?', element: <Placeholder title="채팅" /> },
+          { path: 'chat/:roomId?', element: <ChatPage /> },
           { path: 'kanban', element: <KanbanPage /> },
           { path: 'calendar', element: <CalendarPage /> },
           { path: 'schedule', element: <SchedulePage /> },

@@ -5,13 +5,17 @@ import { useState, type PointerEventHandler } from 'react'
 import { Button, IconButton } from '@/design/Button'
 import { Avatar, DueLabel } from '@/design/display'
 import { Checkbox } from '@/design/inputs'
-import { useChannels, useMessages } from '@/domain/api'
+import { useQueries } from '@tanstack/react-query'
+import { useNavigate } from 'react-router'
+import { api, qk, useChannels, useMessages } from '@/domain/api'
+import { childrenOf } from '@/domain/nodeRules'
 import { useChatActions } from '@/domain/chat'
+import type { Message } from '@/domain/types'
 import { NodeStatusBadge } from '@/features/node/NodeChip'
 import { useNodeActions } from '@/features/node/useNodeActions'
 import { useNodeInfo } from '@/features/node/useNodeInfo'
-import { openRoom } from '@/shared/openRoom'
 import { MessageList } from './MessageList'
+import { ThreadFamily } from './ThreadFamily'
 import { SimpleComposer } from './SimpleComposer'
 import s from './chat.module.css'
 
@@ -27,7 +31,25 @@ export function ThreadPanel({ nodeId, variant, onClose, onMinimize, onHeadPointe
   const messages = useMessages(channel?.id ?? '').data ?? []
   const projectChannel = channels.find((c) => c.type === 'channel' && c.projectId === info.project?.id)
   const [alsoTo, setAlsoTo] = useState(false)
+  const [scope, setScope] = useState<'self' | 'family'>('self')
+  // [상위·하위 포함]: 가족 노드 스레드의 메시지를 시각순으로 섞고, 메시지마다 출처 노드를 머리에 붙인다
+  const family = info.node ? [...info.ancestors.map((a) => a.id), nodeId, ...childrenOf(info.nodes, nodeId).map((k) => k.id)] : [nodeId]
+  const familyThreads = channels.filter((c) => c.type === 'thread' && c.nodeId && family.includes(c.nodeId))
+  const familyMessages = useQueries({
+    queries: familyThreads.map((c) => ({ queryKey: qk.messages(c.id), queryFn: () => api<Message[]>(`/channels/${c.id}/messages`), enabled: scope === 'family' })),
+    combine: (rs) => rs.flatMap((r, i) => (r.data ?? []).map((m) => (familyThreads[i]!.nodeId === nodeId ? m : { ...m, text: `**↳ ${familyThreads[i]!.nodeId}** ${m.text}` }))),
+  }).sort((a, b) => a.at.localeCompare(b.at))
   const closed = !!channel?.closed
+  const navigate = useNavigate()
+  /** 노드를 처음 언급한 채널(없으면 프로젝트 첫 채널)로 가서 원글 강조, 스레드는 옆에 유지 */
+  const showInRoom = async () => {
+    const hits = await api<Message[]>(`/search/messages?q=${encodeURIComponent(`#${nodeId}`)}`).catch(() => [] as Message[])
+    const first = hits.filter((m) => channels.find((c) => c.id === m.channelId)?.type !== 'thread').sort((a, b) => a.at.localeCompare(b.at))[0]
+    const cid = first?.channelId ?? projectChannel?.id
+    if (!cid) return
+    onMinimize?.()
+    navigate(`/chat/${cid}?thread=${nodeId}${first ? `&m=${first.id}` : ''}`)
+  }
   return (
     <section className={s.thread} aria-label={`${nodeId} 스레드`}>
       <header className={s.thHead} onPointerDown={onHeadPointerDown} onDoubleClick={onHeadDoubleClick}>
@@ -35,7 +57,7 @@ export function ThreadPanel({ nodeId, variant, onClose, onMinimize, onHeadPointe
           <small>노드 스레드{closed && ' · 종료됨'}</small>
           <span>{nodeId} {info.node?.title}</span>
         </div>
-        {projectChannel && <IconButton icon={MessageSquareShare} label="채팅방에서 보기" onClick={() => openRoom(projectChannel.id)} />}
+        <IconButton icon={MessageSquareShare} label="채팅방에서 보기" onClick={() => void showInRoom()} />
         <IconButton icon={ExternalLink} label="노드 상세" onClick={() => nodeActions.open(nodeId)} />
         {variant === 'window' && onMinimize && <IconButton icon={Minus} label="최소화" onClick={onMinimize} />}
         {onClose && <IconButton icon={X} label="닫기" onClick={onClose} />}
@@ -49,7 +71,8 @@ export function ThreadPanel({ nodeId, variant, onClose, onMinimize, onHeadPointe
           {channel && <Button size="sm" variant="ghost" onClick={() => void chat.setThreadClosed(channel.id, !closed)}>{closed ? '다시 열기' : '스레드 종료'}</Button>}
         </div>
       )}
-      <MessageList messages={messages} compact={variant === 'window'} />
+      {info.node && <ThreadFamily nodeId={nodeId} scope={scope} onScope={setScope} />}
+      <MessageList messages={scope === 'family' ? familyMessages : messages} compact={variant === 'window'} />
       {closed ? (
         <div className={s.closedBar}>노드가 완료되어 스레드가 종료되었어요.{channel && <Button size="sm" onClick={() => void chat.setThreadClosed(channel.id, false)}>다시 열기</Button>}</div>
       ) : (

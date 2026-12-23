@@ -14,6 +14,8 @@ export function useChatActions() {
     /** 보내기: 먼저 목록에 붙이고(낙관적) 서버 응답으로 바꾼다 */
     async sendMessage(channelId: string, text: string, opts: { replyTo?: string | null; alsoTo?: string | null } = {}) {
       const tmp: Message = { id: `tmp-${Date.now()}`, channelId, userId: me?.id ?? '', at: new Date().toISOString(), text, files: [], replyTo: opts.replyTo ?? null, readBy: 0 }
+      // 진행 중인 조회가 늦게 도착해 방금 넣은 메시지를 덮지 않도록 먼저 멈춘다
+      await qc.cancelQueries({ queryKey: qk.messages(channelId) })
       qc.setQueryData<Message[]>(qk.messages(channelId), (old) => [...(old ?? []), tmp])
       try {
         const msg = await send<Message>('POST', `/channels/${channelId}/messages`, { text, ...opts })
@@ -37,6 +39,7 @@ export function useChatActions() {
     async markRead(channelId: string) {
       const ch = qc.getQueryData<Channel[]>(qk.channels)?.find((c) => c.id === channelId)
       if (!ch?.unread) return
+      await qc.cancelQueries({ queryKey: qk.channels })
       setChannel({ ...ch, unread: 0 })
       await send('POST', `/channels/${channelId}/read`).catch(() => undefined)
     },
@@ -44,6 +47,29 @@ export function useChatActions() {
       const ch = await send<Channel>('POST', `/channels/${channelId}/closed`, { closed })
       setChannel(ch)
       void qc.invalidateQueries({ queryKey: qk.messages(channelId) })
+    },
+    async createRoom(input: { type: 'dm' | 'group' | 'channel'; name?: string; members: string[]; projectId?: string | null }) {
+      try { const ch = await send<Channel>('POST', '/channels', input); setChannel(ch); return ch }
+      catch { toast('대화방을 만들지 못했어요', { kind: 'warn' }); return undefined }
+    },
+    async updateRoom(id: string, fields: Partial<Pick<Channel, 'name' | 'muted' | 'hidden'>>) {
+      await qc.cancelQueries({ queryKey: qk.channels })
+      const old = qc.getQueryData<Channel[]>(qk.channels)?.find((c) => c.id === id)
+      if (old) setChannel({ ...old, ...fields })
+      try { const ch = await send<Channel>('PATCH', `/channels/${id}`, fields); if (ch.hidden) void qc.invalidateQueries({ queryKey: qk.channels }); else setChannel(ch) }
+      catch { if (old) setChannel(old); toast('저장하지 못했어요', { kind: 'warn' }) }
+    },
+    async setRoomMembers(id: string, members: string[]) {
+      try {
+        const ch = await send<Channel>('PUT', `/channels/${id}/members`, { members })
+        if (me && !ch.members.includes(me.id)) void qc.invalidateQueries({ queryKey: qk.channels }); else setChannel(ch)
+        void qc.invalidateQueries({ queryKey: qk.messages(id) })
+        return ch
+      } catch { toast('멤버를 바꾸지 못했어요', { kind: 'warn' }); return undefined }
+    },
+    async deleteMessage(channelId: string, messageId: string) {
+      qc.setQueryData<Message[]>(qk.messages(channelId), (old) => (old ?? []).filter((m) => m.id !== messageId))
+      await send('DELETE', `/messages/${messageId}`).catch(() => { toast('메시지를 지우지 못했어요', { kind: 'warn' }); void qc.invalidateQueries({ queryKey: qk.messages(channelId) }) })
     },
     async readNotification(id: string | 'all') {
       const list = await send<Notification[]>('POST', `/notifications/${id}/read`)

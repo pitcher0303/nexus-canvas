@@ -24,7 +24,7 @@ function defaultGeo(peekWidth: number): MiniGeo {
 export function MiniWindowHost() {
   const { wins, active, geo, open, minimize, close, activate, setGeo } = useMiniStore()
   const navigate = useNavigate()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const inChat = pathname.startsWith('/chat')
   const peekOpen = useUiStore((st) => !!st.peek)
   const peekWidth = useSplitWidth('peek', 460)
@@ -34,9 +34,14 @@ export function MiniWindowHost() {
 
   // 여는 함수 등록: 채팅 화면이면 채팅 안에서, 아니면 작은 창
   useEffect(() => {
-    setThreadOpener((nodeId) => (location.pathname.startsWith('/chat') ? navigate(`/chat/th-${nodeId}`) : open('thread', nodeId)))
-    setRoomOpener(navigate, (roomId) => open('room', roomId))
-  }, [navigate, open])
+    // 채팅 화면이면 지금 대화방 옆 패널로(?thread=), 아니면 작은 창 (주소는 라우터 기준)
+    setThreadOpener((nodeId) => {
+      if (!inChat) { open('thread', nodeId); return }
+      const p = new URLSearchParams(search); p.set('thread', nodeId)
+      navigate(`${pathname}?${p}`)
+    })
+    setRoomOpener(navigate, (roomId) => open('room', roomId), () => inChat)
+  }, [navigate, open, inChat, pathname, search])
 
   if (inChat) return null
   const win = wins.find((w) => w.key === active)

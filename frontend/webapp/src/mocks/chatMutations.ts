@@ -2,7 +2,7 @@
 import { http, HttpResponse, delay } from 'msw'
 import { isDone } from '@/domain/nodeRules'
 import type { Channel, Message } from '@/domain/types'
-import { ME, projects } from './seed/base'
+import { ME, projects, users } from './seed/base'
 import { channels, messages, notifications } from './seed/chat'
 import { store } from './mutations'
 
@@ -55,6 +55,52 @@ export const chatHandlers = [
     ch.closed = (await request.json()).closed
     messages.push({ id: `m${++seq}`, channelId: ch.id, userId: 'system', at: new Date().toISOString(), text: ch.closed ? '스레드가 종료되었습니다' : '스레드가 다시 열렸습니다', files: [], replyTo: null, readBy: 0 })
     return HttpResponse.json(ch)
+  }),
+  // 새 대화: 1:1(이미 있으면 그 방) · 그룹(프로젝트 없음) · 프로젝트 채널
+  http.post<never, { type: 'dm' | 'group' | 'channel'; name?: string; members: string[]; projectId?: string | null }>('/api/channels', async ({ request }) => {
+    await wait()
+    const b = await request.json()
+    const members = [...new Set([ME, ...b.members])]
+    if (b.type === 'dm') {
+      const other = members.find((m) => m !== ME)
+      const found = channels.find((c) => c.type === 'dm' && c.members.includes(ME) && other && c.members.includes(other))
+      if (found) { found.hidden = false; return HttpResponse.json(found) }
+      if (!other) return HttpResponse.json({ message: '상대를 골라 주세요' }, { status: 400 })
+    }
+    if (b.type !== 'dm' && !b.name?.trim()) return HttpResponse.json({ message: '이름이 필요합니다' }, { status: 400 })
+    const ch: Channel = { id: `r${++seq}`, type: b.type, projectId: b.type === 'channel' ? b.projectId ?? null : null, name: b.name?.trim() || '', members, unread: 0, muted: false, hidden: false }
+    channels.push(ch)
+    return HttpResponse.json(ch, { status: 201 })
+  }),
+  // 이름 변경 · 알림 끄기 · 숨기기(1:1·나와의 대화)
+  http.patch<{ cid: string }, { name?: string; muted?: boolean; hidden?: boolean }>('/api/channels/:cid', async ({ params, request }) => {
+    await wait()
+    const ch = channels.find((c) => c.id === params.cid), b = await request.json()
+    if (!ch) return HttpResponse.json({ message: '없는 대화방' }, { status: 404 })
+    if (b.name !== undefined) ch.name = b.name.trim() || ch.name
+    if (b.muted !== undefined) ch.muted = b.muted
+    if (b.hidden !== undefined) ch.hidden = b.hidden
+    return HttpResponse.json(ch)
+  }),
+  // 멤버 바꾸기 (초대·내보내기·나가기). 나를 빼면 목록에서 사라진다
+  http.put<{ cid: string }, { members: string[] }>('/api/channels/:cid/members', async ({ params, request }) => {
+    await wait()
+    const ch = channels.find((c) => c.id === params.cid), { members } = await request.json()
+    if (!ch || ch.type === 'self' || ch.type === 'dm') return HttpResponse.json({ message: '멤버를 바꿀 수 없는 대화방입니다' }, { status: 400 })
+    const before = new Set(ch.members)
+    ch.members = [...new Set(members)]
+    const names = (ids: string[]) => ids.map((id) => users.find((u) => u.id === id)?.name ?? id).join(', ')
+    const added = ch.members.filter((m) => !before.has(m)), removed = [...before].filter((m) => !ch.members.includes(m))
+    const note = [added.length && `${names(added)}님이 들어왔습니다`, removed.length && `${names(removed)}님이 나갔습니다`].filter(Boolean).join(' · ')
+    if (note) messages.push({ id: `m${++seq}`, channelId: ch.id, userId: 'system', at: new Date().toISOString(), text: note, files: [], replyTo: null, readBy: 0 })
+    return HttpResponse.json(ch)
+  }),
+  http.delete<{ mid: string }>('/api/messages/:mid', async ({ params }) => {
+    await wait()
+    const i = messages.findIndex((m) => m.id === params.mid && m.userId === ME)
+    if (i < 0) return HttpResponse.json({ message: '내 메시지만 지울 수 있습니다' }, { status: 403 })
+    messages.splice(i, 1)
+    return new HttpResponse(null, { status: 204 })
   }),
   http.post<{ id: string }>('/api/notifications/:id/read', async ({ params }) => {
     await wait()
