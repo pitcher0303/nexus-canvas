@@ -73,7 +73,7 @@ export function CardBoard({ project, nodes, roots, mode, lanes, lines, onDrop, s
                 <section key={col.key} className={cx(s.col, col.done && s.colDone)} data-col={col.key} data-lane={lane.key} aria-label={typeof col.title === 'string' ? col.title : col.key}>
                   <header className={s.colHead}>
                     <span className={s.dot} style={{ background: col.color ?? 'var(--muted)' }} />
-                    <b>{col.title}</b><span className={s.colCount}>{col.count ?? col.nodes.length}</span>
+                    <b title={typeof col.title === 'string' ? col.title : undefined}>{col.title}</b><span className={s.colCount}>{col.count ?? col.nodes.length}</span>
                     {col.head}
                   </header>
                   <div className={s.cards}>

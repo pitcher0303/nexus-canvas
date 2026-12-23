@@ -34,7 +34,8 @@ export function SprintBoardView({ project, nodes, sprints, mode }: { project: Pr
         key: sp.id, title: sp.name, color: now ? 'var(--pri)' : '#b4b8cc', nodes: list,
         head: <span className={s.sprintHead}>
           {now && <Tag tone="pri">진행 중</Tag>}<small>{md(sp.start)}~{md(sp.end)}</small>
-          <ProgressBar value={list.length ? list.filter((n) => isDone(project, n)).length / list.length : null} width={40} />
+          <span className={s.grow} />
+          <ProgressBar value={list.length ? list.filter((n) => isDone(project, n)).length / list.length : null} width={56} />
           <IconButton icon={Ellipsis} size="sm" label="스프린트 메뉴" onClick={(e) => openMenu(e, sprintMenuItems(sp), sp.name)} />
         </span>,
       }

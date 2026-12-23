@@ -25,7 +25,10 @@
 .col { width: 284px; flex-shrink: 0; background: #eef0f5; border-radius: var(--r-panel); padding: 8px; transition: background .15s, outline-color .15s; }
 .col[data-drop-target] { background: var(--pri-soft); outline: 2px dashed var(--pri); outline-offset: -2px; }
 .colDone { background: #ecf5ef; }
-.colHead { display: flex; align-items: center; gap: 7px; padding: 4px 6px 10px; font-size: 13px; }
+.colHead { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 7px; padding: 4px 6px 10px; font-size: 13px; }
+/* 컬럼 이름은 남은 너비를 다 쓰고, 길면 두 줄까지 보여 준 뒤 … (전체 이름은 title) */
+.colHead > b { flex: 1 1 0; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; line-height: 1.35; }
+.colHead > .dot, .colHead > .colCount { flex: none; }
 .colCount { color: var(--muted); font-size: 12px; font-weight: 600; background: #fff; border-radius: 10px; padding: 0 7px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
 .cards { display: flex; flex-direction: column; gap: 8px; min-height: 40px; }
