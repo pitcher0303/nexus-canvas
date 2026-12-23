@@ -11,7 +11,8 @@
 .section > svg { transition: transform .2s var(--ease); }
 .section[aria-expanded='true'] > svg { transform: rotate(90deg); }
 .section > b { font: 700 11px var(--mono); color: var(--pri); }
-.section > span { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 이름만 늘어나게. 안 읽은 수 배지(span)는 원형 그대로 */
+.section > span:not(:last-child), .section > span:only-of-type { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item { display: flex; align-items: center; gap: 9px; padding: 7px 8px; border-radius: 9px; cursor: pointer; color: var(--text); outline: none; transition: background .15s; }
 .item:hover, .item:focus-visible { background: #f5f6fb; }
 .item.on { background: var(--pri-soft); }

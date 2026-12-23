@@ -1,11 +1,13 @@
 // 간단 입력창 (작은 창·스레드). Enter = 전송, Shift+Enter = 줄바꿈, 한글 조합 중 Enter 무시. # 노드 · @ 멤버 메뉴
-import { SendHorizontal } from 'lucide-react'
+// full = 채팅 화면 옆 스레드 패널: 채팅 입력창(Composer)과 같은 틀(입력 줄 + 도구 줄)로 그려 높이를 맞춘다
+import { AtSign, Hash, SendHorizontal } from 'lucide-react'
 import { useState, type KeyboardEvent, type ReactNode } from 'react'
-import { IconButton } from '@/design/Button'
+import { Button, IconButton } from '@/design/Button'
 import { isComposing } from '@/hooks/useComposition'
 import { MentionMenu } from './MentionMenu'
 import { useMention } from './useMention'
 import s from './chat.module.css'
+import p from './chatPage.module.css'
 
 export interface SimpleComposerProps {
   onSend: (text: string) => void | Promise<unknown>
@@ -14,11 +16,14 @@ export interface SimpleComposerProps {
   /** @ 메뉴에 보일 멤버, # 메뉴 새 노드의 프로젝트 */
   members?: string[]
   projectId?: string | null
-  /** 입력창 아래 줄 (채널에도 보내기 체크 등) */
+  /** 전송 버튼 옆에 붙는 것 (채널에도 보내기 토글 등) */
   extra?: ReactNode
+  full?: boolean
+  /** full일 때 전송 버튼 글자 */
+  sendLabel?: string
 }
 
-export function SimpleComposer({ onSend, placeholder = '메시지 입력 (Enter 전송 · # 노드 · @ 멤버)', disabled, members = [], projectId, extra }: SimpleComposerProps) {
+export function SimpleComposer({ onSend, placeholder = '메시지 입력 (Enter 전송 · # 노드 · @ 멤버)', disabled, members = [], projectId, extra, full, sendLabel = '전송' }: SimpleComposerProps) {
   const [text, setText] = useState('')
   const m = useMention(text, setText, { members, projectId })
   const submit = () => {
@@ -30,14 +35,29 @@ export function SimpleComposer({ onSend, placeholder = '메시지 입력 (Enter 
     if (isComposing(e) || m.onKeyDown(e)) return
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit() }
   }
+  const input = <textarea {...m.textareaProps} rows={1} value={text} disabled={disabled} placeholder={placeholder} aria-label="메시지 입력" onKeyDown={onKeyDown} />
+  if (full) return (
+    <div className={p.composer}>
+      <MentionMenu m={m} />
+      <div className={p.inputRow}>{input}</div>
+      <div className={p.toolbar}>
+        <IconButton icon={Hash} label="노드 언급" onClick={() => m.startToken('#')} />
+        <IconButton icon={AtSign} label="멤버 멘션" onClick={() => m.startToken('@')} />
+        {extra}
+        <span style={{ flex: 1 }} />
+        <small className={p.keys}>Enter 전송 · Shift+Enter 줄바꿈</small>
+        <Button size="sm" variant="primary" icon={SendHorizontal} disabled={disabled || !text.trim()} onClick={submit}>{sendLabel}</Button>
+      </div>
+    </div>
+  )
   return (
     <div className={s.composer}>
       <MentionMenu m={m} />
       <div className={s.composerRow}>
-        <textarea {...m.textareaProps} rows={1} value={text} disabled={disabled} placeholder={placeholder} aria-label="메시지 입력" onKeyDown={onKeyDown} />
+        {input}
         <IconButton icon={SendHorizontal} label="전송|Enter" disabled={disabled || !text.trim()} onClick={submit} />
       </div>
-      {extra}
+      {extra && <div className={s.composerExtra}>{extra}</div>}
     </div>
   )
 }

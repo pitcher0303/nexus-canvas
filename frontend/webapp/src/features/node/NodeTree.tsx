@@ -7,6 +7,7 @@ import { ProgressBar, StatusBadge } from '@/design/display'
 import { childrenOf, isDone, progressOf } from '@/domain/nodeRules'
 import type { Node, Project } from '@/domain/types'
 import { NodeTarget } from './NodeTarget'
+import { ThreadMark } from './ThreadMark'
 import { useNodeActions } from './useNodeActions'
 import { statusColor } from './useNodeInfo'
 import s from './node.module.css'
@@ -31,7 +32,7 @@ function Branch({ node, currentId, nodes, project, rootId }: TreeProps & { node:
           ? <button type="button" className={s.tog} aria-expanded={open} aria-label={open ? '접기' : '펼치기'}
               onClick={(e) => { e.stopPropagation(); setOpen(!open) }}><ChevronRight size={14} /></button>
           : <span className={s.togSpace} />}
-        <b>{node.id}</b><span className={s.rowTitle}>{node.title}</span>
+        <b>{node.id}</b><span className={s.rowTitle}>{node.title}</span><ThreadMark nodeId={node.id} size={12} />
         <ProgressBar value={progressOf(nodes, project, node.id)} width={48} />
         <StatusBadge name={st?.name ?? node.statusId} color={statusColor(project, node.statusId)} />
         <span onClick={(e) => e.stopPropagation()}><IconButton icon={Plus} size="sm" label="하위 노드 추가" onClick={() => actions.addChild(node.id)} /></span>

@@ -19,6 +19,12 @@
 .tog[aria-expanded='true'] > svg { transform: rotate(90deg); }
 .togSpace { width: 20px; flex-shrink: 0; }
 
+/* ThreadMark: 스레드 있음 표시 */
+.threadMark { position: relative; flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--pri); cursor: pointer; }
+.threadMark:hover { background: var(--pri-soft); }
+.threadMark > i { position: absolute; top: 2px; right: 2px; width: 6px; height: 6px; border-radius: 50%; background: var(--bad); box-shadow: 0 0 0 1.5px #fff; }
+.threadClosed { color: #a0a5ba; }
+
 /* NodeRow (목업 row-link) */
 .link { display: flex; align-items: center; gap: 9px; padding: 7px 10px 7px 14px; border-radius: 9px; cursor: pointer; font-size: 13px; position: relative; transition: background .15s; }
 .link::before { content: ''; position: absolute; left: 4px; top: 8px; bottom: 8px; width: 3px; border-radius: 2px; background: var(--c); }

@@ -23,6 +23,13 @@ describe('노드 미리보기', () => {
     expect(screen.queryByRole('complementary', { name: '노드 미리보기' })).not.toBeInTheDocument()
   })
 
+  it('스레드가 있는 노드에만 스레드 아이콘이 붙고, 누르면 스레드가 열린다', async () => {
+    const panel = await peek('NX-104')
+    await userEvent.click(await within(panel).findByRole('button', { name: /^스레드 열기 \(NX-103/ }))
+    expect(within(panel).queryByRole('button', { name: /^스레드 열기 \(NX-104/ })).not.toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: 'NX-103 스레드' })).toBeInTheDocument()
+  })
+
   it('완료된 상위 아래 노드를 다시 열면 상위도 다시 열리고 알려 준다', async () => {
     const panel = await peek('NX-131')
     await userEvent.selectOptions(await within(panel).findByLabelText('상태'), 'todo')

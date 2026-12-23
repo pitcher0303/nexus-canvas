@@ -1,9 +1,9 @@
 // ThreadPanel: 노드 스레드. 채팅 옆 패널(side)과 작은 창(window)이 같은 컴포넌트 (docs/react-spec/06-chat.md)
-import { ExternalLink, Minus, MessageSquareShare, MessagesSquare, X } from 'lucide-react'
+import { Check, ExternalLink, Megaphone, Minus, MessageSquareShare, MessagesSquare, X } from 'lucide-react'
 import { useState, type PointerEventHandler } from 'react'
 import { Button, IconButton } from '@/design/Button'
+import { cx } from '@/design/cx'
 import { Avatar, DueLabel } from '@/design/display'
-import { Checkbox } from '@/design/inputs'
 import { useQueries } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
 import { api, qk, useChannels, useMessages } from '@/domain/api'
@@ -88,9 +88,17 @@ export function ThreadPanel({ nodeId, variant, onClose, onMinimize, onHeadPointe
       )) : closed ? (
         <div className={s.closedBar}>노드가 완료되어 스레드가 종료되었어요.{channel && <Button size="sm" onClick={() => void chat.setThreadClosed(channel.id, false)}>다시 열기</Button>}</div>
       ) : (
-        <SimpleComposer placeholder="스레드에 답글 (Enter 전송 · # 노드 · @ 멤버)" members={channel.members} projectId={channel.projectId}
+        <SimpleComposer full={variant === 'side'} members={channel.members} projectId={channel.projectId}
+          placeholder={alsoTo && projectChannel ? `스레드와 #${projectChannel.name}에 함께 보내기` : '스레드에 답글 (Enter 전송 · # 노드 · @ 멤버)'}
+          sendLabel={alsoTo && projectChannel ? '함께 전송' : '답글 전송'}
           onSend={(text) => chat.sendMessage(channel.id, text, { alsoTo: alsoTo ? projectChannel?.id : null })}
-          extra={projectChannel && <label className={s.also}><Checkbox size="sm" checked={alsoTo} onChange={setAlsoTo} />#{projectChannel.name} 채널에도 보내기</label>} />
+          extra={projectChannel && (
+            // 채널에도 남기기: 체크 상자 대신 켜고 끄는 알약 버튼. 켜면 색이 바뀌고 전송 버튼 글자도 바뀐다
+            <button type="button" className={cx(s.alsoChip, alsoTo && s.alsoOn)} aria-pressed={alsoTo} onClick={() => setAlsoTo(!alsoTo)}
+              data-hint={`#${projectChannel.name} 채널에도 남기기|켜면 답글이 채널에도 "스레드에서 보낸 답글"로 보입니다`}>
+              <Megaphone size={13} />#{projectChannel.name}에도{alsoTo && <Check size={12} strokeWidth={3} />}
+            </button>
+          )} />
       )}
     </section>
   )

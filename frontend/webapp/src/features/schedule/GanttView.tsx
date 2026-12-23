@@ -14,6 +14,7 @@ import { elementAt, usePointerDrag } from '@/hooks/usePointerDrag'
 import { useScrollMemory } from '@/hooks/useScrollMemory'
 import { familyColor } from '@/features/kanban/kanbanFilter'
 import { NodeTarget } from '@/features/node/NodeTarget'
+import { ThreadMark } from '@/features/node/ThreadMark'
 import { statusColor } from '@/features/node/useNodeInfo'
 import { useNodeActions } from '@/features/node/useNodeActions'
 import { openMenu, useContextMenuStore } from '@/shared/contextMenu'
@@ -172,6 +173,7 @@ export function GanttView({ project, nodes, sprints }: { project: Project; nodes
                   <i className={s.stDot} style={{ background: statusColor(project, node.statusId) }} />
                   <b>{node.id}</b><span className={cx(s.title, isDone(project, node) && s.doneText)}>{node.title}</span>
                   {mine !== 'none' && mineRow && <span className={s.meTag}>나</span>}
+                  <ThreadMark nodeId={node.id} />
                   {kids.length > 0 && <small className={s.kids}>{kids.length}</small>}
                   {user && <Avatar user={user} size={20} />}
                 </NodeTarget>
