@@ -30,7 +30,7 @@
 ## 기술 기반 (확정 — 남은 ⚠는 백엔드 설계 때 정함)
 | 항목 | 결정 |
 |---|---|
-| 런타임·패키지 | Node 26, pnpm 12 (`frontend/webapp/pnpm-workspace.yaml`에 사내망 설정) |
+| 런타임·패키지 | Node 26, pnpm 12 (`nexus-web/pnpm-workspace.yaml`에 사내망 설정) |
 | 언어·빌드 | React 19 + TypeScript 6.0 + Vite 8, React Compiler(Babel 프리셋) |
 | 라우팅 | React Router 8 (`react-router` 패키지, 경로는 03-app-shell.md) |
 | 서버 데이터 | TanStack Query 5 (조회·캐시·낙관적 갱신) |

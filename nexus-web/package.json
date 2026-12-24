@@ -1,5 +1,5 @@
 {
-  "name": "@nexus-canvas/webapp",
+  "name": "@nexus-canvas/web",
   "private": true,
   "version": "0.1.0",
   "type": "module",

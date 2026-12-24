@@ -7,15 +7,15 @@
 
 | 폴더 | 내용 |
 |---|---|
-| `frontend/webapp/` | React 웹앱. 지금은 가짜 API(MSW)로 동작한다 |
-| `backend/` | Spring 백엔드 자리 (6단계에서 만든다) |
+| `nexus-web/` | React 웹앱. 지금은 가짜 API(MSW)로 동작한다 |
+| `nexus-server/` | Spring 백엔드 자리. Maven 멀티 모듈 루트 (6단계에서 만든다) |
 | `mockup/` | 초기 HTML 목업과 화면 캡처 도구 |
 | `docs/` | 문서. `docs/backend/`(API 명세 `backend-api.md`, 도메인 모델), `docs/frontend/`(이 문서, `old/` = 지난 화면 명세·요구사항 초안·부품 목록) |
 | `.kiro/steering/` | 작업 규칙과 진행 메모 (`learnings.md`) |
 
 `.gitignore`는 공통 항목은 최상위에, 도구별 산출물(`dist/`, `coverage/`, `test-results/`)은 각 프로젝트 폴더에 둔다.
 
-## 2. 기술 스택 (frontend/webapp)
+## 2. 기술 스택 (nexus-web)
 
 | 분류 | 사용 |
 |---|---|
@@ -32,7 +32,7 @@
 | 테스트 | Vitest 5 + jsdom + Testing Library |
 | 검사 · 정리 | ESLint 10, Prettier |
 
-## 3. `frontend/webapp/src` 폴더
+## 3. `nexus-web/src` 폴더
 
 | 폴더 | 역할 | 예 |
 |---|---|---|
@@ -104,7 +104,7 @@
 - 데이터는 메모리에만 있다. 새로고침하면 시드 데이터(`mocks/seed/`)로 돌아가고, 올린 파일도 사라진다.
 - 로그인 사용자는 `u1`(`probe`, 프로브, 관리자)로 고정이다.
 
-## 8. 명령 (frontend/webapp)
+## 8. 명령 (nexus-web)
 
 | 명령 | 언제 | 하는 일 |
 |---|---|---|
@@ -125,7 +125,7 @@
 
 ## 10. 작업 규칙
 
-- 커밋: `<type>(<scope>): <설명>`. type·scope는 영어, 제목과 본문은 한글. 예: `feat(webapp): 컬럼 색 고르기`
+- 커밋: `<type>(<scope>): <설명>`. type·scope는 영어, 제목과 본문은 한글. 예: `feat(web): 컬럼 색 고르기`
 - 커밋 전에 `typecheck`, `lint`, `test`를 통과시킨다.
 - Windows는 파일 이름 대소문자를 구분하지 않는다. `markdown.ts`와 `Markdown.tsx`처럼 대소문자만 다른 이름을 만들지 않는다.
 - 사내망: 인증서 검사를 끈다(`pnpm-workspace.yaml`의 `strictSsl: false`).

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="frontend/webapp/public/favicon.svg" width="72" alt="Nexus Canvas 로고" />
+  <img src="nexus-web/public/favicon.svg" width="72" alt="Nexus Canvas 로고" />
 </p>
 
 <h1 align="center">Nexus Canvas</h1>
@@ -35,7 +35,7 @@ Nexus Canvas는 팀 대화와 업무 관리를 한곳에 모은 협업 도구입
 
 ```bash
 git clone <저장소 주소>
-cd nexus-canvas/frontend/webapp
+cd nexus-canvas/nexus-web
 pnpm install
 pnpm dev
 ```
@@ -43,7 +43,7 @@ pnpm dev
 http://localhost:5173 을 열고 아이디 `probe`, 아무 비밀번호로 로그인합니다.
 백엔드 없이 브라우저 안의 가짜 API(MSW)와 예시 데이터로 동작하며, 새로고침하면 데이터가 처음 상태로 돌아갑니다.
 
-> 사내망 설정: `frontend/webapp/pnpm-workspace.yaml`에 인증서 검사를 끄는 `strictSsl: false`가 들어 있습니다. 사내 프록시용 설정이라, 외부망에서는 지우고 쓰는 것을 권합니다.
+> 사내망 설정: `nexus-web/pnpm-workspace.yaml`에 인증서 검사를 끄는 `strictSsl: false`가 들어 있습니다. 사내 프록시용 설정이라, 외부망에서는 지우고 쓰는 것을 권합니다.
 
 ## 기술 스택
 
@@ -60,8 +60,8 @@ http://localhost:5173 을 열고 아이디 `probe`, 아무 비밀번호로 로�
 
 ```
 nexus-canvas/
-├── frontend/webapp/   React 웹앱 (가짜 API 포함)
-├── backend/           Spring 백엔드 자리 (다음 단계)
+├── nexus-web/         React 웹앱 (가짜 API 포함)
+├── nexus-server/      Spring 백엔드 자리 (Maven 멀티 모듈 루트, 다음 단계)
 ├── docs/
 │   ├── backend/       API 명세(backend-api.md), 도메인 모델(domain-model.md)
 │   └── frontend/      프로젝트 구조(project-structure.md), 지난 설계 문서(old/)
@@ -74,7 +74,7 @@ nexus-canvas/
 
 | 문서 | 내용 |
 |---|---|
-| [frontend/README.md](frontend/README.md) | 웹앱 실행·명령·화면 주소·사내망 메모 |
+| [nexus-web/README.md](nexus-web/README.md) | 웹앱 실행·명령·화면 주소·사내망 메모 |
 | [docs/frontend/project-structure.md](docs/frontend/project-structure.md) | 폴더 역할, 데이터 흐름, 공용 흐름, 테스트, 작업 규칙 |
 | [docs/backend/backend-api.md](docs/backend/backend-api.md) | API 경로·요청·응답·규칙, 실시간 이벤트(예정), 정해야 할 것 |
 | [docs/backend/domain-model.md](docs/backend/domain-model.md) | 백엔드 도메인 모델 (DDD 초안) |
@@ -91,9 +91,9 @@ nexus-canvas/
 
 ## 개발 규칙
 
-- 커밋 메시지: `<type>(<scope>): <설명>` 형식. type·scope는 영어, 설명과 본문은 한글. 예: `feat(webapp): 컬럼 색 고르기`
+- 커밋 메시지: `<type>(<scope>): <설명>` 형식. type·scope는 영어, 설명과 본문은 한글. 예: `feat(web): 컬럼 색 고르기`
 - 커밋 전에 `pnpm typecheck`, `pnpm lint`, `pnpm test`를 통과시킵니다.
-- 업무 규칙(상태 변경, 기간, 순서)은 `frontend/webapp/src/domain/nodeRules.ts`, `todoRules.ts`의 순수 함수 하나로 둡니다. 화면과 가짜 API가 같이 쓰고, 백엔드는 이 함수를 Java로 옮깁니다.
+- 업무 규칙(상태 변경, 기간, 순서)은 `nexus-web/src/domain/nodeRules.ts`, `todoRules.ts`의 순수 함수 하나로 둡니다. 화면과 가짜 API가 같이 쓰고, 백엔드는 이 함수를 Java로 옮깁니다.
 
 ## 라이선스
 
