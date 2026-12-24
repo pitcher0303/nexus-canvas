@@ -7,9 +7,9 @@
 
 | 폴더 | 내용 |
 |---|---|
-| `nexus-web/` | React 웹앱. 지금은 가짜 API(MSW)로 동작한다 |
-| `nexus-server/` | Spring 백엔드 자리. Maven 멀티 모듈 루트 (6단계에서 만든다) |
-| `mockup/` | 초기 HTML 목업과 화면 캡처 도구 |
+| `../../nexus-canvas-web` | React 웹앱. 지금은 가짜 API(MSW)로 동작한다 |
+| `../../nexus-canvas-server` | Spring 백엔드 자리. Maven 멀티 모듈 루트 (6단계에서 만든다) |
+| `../mockup` | 초기 HTML 목업과 화면 캡처 도구 |
 | `docs/` | 문서. `docs/backend/`(API 명세 `backend-api.md`, 도메인 모델), `docs/frontend/`(이 문서, `old/` = 지난 화면 명세·요구사항 초안·부품 목록) |
 | `.kiro/steering/` | 작업 규칙과 진행 메모 (`learnings.md`) |
 
@@ -32,7 +32,7 @@
 | 테스트 | Vitest 5 + jsdom + Testing Library |
 | 검사 · 정리 | ESLint 10, Prettier |
 
-## 3. `nexus-web/src` 폴더
+## 3. `../../nexus-canvas-web` 폴더
 
 | 폴더 | 역할 | 예 |
 |---|---|---|

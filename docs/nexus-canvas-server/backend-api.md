@@ -1,6 +1,6 @@
 # Nexus Canvas 백엔드 API (프론트 가짜 API 기준)
 
-프론트(`../../nexus-web`)는 지금 MSW 가짜 API로 동작한다. 이 문서는 그 가짜 API가 받는 요청과 돌려주는 응답을 정리한 것이다. Spring이 같은 경로를 같은 모양으로 응답하면 프론트는 MSW만 끄고 그대로 붙는다.
+프론트(`../../mexus-canvas-web`)는 지금 MSW 가짜 API로 동작한다. 이 문서는 그 가짜 API가 받는 요청과 돌려주는 응답을 정리한 것이다. Spring이 같은 경로를 같은 모양으로 응답하면 프론트는 MSW만 끄고 그대로 붙는다.
 
 - 기준 코드: `src/mocks/handlers.ts`(조회), `mutations.ts`(노드·Todo·프로젝트·스프린트 쓰기), `chatMutations.ts`(채팅), `activity.ts`(노드 활동·메시지 연결), `files.ts`(파일·노드 첨부)
 - 이름: 화면에서는 프로젝트를 **스페이스**, 칸반을 **노드 보드**라고 부른다. API 경로와 타입 이름은 그대로 `projects`·`Project`를 쓴다

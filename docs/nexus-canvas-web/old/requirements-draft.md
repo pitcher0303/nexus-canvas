@@ -65,7 +65,7 @@
 | 스택 | React / Spring / PostgreSQL / Kafka / Redis |
 
 ## 진행 순서
-1. 정적 HTML 목업 (상호작용 포함) — `mockup/`
+1. 정적 HTML 목업 (상호작용 포함) — `../../mockup`
 2. React 프론트엔드
 3. Spring 백엔드
 

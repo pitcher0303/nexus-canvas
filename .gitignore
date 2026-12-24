@@ -1,4 +1,4 @@
-mockup/tools/shots/
+docs/mockup/tools/shots/
 mockup/tools/*.log
 mockup/tools/*.txt
 node_modules/

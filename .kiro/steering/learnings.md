@@ -14,14 +14,14 @@
 - 기다릴 때는 `execute_pwsh`의 `run_in_background`로 보내면 앞 터미널에 쌓이지 않는다.
 
 ## 환경
-- 사내망: 인증서 검사 끔. pnpm은 `nexus-web/pnpm-workspace.yaml`의 `strictSsl: false` (pnpm 12는 `.npmrc`에서 인증 정보만 읽음).
+- 사내망: 인증서 검사 끔. pnpm은 `../../nexus-canvas-web`의 `strictSsl: false` (pnpm 12는 `.npmrc`에서 인증 정보만 읽음).
 - Node 26, pnpm 12. TypeScript는 typescript-eslint 지원 범위(`<6.1.0`) 때문에 6.0 유지.
 - Windows는 파일 이름 대소문자를 구분하지 않는다. `markdown.ts`와 `Markdown.tsx`처럼 대소문자만 다른 이름을 만들지 않는다.
 
 ## 진행 상황
 - `docs/frontend/old/react-spec/11-build-order.md` 기준. 0단계(기반), 1단계(기본 UI, `/dev/preview`), 2단계(공용 도메인), 3단계(앱 틀), 4단계(화면 전부), 5단계(채팅) 완료. 다음은 6단계 백엔드(Spring) 연동.
 - 사용자 요청: 단계마다 묻지 말고 끝까지 이어서 진행한다.
-- 폴더 이름: 웹은 `nexus-web/`(옛 `frontend/webapp`), 백엔드는 `nexus-server/`(옛 `backend`, Maven 멀티 모듈 루트, 모듈 `nexus-common`·`nexus-domain`·`nexus-infra`·`nexus-api`, 관리자는 나중에 `nexus-admin-api`). 모듈 만들기는 사용자가 직접 한다. `docs/frontend`·`docs/backend`는 문서 분류라 그대로.
+- 폴더 이름: 웹은 `../../nexus-canvas-web`(옛 `frontend/webapp`), 백엔드는 `../../nexus-canvas-server`(옛 `backend`, Maven 멀티 모듈 루트, 모듈 `nexus-common`·`nexus-domain`·`nexus-infra`·`nexus-api`, 관리자는 나중에 `nexus-admin-api`). 모듈 만들기는 사용자가 직접 한다. `docs/frontend`·`docs/backend`는 문서 분류라 그대로.
 - 실행기(`_kiro/run.sh`)는 `nexus-web`으로 이동해서 돈다. 폴더 이동·삭제는 IDE·node가 `node_modules`를 잡고 있으면 `Permission denied`로 실패한다.
 - 규칙은 `src/domain/nodeRules.ts`, `todoRules.ts` 순수 함수 하나로 두고, 가짜 API(`mocks/mutations.ts`)와 화면(낙관적 갱신)이 같이 쓴다.
 - 스레드 열기는 `shared/openThread.ts` 하나. 작은 창·채팅 단계에서 `setThreadOpener`로 실제 동작을 등록한다.
