@@ -31,13 +31,16 @@ export function NodeFiles({ node }: { node: Node }) {
   const up = useUploads((ref) => attach(ref))
   const drop = useFileDrop(up.add)
   const picker = useRef<HTMLInputElement>(null)
-  // 떼기: 노드에 직접 올린 파일만, 올린 사람이나 관리자만
-  const canRemove = (nf: NodeFile) => nf.source === 'node' && !!me && (nf.userId === me.id || me.role === 'admin')
+  // 떼기: 올린 사람이나 관리자만. 대화에서 온 파일은 이 노드 목록에서만 빠지고 대화에는 남는다
+  const canRemove = (nf: NodeFile) => !!me && (nf.userId === me.id || me.role === 'admin')
+  const same = (a: NodeFile, b: NodeFile) => a.source === b.source && a.file.id === b.file.id && a.messageId === b.messageId
   const detach = async (nf: NodeFile) => {
     try {
-      await send('DELETE', `/nodes/${node.id}/files/${nf.file.id}`)
-      qc.setQueryData<NodeFile[]>(qk.nodeFiles(node.id), (old) => old?.filter((x) => !(x.source === 'node' && x.file.id === nf.file.id)))
-      refreshNodeFiles(qc); toast(`${nf.file.name}을(를) 뗐어요`, { kind: 'ok' })
+      const q = nf.source === 'chat' && nf.messageId ? `?messageId=${encodeURIComponent(nf.messageId)}` : ''
+      await send('DELETE', `/nodes/${node.id}/files/${nf.file.id}${q}`)
+      qc.setQueryData<NodeFile[]>(qk.nodeFiles(node.id), (old) => old?.filter((x) => !same(x, nf)))
+      refreshNodeFiles(qc)
+      toast(nf.source === 'chat' ? `${nf.file.name}을(를) 노드에서 뺐어요 (대화에는 남아 있어요)` : `${nf.file.name}을(를) 뗐어요`, { kind: 'ok' })
     } catch { toast('첨부 파일을 떼지 못했어요', { kind: 'warn' }) }
   }
   const entry = (file: FileRef) => list.find((x) => x.file === file)

@@ -139,7 +139,7 @@
 | GET | `/files/:id` | | 파일 내용 | 로그인 세션으로 권한 확인(그 파일이 붙은 방·노드를 볼 수 있는 사람만). `?download`면 `Content-Disposition: attachment` |
 | GET | `/nodes/:id/files` | | NodeFile[] | 직접 올린 것(최신순) + 이 노드를 `#번호`로 언급했거나 연결한 메시지, 그 노드 스레드 메시지의 파일(`source: 'chat'`, 최신순) |
 | POST | `/nodes/:id/files` | `{ fileIds }` | NodeFile[] (201) | 올린 파일을 노드에 붙인다. 활동에 "파일 첨부: 이름" |
-| DELETE | `/nodes/:id/files/:fid` | | 204 | 직접 올린 파일만. 올린 사람 또는 관리자만(아니면 403). 대화에서 온 파일은 떼지 않는다 |
+| DELETE | `/nodes/:id/files/:fid?messageId=` | | 204 | 올린 사람 또는 관리자만(아니면 403). 직접 올린 파일은 뗀다. `messageId`가 있으면 대화에서 온 파일을 이 노드 목록에서만 뺀다(메시지에는 남는다, 노드-메시지-파일 숨김 기록) |
 | GET | `/projects/:pid/file-counts` | | `{ [nodeId]: 수 }` | 노드 보드·목록의 클립 표시. 0개인 노드는 빠진다 |
 
 - `FileRef` = `{ id, name, size, mime, url?, thumbUrl? }`, `NodeFile` = `{ file, userId, at, source('node'/'chat'), messageId?, channelId? }`

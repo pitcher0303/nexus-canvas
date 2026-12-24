@@ -60,8 +60,15 @@ export function ConversationList({ current, width }: { current: string; width?: 
           <CountBadge count={threads.reduce((n, c) => n + c.unread, 0)} />
         </Link>
         {showPersonal && <>
-          <div className={s.tier}>개인 대화</div>
-          {personal.map((c) => <Item key={c.id} c={c} current={current} name={name(c)} />)}
+          {/* 개인 대화(나와의 대화·1:1)와 그룹 대화를 나눠 각각 접는다. 접혀 있어도 안 읽은 수는 보인다 */}
+          {([['__personal', '개인 대화', personal.filter((c) => c.type !== 'group')], ['__group', '그룹 대화', personal.filter((c) => c.type === 'group')]] as const).map(([key, title, list]) => list.length > 0 && (
+            <div key={key}>
+              <button type="button" className={cx(s.section, s.tierHead)} aria-expanded={!folded[key]} onClick={() => setFolded({ ...folded, [key]: !folded[key] })}>
+                <ChevronRight size={13} /><span>{title} {list.length}</span>{folded[key] && <CountBadge count={list.reduce((n, c) => n + c.unread, 0)} />}
+              </button>
+              {!folded[key] && list.map((c) => <Item key={c.id} c={c} current={current} name={name(c)} />)}
+            </div>
+          ))}
           {hidden.length > 0 && <>
             <button type="button" className={cx(s.section, s.hiddenHead)} aria-expanded={folded.__hidden === false} onClick={() => setFolded({ ...folded, __hidden: folded.__hidden === false })}>
               <ChevronRight size={13} /><EyeOff size={13} /><span>숨긴 대화 {hidden.length}</span>

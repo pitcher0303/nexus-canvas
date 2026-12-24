@@ -13,6 +13,8 @@ let seq = 1
 const blobs = new Map<string, { ref: FileRef; blob: Blob }>()
 /** 노드에 직접 붙인 파일 */
 const nodeFiles: { nodeId: string; fileId: string; userId: string; at: string }[] = []
+/** 대화에서 온 파일 중 노드 목록에서 뺀 것 (대화 메시지에는 그대로 남는다) */
+const hiddenChat: { nodeId: string; messageId: string; fileId: string }[] = []
 
 const isImage = (mime: string) => /^image\/(png|jpe?g|gif|webp)$/.test(mime)
 
@@ -20,7 +22,8 @@ const isImage = (mime: string) => /^image\/(png|jpe?g|gif|webp)$/.test(mime)
 function filesOf(nodeId: string): NodeFile[] {
   const direct: NodeFile[] = nodeFiles.filter((f) => f.nodeId === nodeId && blobs.has(f.fileId))
     .map((f) => ({ file: blobs.get(f.fileId)!.ref, userId: f.userId, at: f.at, source: 'node' }))
-  const chat: NodeFile[] = relatedMessages(nodeId, true).flatMap(({ m }) => m.files.map((file) => ({
+  const hidden = (messageId: string, fileId: string) => hiddenChat.some((h) => h.nodeId === nodeId && h.messageId === messageId && h.fileId === fileId)
+  const chat: NodeFile[] = relatedMessages(nodeId, true).flatMap(({ m }) => m.files.filter((file) => !hidden(m.id, file.id)).map((file) => ({
     file, userId: m.userId, at: m.at, source: 'chat' as const, messageId: m.id, channelId: m.channelId,
   })))
   const newest = (a: NodeFile, b: NodeFile) => b.at.localeCompare(a.at)
@@ -61,12 +64,21 @@ export const fileHandlers = [
     }
     return HttpResponse.json(filesOf(params.id), { status: 201 })
   }),
-  // 떼기: 올린 사람 또는 관리자만. 대화에서 온 파일은 여기서 떼지 않는다
-  http.delete<{ id: string; fid: string }>('/api/nodes/:id/files/:fid', async ({ params }) => {
+  // 떼기: 올린 사람 또는 관리자만. ?messageId= 가 있으면 대화에서 온 파일을 이 노드 목록에서만 뺀다 (대화에는 남는다)
+  http.delete<{ id: string; fid: string }>('/api/nodes/:id/files/:fid', async ({ params, request }) => {
     await delay(50)
+    const admin = users.find((u) => u.id === ME)?.role === 'admin'
+    const messageId = new URL(request.url).searchParams.get('messageId')
+    if (messageId) {
+      const hit = filesOf(params.id).find((f) => f.source === 'chat' && f.messageId === messageId && f.file.id === params.fid)
+      if (!hit) return HttpResponse.json({ message: '없는 첨부 파일입니다' }, { status: 404 })
+      if (hit.userId !== ME && !admin) return HttpResponse.json({ message: '올린 사람이나 관리자만 뺄 수 있어요' }, { status: 403 })
+      hiddenChat.push({ nodeId: params.id, messageId, fileId: params.fid })
+      logActivity(params.id, `대화 첨부 파일을 노드에서 뺌: ${hit.file.name}`)
+      return new HttpResponse(null, { status: 204 })
+    }
     const i = nodeFiles.findIndex((f) => f.nodeId === params.id && f.fileId === params.fid)
     if (i < 0) return HttpResponse.json({ message: '없는 첨부 파일입니다' }, { status: 404 })
-    const admin = users.find((u) => u.id === ME)?.role === 'admin'
     if (nodeFiles[i]!.userId !== ME && !admin) return HttpResponse.json({ message: '올린 사람이나 관리자만 지울 수 있어요' }, { status: 403 })
     logActivity(params.id, `첨부 파일 삭제: ${blobs.get(params.fid)?.ref.name ?? ''}`)
     nodeFiles.splice(i, 1)
@@ -81,4 +93,4 @@ export const fileHandlers = [
   }),
 ]
 
-export function resetFiles() { blobs.clear(); nodeFiles.splice(0, nodeFiles.length) }
+export function resetFiles() { blobs.clear(); nodeFiles.splice(0, nodeFiles.length); hiddenChat.splice(0, hiddenChat.length) }
