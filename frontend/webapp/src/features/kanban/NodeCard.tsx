@@ -1,4 +1,4 @@
-// NodeCard: 칸반·스프린트 보드 공용 카드 (docs/react-spec/07-kanban.md)
+// NodeCard: 칸반·스프린트 보드 공용 카드 (docs/old/react-spec/07-kanban.md)
 import { ChevronRight, Pin } from 'lucide-react'
 import type { CSSProperties, PointerEvent } from 'react'
 import { Avatar, PeriodLabel, PriorityTag, ProgressBar } from '@/design/display'

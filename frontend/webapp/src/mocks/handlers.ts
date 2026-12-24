@@ -1,5 +1,5 @@
 // 가짜 API (MSW). 백엔드가 생기면 이 파일만 끄고 같은 경로를 Spring이 응답한다
-// 경로 규칙: /api/<자원>. 응답은 도메인 타입 그대로 (docs/react-spec/01-domain-types.md)
+// 경로 규칙: /api/<자원>. 응답은 도메인 타입 그대로 (docs/old/react-spec/01-domain-types.md)
 import { http, HttpResponse, delay } from 'msw'
 import { ME, projects, sprints, users } from './seed/base'
 import { channels, messages, notifications } from './seed/chat'

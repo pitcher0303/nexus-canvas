@@ -1,4 +1,4 @@
-// KanbanPage (docs/react-spec/07-kanban.md): 고정 머리(보기·묶어 보기·컬럼 관리·새 노드 + 필터) + 보드
+// KanbanPage (docs/old/react-spec/07-kanban.md): 고정 머리(보기·묶어 보기·컬럼 관리·새 노드 + 필터) + 보드
 import { Columns3, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useViewState } from '@/stores/viewState'

@@ -1,4 +1,4 @@
-// Todo 동작 (docs/react-spec/05-todo.md). 중복·기간 규칙은 domain/todoRules, 서버도 같은 규칙
+// Todo 동작 (docs/old/react-spec/05-todo.md). 중복·기간 규칙은 domain/todoRules, 서버도 같은 규칙
 import { useQueryClient } from '@tanstack/react-query'
 import { addDays, format } from 'date-fns'
 import { qk, send, useMe } from '@/domain/api'

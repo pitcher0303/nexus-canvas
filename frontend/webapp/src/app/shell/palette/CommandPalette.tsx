@@ -1,4 +1,4 @@
-﻿// CommandPalette: 화면 가운데 검색·명령 창 (docs/react-spec/03-app-shell.md)
+﻿// CommandPalette: 화면 가운데 검색·명령 창 (docs/old/react-spec/03-app-shell.md)
 // 열기: Ctrl/⌘+K · 입력 중이 아닐 때 / 또는 # @ $ ! > · 상단 검색 버튼. ↑↓ 이동, Enter 기본 동작, → (끝에서)·우클릭·⋯ = 동작 메뉴, Esc 닫기
 import { Check, CircleCheck, Ellipsis, Hash, MessageSquare, MessagesSquare, Search, SquareTerminal, User, type LucideIcon } from 'lucide-react'
 import { createElement, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react'

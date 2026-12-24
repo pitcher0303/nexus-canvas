@@ -1,4 +1,4 @@
-// Button, IconButton (docs/react-spec/02-design-system.md)
+// Button, IconButton (docs/old/react-spec/02-design-system.md)
 import { LoaderCircle, type LucideIcon } from 'lucide-react'
 import type { ButtonHTMLAttributes } from 'react'
 import { cx } from './cx'

@@ -1,4 +1,4 @@
-// Todo 규칙 (docs/react-spec/01-domain-types.md, 05-todo.md). 순수 함수
+// Todo 규칙 (docs/old/react-spec/01-domain-types.md, 05-todo.md). 순수 함수
 import { addDays, differenceInCalendarDays, format, parseISO } from 'date-fns'
 import type { Id, IsoDate, Todo } from './types'
 

@@ -1,4 +1,4 @@
-// GanttView (docs/react-spec/08-schedule.md): 왼쪽 트리(끌어서 순서·상위 변경) + 오른쪽 타임라인(스프린트 띠·날짜·막대)
+// GanttView (docs/old/react-spec/08-schedule.md): 왼쪽 트리(끌어서 순서·상위 변경) + 오른쪽 타임라인(스프린트 띠·날짜·막대)
 import { format, parseISO } from 'date-fns'
 import { CalendarPlus, Check, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent as RPointerEvent } from 'react'

@@ -1,4 +1,4 @@
-// 한글 조합 중 Enter 무시 (모든 입력창 공통, docs/react-spec/10-hooks-stores.md)
+// 한글 조합 중 Enter 무시 (모든 입력창 공통, docs/old/react-spec/10-hooks-stores.md)
 import type { KeyboardEvent } from 'react'
 
 /** 조합(IME) 중인 키 입력인지. keyCode 229는 일부 브라우저가 조합 중에 보내는 값 */

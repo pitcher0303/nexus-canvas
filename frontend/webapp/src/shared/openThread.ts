@@ -1,4 +1,4 @@
-// 스레드를 여는 유일한 함수 (docs/react-spec/10-hooks-stores.md).
+// 스레드를 여는 유일한 함수 (docs/old/react-spec/10-hooks-stores.md).
 // 채팅 화면이면 옆 패널, 아니면 작은 창. 작은 창(3단계)·채팅(5단계)이 생기면 setThreadOpener로 실제 동작을 등록한다
 import { toast } from '@/design/toast'
 

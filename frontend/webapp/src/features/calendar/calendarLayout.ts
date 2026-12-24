@@ -1,4 +1,4 @@
-// 캘린더 배치 (docs/react-spec/09-pages.md CalendarPage). 순수 함수: 주 나누기, 막대를 겹치지 않는 레인에 놓기
+// 캘린더 배치 (docs/old/react-spec/09-pages.md CalendarPage). 순수 함수: 주 나누기, 막대를 겹치지 않는 레인에 놓기
 import { addDays, endOfMonth, endOfWeek, format, parseISO, startOfMonth, startOfWeek } from 'date-fns'
 import type { IsoDate } from '@/domain/types'
 

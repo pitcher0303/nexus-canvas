@@ -1,4 +1,4 @@
-// 마우스(포인터) 끌기 하나로 통일 (HTML5 드래그 앤 드롭 사용 안 함, docs/react-spec/00-overview.md 원칙 7)
+// 마우스(포인터) 끌기 하나로 통일 (HTML5 드래그 앤 드롭 사용 안 함, docs/old/react-spec/00-overview.md 원칙 7)
 // 복제본 고스트 · 대상 강조(data-drop-target) · 가장자리 자동 스크롤 · 끌고 난 직후 클릭 무시
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react'
 

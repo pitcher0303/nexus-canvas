@@ -1,4 +1,4 @@
-// CalendarPage (docs/react-spec/09-pages.md): 머리(이동·필터·일/주/월) + 달력 ↔ 일정 패널(Splitter 'calendar')
+// CalendarPage (docs/old/react-spec/09-pages.md): 머리(이동·필터·일/주/월) + 달력 ↔ 일정 패널(Splitter 'calendar')
 import { addDays, addMonths, differenceInCalendarDays, format, parseISO } from 'date-fns'
 import { ChevronLeft, ChevronRight, CircleCheck, EyeOff, PanelLeft, SquareKanban, UserRound } from 'lucide-react'
 import { useState, type PointerEvent } from 'react'

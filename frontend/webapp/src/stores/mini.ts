@@ -1,4 +1,4 @@
-// 작은 창 상태 (docs/react-spec/03-app-shell.md MiniWindowHost). 한 번에 하나만 펼치고 나머지는 독에 최소화
+// 작은 창 상태 (docs/old/react-spec/03-app-shell.md MiniWindowHost). 한 번에 하나만 펼치고 나머지는 독에 최소화
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 

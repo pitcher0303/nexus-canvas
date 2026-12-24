@@ -1,4 +1,4 @@
-// 경로 표 (docs/react-spec/03-app-shell.md)
+// 경로 표 (docs/old/react-spec/03-app-shell.md)
 import { createBrowserRouter, type RouteObject } from 'react-router'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { CalendarPage } from '@/features/calendar/CalendarPage'

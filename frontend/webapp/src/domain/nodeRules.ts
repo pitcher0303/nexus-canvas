@@ -1,4 +1,4 @@
-// 노드 규칙 (docs/react-spec/01-domain-types.md "규칙", 목업 js/store.js 이식). 서버·클라이언트가 같이 쓰는 순수 함수
+// 노드 규칙 (docs/old/react-spec/01-domain-types.md "규칙", 목업 js/store.js 이식). 서버·클라이언트가 같이 쓰는 순수 함수
 // 입력 배열을 바꾸지 않고, 바뀐 노드만 돌려준다
 import { addDays, differenceInCalendarDays, format, parseISO } from 'date-fns'
 import type { IsoDate, Node, Project, Sprint, Status } from './types'

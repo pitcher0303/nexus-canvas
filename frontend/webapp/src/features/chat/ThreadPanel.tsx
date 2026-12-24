@@ -1,4 +1,4 @@
-// ThreadPanel: 노드 스레드. 채팅 옆 패널(side)과 작은 창(window)이 같은 컴포넌트 (docs/react-spec/06-chat.md)
+// ThreadPanel: 노드 스레드. 채팅 옆 패널(side)과 작은 창(window)이 같은 컴포넌트 (docs/old/react-spec/06-chat.md)
 import { Check, ExternalLink, Megaphone, Minus, MessageSquareShare, MessagesSquare, X } from 'lucide-react'
 import { useState, type PointerEventHandler } from 'react'
 import { Button, IconButton } from '@/design/Button'

@@ -1,4 +1,4 @@
-// 도메인 타입 (docs/react-spec/01-domain-types.md). 백엔드 API와 화면이 같이 쓴다
+// 도메인 타입 (docs/old/react-spec/01-domain-types.md). 백엔드 API와 화면이 같이 쓴다
 export type Id = string
 export type IsoDate = string // '2025-03-14'
 export type IsoDateTime = string // '2025-03-14T09:12:00+09:00'

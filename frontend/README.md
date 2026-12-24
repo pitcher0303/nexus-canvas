@@ -24,4 +24,4 @@ pnpm dev              # http://localhost:5173  — 가짜 API(MSW)로 동작, �
 - pnpm 전역 설치도 인증서 검사를 꺼야 하면 `npm install -g pnpm --strict-ssl=false`로 설치한다. npm 11이 pnpm 설치 스크립트를 막아 `pnpm.exe: Permission denied`가 나면 `%APPDATA%\npm\node_modules\pnpm`에서 `node install.js`를 한 번 실행한다.
 
 ## 구조
-`docs/react-spec/00-overview.md`의 폴더 구조를 따른다. 화면 동작 기준은 `mockup/`.
+`docs/old/react-spec/00-overview.md`의 폴더 구조를 따른다. 화면 동작 기준은 `mockup/`.
