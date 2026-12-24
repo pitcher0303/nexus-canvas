@@ -1,6 +1,7 @@
-import { Bell, CalendarDays, ChartGantt, ChevronLeft, ChevronRight, Folder, House, Layers, LogOut, MessageSquare, SquareKanban, type LucideIcon } from 'lucide-react'
+import { Bell, CalendarDays, ChartGantt, ChevronLeft, ChevronRight, Folder, House, LogOut, MessageSquare, SquareKanban, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
+import { LogoMark } from '@/design/LogoMark'
 import { avatarText, tagText } from '@/design/userTags'
 import { ProfileDialog } from './ProfileDialog'
 import { useChannels, useMe } from '@/domain/api'
@@ -42,7 +43,7 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
   return (
     <aside className={s.side}>
       <div className={s.logoRow}>
-        <Link to="/" className={s.logo}><span className={s.mark}><Layers size={17} /></span><span className={s.txt}>Nexus <em>Canvas</em></span></Link>
+        <Link to="/" className={s.logo}><span className={s.mark}><LogoMark size={20} /></span><span className={s.txt}>Nexus <em>Canvas</em></span></Link>
         <button className={s.tog} onClick={toggle} aria-label={collapsed ? '사이드바 펼치기' : '사이드바 접기'} title={collapsed ? '사이드바 펼치기 (Ctrl+\\)' : '사이드바 접기 (Ctrl+\\)'}>
           {collapsed ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
         </button>
