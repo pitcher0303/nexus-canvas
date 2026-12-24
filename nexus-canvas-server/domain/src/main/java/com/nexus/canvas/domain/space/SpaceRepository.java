@@ -1,0 +1,26 @@
+package com.nexus.canvas.domain.space;
+
+import com.nexus.canvas.domain.identity.UserId;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * 스페이스 저장소 (구현은 infrastructure).
+ */
+public interface SpaceRepository {
+
+    Space save(Space space);
+
+    Optional<Space> findById(SpaceId id);
+
+    /** 지금 키 또는 예전 키로 찾는다 (예전 표시 키 주소 처리용). */
+    Optional<Space> findByKeyOrHistory(SpaceKey key);
+
+    List<Space> findAllByMember(UserId userId);
+
+    /**
+     * 키를 쓸 수 있는가. 다른 스페이스가 지금 쓰거나 예전에 쓰던 키면 false.
+     * 자기 스페이스의 예전 키는 다시 쓸 수 있다.
+     */
+    boolean isKeyAvailable(SpaceKey key, SpaceId self);
+}
