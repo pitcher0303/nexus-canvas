@@ -1,8 +1,23 @@
 // 첨부 파일: 채팅에서 올려 보내기 · 노드에 직접 붙이기 (가짜 API 위에서)
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { renderRoute } from '@/test/render'
+
+// jsdom의 FormData는 Node의 MSW가 multipart로 읽지 못해 업로드가 늘 실패한다 (실제 브라우저에서는 된다).
+// 그래서 이 테스트에서만 네트워크 업로드를 빼고, 파일을 가짜 API 저장소에 바로 넣는다. 화면 흐름은 그대로 검사한다
+vi.mock('@/features/files/upload', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/features/files/upload')>()
+  const { storeUpload } = await import('@/mocks/files')
+  return {
+    ...real,
+    uploadFile: (file: File, onProgress: (r: number) => void) => {
+      onProgress(0.5)
+      const done = new Promise<ReturnType<typeof storeUpload>>((resolve) => setTimeout(() => resolve(storeUpload(file)), 30))
+      return { done, abort: () => {} }
+    },
+  }
+})
 
 const png = () => new File([new Uint8Array([137, 80, 78, 71])], '화면.png', { type: 'image/png' })
 const ppt = () => new File(['slides'], '발표.pptx', { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' })

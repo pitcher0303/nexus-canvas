@@ -18,6 +18,14 @@ const hiddenChat: { nodeId: string; messageId: string; fileId: string }[] = []
 
 const isImage = (mime: string) => /^image\/(png|jpe?g|gif|webp)$/.test(mime)
 
+/** 받은 파일을 저장하고 FileRef를 돌려준다 (POST /files와 테스트가 같이 쓴다) */
+export function storeUpload(file: Blob & { name: string }): FileRef {
+  const id = `up${++seq}`, url = `/api/files/${id}`
+  const ref: FileRef = { id, name: file.name, size: file.size, mime: file.type || 'application/octet-stream', url, ...(isImage(file.type) ? { thumbUrl: url } : {}) }
+  blobs.set(id, { ref, blob: file })
+  return ref
+}
+
 /** 노드 첨부 파일 전부: 직접 올린 것(최신순) + 대화에서 온 것(최신순) */
 function filesOf(nodeId: string): NodeFile[] {
   const direct: NodeFile[] = nodeFiles.filter((f) => f.nodeId === nodeId && blobs.has(f.fileId))
@@ -38,10 +46,7 @@ export const fileHandlers = [
     if (!file || typeof file === 'string') return HttpResponse.json({ message: '파일이 없습니다' }, { status: 400 })
     if (file.size > MAX_UPLOAD) return HttpResponse.json({ message: '100MB까지 올릴 수 있어요' }, { status: 413 })
     await delay(150)
-    const id = `up${++seq}`, url = `/api/files/${id}`
-    const ref: FileRef = { id, name: file.name, size: file.size, mime: file.type || 'application/octet-stream', url, ...(isImage(file.type) ? { thumbUrl: url } : {}) }
-    blobs.set(id, { ref, blob: file })
-    return HttpResponse.json(ref, { status: 201 })
+    return HttpResponse.json(storeUpload(file), { status: 201 })
   }),
   http.get<{ id: string }>('/api/files/:id', ({ params, request }) => {
     const f = blobs.get(params.id)
