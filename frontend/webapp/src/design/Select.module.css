@@ -1,0 +1,17 @@
+/* 상단 스페이스 전환(Topbar .proj/.projPop)과 같은 모양 */
+.select { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; height: 30px; padding: 0 8px 0 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--text); font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.select:hover:not(:disabled) { border-color: #cfd1f7; }
+.select:focus-visible { outline: none; border-color: var(--pri); box-shadow: 0 0 0 3px var(--pri-ring); }
+.select[aria-expanded='true'] { border-color: var(--pri); }
+.select:disabled { opacity: .55; cursor: default; }
+.value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chev { flex: none; color: var(--muted); transition: transform .15s; }
+.select[aria-expanded='true'] .chev { transform: rotate(180deg); }
+.pop { position: fixed; z-index: 1000; max-width: min(420px, 90vw); max-height: 320px; overflow: auto; margin: 0; padding: 6px; list-style: none; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--sh-3); animation: pop .16s var(--ease); }
+.item { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 8px; font-size: 13px; color: var(--text-2); cursor: pointer; white-space: nowrap; }
+.item > span { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.active { background: #f5f6fb; }
+.on { background: var(--pri-soft); color: var(--text); font-weight: 650; }
+.item[aria-disabled='true'] { opacity: .45; cursor: default; }
+.check { flex: none; color: var(--pri); }
+@keyframes pop { from { opacity: 0; transform: translateY(-4px); } }

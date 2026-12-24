@@ -17,7 +17,7 @@ describe('노드 미리보기', () => {
   it('제목·상태·가족 트리를 보여 주고 Esc로 닫힌다', async () => {
     const panel = await peek('NX-104')
     expect(await within(panel).findByRole('heading', { name: '# @ / 컨텍스트 메뉴' })).toBeInTheDocument()
-    expect(within(panel).getByLabelText('상태')).toHaveValue('doing')
+    expect(within(panel).getByRole('combobox', { name: '상태' })).toHaveTextContent('진행 중')
     expect(within(panel).getByText('실시간 채팅 기능')).toBeInTheDocument()   // 대표 노드 NX-101 (트리)
     await userEvent.keyboard('{Escape}')
     expect(screen.queryByRole('complementary', { name: '노드 미리보기' })).not.toBeInTheDocument()
@@ -33,7 +33,8 @@ describe('노드 미리보기', () => {
 
   it('완료된 상위 아래 노드를 다시 열면 상위도 다시 열리고 알려 준다', async () => {
     const panel = await peek('NX-131')
-    await userEvent.selectOptions(await within(panel).findByLabelText('상태'), 'todo')
+    await userEvent.click(await within(panel).findByRole('combobox', { name: '상태' }))
+    await userEvent.click(screen.getByRole('option', { name: '할 일' }))
     expect(await screen.findByText(/상위 노드 NX-130이\(가\) 다시 열렸어요/)).toBeInTheDocument()
   })
 

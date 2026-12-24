@@ -1,6 +1,6 @@
 // TextInput, SearchInput, DateInput, Select, Checkbox, Switch. 입력창은 onEnter에서 한글 조합 중 Enter를 무시한다
 import { Search } from 'lucide-react'
-import type { InputHTMLAttributes, KeyboardEvent, SelectHTMLAttributes } from 'react'
+import type { InputHTMLAttributes, KeyboardEvent } from 'react'
 import { useComposition } from '@/hooks/useComposition'
 import { cx } from './cx'
 import s from './controls.module.css'
@@ -30,9 +30,8 @@ export function SearchInput({ onEnter, onKeyDown, className, style, ...rest }: T
   )
 }
 
-export function Select({ className, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select className={cx(s.input, className)} {...rest} />
-}
+/** 드롭다운은 네이티브 <select> 대신 Select.tsx (상단 스페이스 전환과 같은 모양). 쓰는 법은 같다 */
+export { Select } from './Select'
 
 interface CheckProps extends Omit<InputBase, 'onChange' | 'checked'> {
   checked: boolean

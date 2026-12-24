@@ -14,6 +14,7 @@ const PEOPLE = [{ name: '김프로브', color: '#5b5bf0' }, { name: '이디자',
 
 export function BasicsSections() {
   const [text, setText] = useState('')
+  const [prio, setPrio] = useState('mid')
   const [checked, setChecked] = useState(true)
   const [on, setOn] = useState(false)
   const [view, setView] = useState<'day' | 'week' | 'month'>('week')
@@ -44,7 +45,7 @@ export function BasicsSections() {
         </Row>
         <Row cap="날짜 · 선택">
           <DateInput defaultValue={day(0)} />
-          <Select defaultValue="mid"><option value="high">높음</option><option value="mid">보통</option><option value="low">낮음</option></Select>
+          <Select value={prio} onChange={(e) => setPrio(e.target.value)}><option value="high">높음</option><option value="mid">보통</option><option value="low">낮음</option></Select>
         </Row>
         <Row cap="체크 · 스위치">
           <Checkbox checked={checked} onChange={setChecked} aria-label="완료" /><Checkbox checked={checked} onChange={setChecked} size="sm" aria-label="완료(작게)" />
