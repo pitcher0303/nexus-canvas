@@ -1,10 +1,10 @@
-package com.nexus.canvas.server;
+package com.nexus.canvas.infrastructure;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 
 @SpringBootTest
-class NexusServerApplicationTests {
+class InfrastructureApplicationTests {
 
     @Test
     void contextLoads() {
