@@ -34,11 +34,12 @@
 - 스레드는 열기만으로 만들지 않는다. ThreadPanel에서 [스레드 시작하기]를 눌러야 `POST /threads/:nodeId`.
 - `# @` 메뉴는 `features/chat/useMention.ts` + `MentionMenu.tsx` 하나를 Composer·SimpleComposer가 같이 쓴다.
 - 노드 활동(시스템 기록·댓글·언급한 대화) 가짜 API는 `mocks/activity.ts`.
-- 메뉴 이름: 허브(홈) · 채팅 · 포커스(Todo) · 노드 보드(칸반) · 타임라인(일정) · 알림 · 스페이스(프로젝트). 주소도 새 이름을 따른다: `/` 허브, `/board`, `/focus`, `/timeline`, `/spaces` (옛 주소 `/kanban` 등은 `router.tsx`의 `OLD_PATHS`로 넘긴다). 코드 이름(KanbanPage 등)은 그대로.
+- 메뉴 이름: 허브(홈) · 채팅 · 포커스(Todo) · 캔버스(칸반, 예전 노드 보드) · 타임라인(일정) · 알림 · 스페이스(프로젝트). 주소도 새 이름을 따른다: `/` 허브, `/canvas`, `/focus`, `/timeline`, `/spaces` (옛 주소 `/kanban`·`/board` 등은 `router.tsx`의 `OLD_PATHS`로 넘긴다). 코드 이름(KanbanPage 등)은 그대로.
+- 화면 용어: 컬럼 → 스테이지(코드는 `Status`), 대표 노드 → 루트 노드. 서버 도메인 이름·결정은 `docs/nexus-canvas-server/domain-model.md`.
 - 사용자 태그: `#` 없이 저장, 최대 10개·20자, 다른 화면에는 3개 + `+N` (`design/userTags.ts`, `UserTags`). 팀·역할 표시 겸 동명이인 구분. 사이드바 아래 내 이름 → `ProfileDialog`.
   - 첫 태그 = 대표 태그(`mainTag`). 채팅 이름 옆에 흐리게. 고르는 곳(멘션·검색·필터·선택)은 3개, 읽는 곳(카드·간트)은 아바타만.
   - "같은 이름이 겹칠 때만 표시" 같은 조건 로직은 쓰지 않는다 (사용자 선호). 툴팁에만 의존하지 않는다.
-  - 아바타 글자는 성을 뺀 이름 두 글자(`avatarText`, 20px 미만은 한 글자). 노드 보드 담당자 필터는 [아바타 + 이름] 칩 4개 + [+N] 목록(이름 + 태그).
+  - 아바타 글자는 성을 뺀 이름 두 글자(`avatarText`, 20px 미만은 한 글자). 캔버스 담당자 필터는 [아바타 + 이름] 칩 4개 + [+N] 목록(이름 + 태그).
 - 첨부 파일: `features/files/` (upload.ts는 XHR로 진행률, useUploads, useFileDrop, FileTile, FileList). 채팅은 첨부형(입력창 위에 모였다가 Enter로 함께), 노드는 첨부 칸(`NodeFiles`, 대화에서 온 파일도 같이). 최대 100MB. 이미지만 썸네일, 나머지는 확장자 아이콘. 마크다운 본문에는 이미지를 안 보인다. 노드 표시는 `FileMark`.
 - 메시지 옮기기는 없다. 공유(`/messages/:id/share`, 원본 유지)와 기존 노드에 연결(`/messages/:id/links`)만 있다.
 - 실시간 알림(새 메시지 수신 → 목록·안 읽은 수·벨·PushNotice·브라우저 알림)은 6단계 백엔드(웹소켓)에서 같이 만든다. 같은 대화방 알림은 "이서연 외 2건"처럼 하나로 묶는다 (누르면 작은 창 / 채팅 화면이면 그 방으로).

@@ -1,6 +1,6 @@
 # Nexus Canvas 프로젝트 구조
 
-사내망에서 쓰는 협업 도구. 채팅과 노드(업무 단위, 티켓)를 중심으로 노드 보드(칸반), 타임라인(간트·스프린트), 포커스(Todo 캘린더)를 하나로 잇는다.
+사내망에서 쓰는 협업 도구. 채팅과 노드(업무 단위, 티켓)를 중심으로 캔버스(칸반), 타임라인(간트·스프린트), 포커스(Todo 캘린더)를 하나로 잇는다.
 이 문서는 지금 코드가 어떻게 나뉘어 있고, 데이터가 어떻게 흐르는지 정리한다. 예전 설계 문서는 `docs/frontend/old/`에 있다.
 
 ## 1. 저장소
@@ -39,7 +39,7 @@
 | `app/` | 앱 뼈대: 시작, 주소 표, 공통 틀 | `router.tsx`(주소 표, 옛 주소 넘기기 `OLD_PATHS`), `RootLayout`, `DialogHost`, `shell/`(사이드바·상단 바·검색·명령 창·미리보기 패널·작은 창), `dev/`(부품 미리보기 `/dev/preview`, 개발 모드만) |
 | `design/` | 화면 부품. 업무 내용을 모르고 모양만 담당 | `Button`, `Modal`, `Select`, `inputs`, `display`(아바타·배지·진행률), `choice`(칩·세그먼트), `toast`, `LogoMark`, `tokens.css`(색·간격 변수) |
 | `domain/` | 데이터 모델 · 규칙 · 서버 통신 | `types.ts`, `api.ts`(조회 훅·Query 키), `nodeRules.ts`·`todoRules.ts`(규칙 순수 함수), `chat.ts`·`projects.ts`(쓰기 동작), `cache.ts`, `statusColors.ts` |
-| `features/` | 화면·기능 단위 | `home`(허브), `chat`, `calendar`(포커스), `kanban`(노드 보드), `schedule`(타임라인), `projects`(스페이스), `notifications`, `node`(노드 미리보기·상세·공용 노드 부품), `todo`, `files`(첨부), `auth` |
+| `features/` | 화면·기능 단위 | `home`(허브), `chat`, `calendar`(포커스), `kanban`(캔버스), `schedule`(타임라인), `projects`(스페이스), `notifications`, `node`(노드 미리보기·상세·공용 노드 부품), `todo`, `files`(첨부), `auth` |
 | `shared/` | 여러 기능이 같이 쓰고 앱 동작을 아는 것 | `Markdown`·`renderMarkdown`·`MarkdownEditor`, `contextMenu`, `openThread`·`openRoom`, `ActionHint`, `Splitter` |
 | `hooks/` | 화면과 무관한 일반 훅 | `useSplitter`, `useScrollMemory`, `useComposition`(한글 조합 중 Enter 무시), `usePointerDrag` |
 | `stores/` | 전역 화면 상태 (Zustand) | `ui`(현재 스페이스·사이드바), `dialogs`, `mini`(작은 창), `palette`, `viewState`(화면별 마지막 상태) |
@@ -50,7 +50,7 @@
 
 **`design`과 `shared`:** `design`은 다른 앱에 가져가도 되는 부품, `shared`는 이 앱을 아는 공용 부품(예: `Markdown`은 `#NX-104`를 노드 칩으로 바꾼다).
 
-**어긋난 곳 (정리 후보):** `design/userTags.ts`는 `User`를 알아 `shared`에 가깝다. `shared/Splitter`는 `design`에 가깝다. `features/files`는 채팅·노드가 같이 쓰는 기능이라 `shared`에 가깝다. 타임라인이 노드 보드의 `FAMILY_COLORS`를 가져다 쓴다. 화면 코드에 직접 만든 `<button>`(칩·접기 머리 등)이 많아 공용 부품으로 모을 여지가 있다.
+**어긋난 곳 (정리 후보):** `design/userTags.ts`는 `User`를 알아 `shared`에 가깝다. `shared/Splitter`는 `design`에 가깝다. `features/files`는 채팅·노드가 같이 쓰는 기능이라 `shared`에 가깝다. 타임라인이 캔버스의 `FAMILY_COLORS`를 가져다 쓴다. 화면 코드에 직접 만든 `<button>`(칩·접기 머리 등)이 많아 공용 부품으로 모을 여지가 있다.
 
 ## 4. 화면과 주소
 
@@ -59,14 +59,14 @@
 | 허브 | `/` | `features/home/HomePage` | |
 | 채팅 | `/chat/:roomId?` | `features/chat/ChatPage` | |
 | 포커스 (Todo 캘린더) | `/focus` | `features/calendar/CalendarPage` | `/calendar` |
-| 노드 보드 (칸반) | `/board` | `features/kanban/KanbanPage` | `/kanban` |
+| 캔버스 (칸반) | `/canvas` | `features/kanban/KanbanPage` | `/kanban`, `/board` |
 | 타임라인 (간트·스프린트) | `/timeline` | `features/schedule/SchedulePage` | `/schedule` |
 | 알림 | `/notifications/:tab?` | `features/notifications/NotificationsPage` | |
 | 스페이스 (프로젝트) | `/spaces` | `features/projects/ProjectsPage` | `/projects` |
 | 노드 상세 | `/nodes/:nodeId` | `features/node/NodePage` | |
 | 로그인 | `/login` | `features/auth/LoginPage` | |
 
-화면 글자는 새 이름(스페이스, 노드 보드 …)을 쓰고, 코드 이름(`KanbanPage`, `Project`)은 그대로 둔다. 예전 주소는 뒤의 `?tab=` 같은 값을 유지한 채 새 주소로 넘어간다.
+화면 글자는 새 이름(스페이스, 캔버스, 스테이지, 루트 노드 …)을 쓰고, 코드 이름(`KanbanPage`, `Project`)은 그대로 둔다. 예전 주소는 뒤의 `?tab=` 같은 값을 유지한 채 새 주소로 넘어간다.
 
 ## 5. 데이터 흐름
 
@@ -95,7 +95,7 @@
 | 첨부 파일 | `features/files/` | XHR로 진행률. 끌어다 놓기·붙여넣기·버튼. 이미지만 썸네일, 나머지는 확장자 아이콘. 최대 100MB |
 | 대화상자 | `stores/dialogs` + `app/DialogHost` | `openDialog('nodeCreate', …)`처럼 어디서든 연다 |
 | 사용자 태그 | `design/userTags.ts` | 첫 태그가 대표 태그. 고르는 곳은 3개, 아바타 아래는 대표 태그 하나 |
-| 컬럼 색 | `domain/statusColors.ts` | 노드 보드 컬럼·카드·간트 막대가 같은 색 |
+| 스테이지 색 | `domain/statusColors.ts` | 캔버스 스테이지·카드·간트 막대가 같은 색 |
 
 ## 7. 가짜 API (MSW)
 
@@ -119,7 +119,7 @@
 ## 9. 테스트
 
 - 이름에 `.test.`가 들어간 파일(`*.test.ts`, `*.test.tsx`)을 vitest가 찾아 돌린다.
-- 순수 함수 테스트(`nodeRules.test.ts`, `statusColors.test.ts` 등)는 값만 비교한다. 화면 테스트는 `renderRoute('/board')`로 실제 주소 표를 띄우고 Testing Library로 사람처럼 누른다.
+- 순수 함수 테스트(`nodeRules.test.ts`, `statusColors.test.ts` 등)는 값만 비교한다. 화면 테스트는 `renderRoute('/canvas')`로 실제 주소 표를 띄우고 Testing Library로 사람처럼 누른다.
 - 이 PC는 jsdom이 느려 `findBy` 대기 10초, 테스트 하나 30초, worker 4개로 묶어 둔다. 전체가 2~5분 걸린다.
 - jsdom에는 `ResizeObserver`, `elementFromPoint`가 없어서 끌기는 테스트하지 않는다. 첨부 테스트는 업로드 요청을 빼고 화면 흐름만 본다(`attach.test.tsx`).
 

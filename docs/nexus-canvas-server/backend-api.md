@@ -1,9 +1,9 @@
 # Nexus Canvas 백엔드 API (프론트 가짜 API 기준)
 
-프론트(`../../mexus-canvas-web`)는 지금 MSW 가짜 API로 동작한다. 이 문서는 그 가짜 API가 받는 요청과 돌려주는 응답을 정리한 것이다. Spring이 같은 경로를 같은 모양으로 응답하면 프론트는 MSW만 끄고 그대로 붙는다.
+프론트(`../../nexus-canvas-web`)는 지금 MSW 가짜 API로 동작한다. 이 문서는 그 가짜 API가 받는 요청과 돌려주는 응답을 정리한 것이다. Spring이 같은 경로를 같은 모양으로 응답하면 프론트는 MSW만 끄고 그대로 붙는다.
 
 - 기준 코드: `src/mocks/handlers.ts`(조회), `mutations.ts`(노드·Todo·프로젝트·스프린트 쓰기), `chatMutations.ts`(채팅), `activity.ts`(노드 활동·메시지 연결), `files.ts`(파일·노드 첨부)
-- 이름: 화면에서는 프로젝트를 **스페이스**, 칸반을 **노드 보드**라고 부른다. API 경로와 타입 이름은 그대로 `projects`·`Project`를 쓴다
+- 이름: 화면에서는 프로젝트를 **스페이스**, 칸반을 **캔버스**, 칸반 컬럼(Status)을 **스테이지**, 대표 노드를 **루트 노드**라고 부른다. API 경로와 타입 이름은 아직 `projects`·`Project`·`statuses`를 쓴다 (서버 도메인 이름은 `domain-model.md`)
 - 프론트 구조는 `../frontend/project-structure.md`
 - 타입 기준: `src/domain/types.ts`
 - 규칙 기준: `src/domain/nodeRules.ts`, `src/domain/todoRules.ts` (순수 함수. Java로 옮길 대상)
@@ -30,8 +30,8 @@
 |---|---|
 | User | id, loginId, name, role(`admin`/`user`), color(아바타 색), online?, tags?[string](`#` 없이 저장. 최대 10개, 각 20자. 다른 화면에는 3개까지 보이고 나머지는 +N) |
 | Project | id, key(영문 대문자 2~5), name, desc(마크다운), members[userId], pinned, statuses[Status] |
-| Status | id, name, done?(완료 컬럼. 프로젝트에 정확히 하나), color?(컬럼 색. `domain/statusColors.ts`의 10가지 중 하나. 없으면 순서에 따른 기본색. 목록 밖 값은 서버가 버린다) |
-| Node | id, projectId, title, desc(마크다운), parentId(null = 대표 노드), order(형제 순서), statusId, assigneeId, priority(`high`/`mid`/`low`), start/due(IsoDate 또는 null) |
+| Status | id, name, done?(완료 스테이지. 프로젝트에 정확히 하나), color?(스테이지 색. `domain/statusColors.ts`의 10가지 중 하나. 없으면 순서에 따른 기본색. 목록 밖 값은 서버가 버린다) |
+| Node | id, projectId, title, desc(마크다운), parentId(null = 루트 노드), order(형제 순서), statusId, assigneeId, priority(`high`/`mid`/`low`), start/due(IsoDate 또는 null) |
 | Sprint | id, projectId, name, start, end |
 | Todo | id, ownerId, title, date, end(null = 하루), done, nodeIds[], memo?(마크다운), checklist?[{id, text, done}] |
 | Channel | id, type(`self`/`dm`/`group`/`channel`/`thread`), projectId(개인 대화는 null), name, members[], nodeId?(스레드), closed?(스레드 종료), unread(내 안 읽은 수), muted, hidden |
@@ -59,10 +59,10 @@
 | 메서드 | 경로 | 요청 | 응답 | 규칙 |
 |---|---|---|---|---|
 | GET | `/projects` | | Project[] | 내가 멤버인 프로젝트만 |
-| POST | `/projects` | `{ name, key, desc?, members? }` | Project (201) | key는 대문자로 바꿔 영문 2~5자, 중복이면 409. 나를 멤버에 넣는다. 기본 컬럼 3개(`todo` 할 일 / `doing` 진행 중 / `done` 완료). `#{key 소문자}-general` 채널을 같이 만든다 |
+| POST | `/projects` | `{ name, key, desc?, members? }` | Project (201) | key는 대문자로 바꿔 영문 2~5자, 중복이면 409. 나를 멤버에 넣는다. 기본 스테이지 3개(`todo` 할 일 / `doing` 진행 중 / `done` 완료). `#{key 소문자}-general` 채널을 같이 만든다 |
 | PATCH | `/projects/:pid` | `{ pinned?, name?, desc? }` | Project | 즐겨찾기(pinned)는 사용자별 값으로 두는 것이 맞다 (가짜 API는 프로젝트에 저장) |
 | PUT | `/projects/:pid/members` | `{ members: userId[] }` | Project | 빈 배열이면 400. 프로젝트 채널(스레드 포함) 멤버도 같이 맞춘다 |
-| PUT | `/projects/:pid/statuses` | `{ statuses: Status[] }` | `{ project, moved: Node[] }` | 칸반 컬럼 전체 교체. 이름 빈 값 400, 완료 컬럼은 정확히 하나. 없어진 컬럼에 있던 노드는 첫 컬럼으로 옮기고 moved로 돌려준다 |
+| PUT | `/projects/:pid/statuses` | `{ statuses: Status[] }` | `{ project, moved: Node[] }` | 스테이지 전체 교체. 이름 빈 값 400, 완료 스테이지는 정확히 하나. 없어진 스테이지에 있던 노드는 첫 스테이지로 옮기고 moved로 돌려준다 |
 
 ## 5. 노드
 
@@ -82,12 +82,12 @@
 쓰기 응답의 `updated`(또는 Node[])는 **이번 요청으로 바뀐 노드 전부**다. 프론트는 이 배열을 캐시에 그대로 합친다. 자기 자신만이 아니라 다시 열린 상위, 순서가 바뀐 형제, 같이 옮겨진 하위가 모두 들어가야 한다.
 
 ### 노드 규칙 (`nodeRules.ts`)
-- **완료 판단**: 노드의 상태가 `done: true` 컬럼이면 완료
+- **완료 판단**: 노드의 상태가 `done: true` 스테이지면 완료
 - **상태 바꾸기 (`setStatus`)**: 미완료 상태로 바꾸면 완료된 상위 체인을 모두 다시 연다. 다시 열 상태 = 첫 번째 다음의 미완료 상태(보통 `진행 중`), 없으면 첫 상태. 다시 열린 상위는 `reopened`에도 넣는다 (프론트가 "상위 노드 NX-130이(가) 다시 열렸어요"를 띄운다)
 - **노드 완료 = 스레드 종료**: 노드를 저장할 때마다 그 노드 스레드의 `closed`를 완료 여부와 맞춘다
 - **기간 보정 (`fixPeriod`)**: 시작 > 마감이면 마감을 시작으로
 - **기간 바꾸기 (`setPeriod`)**: `withChildren`이면 시작일이 움직인 날 수만큼 하위 전체(손자 포함)의 시작·마감도 옮긴다. 원래 시작일이 없던 노드는 하위를 옮기지 않는다
-- **노드 만들기 (`createNode`)**: 번호 = 프로젝트 최대 번호 + 1. 상태 = 첫 컬럼, 우선순위 기본 `mid`. 기간을 안 주면 기준 노드(near, 없으면 상위)의 기간을 물려받는다. near가 있으면 그 앞/뒤, 없으면 형제 맨 뒤에 넣고 형제 order를 0부터 다시 매긴다. 새 노드는 열린 상태라 완료된 상위 체인을 다시 연다
+- **노드 만들기 (`createNode`)**: 번호 = 프로젝트 최대 번호 + 1. 상태 = 첫 스테이지, 우선순위 기본 `mid`. 기간을 안 주면 기준 노드(near, 없으면 상위)의 기간을 물려받는다. near가 있으면 그 앞/뒤, 없으면 형제 맨 뒤에 넣고 형제 order를 0부터 다시 매긴다. 새 노드는 열린 상태라 완료된 상위 체인을 다시 연다
 - **옮기기 (`moveNode`)**: target과 상위가 다르면 target의 상위 아래로 옮긴다(상위 변경). 자기 하위로는 못 옮긴다. 상위가 바뀌고 옮긴 노드가 열려 있으면 새 상위 체인을 다시 연다
 - **새 상위로 묶기 (`wrapInParent`)**: 대상 노드 자리(같은 상위, 바로 앞)에 새 노드를 만들고 대상을 그 아래 첫 번째로 옮긴다. 새 노드는 대상의 기간을 물려받는다
 - **활동 기록** (kind = `system`): 상태 변경 `상태를 {이전} → {다음}(으)로 바꿨습니다`, 담당자 변경 `담당자를 {이름}님으로 바꿨습니다`, 첨부 `파일 첨부: {이름}`, 첨부 떼기 `첨부 파일 삭제: {이름}`, 대화 첨부 빼기 `대화 첨부 파일을 노드에서 뺌: {이름}`
@@ -145,11 +145,11 @@
 | GET | `/nodes/:id/files` | | NodeFile[] | 직접 올린 것(최신순) + 이 노드를 `#번호`로 언급했거나 연결한 메시지, 그 노드 스레드 메시지의 파일(`source: 'chat'`, 최신순) |
 | POST | `/nodes/:id/files` | `{ fileIds }` | NodeFile[] (201) | 올린 파일을 노드에 붙인다. 활동에 "파일 첨부: 이름" |
 | DELETE | `/nodes/:id/files/:fid?messageId=` | | 204 | 올린 사람 또는 관리자만(아니면 403). 직접 올린 파일은 뗀다. `messageId`가 있으면 대화에서 온 파일을 이 노드 목록에서만 뺀다(메시지에는 남는다, 노드-메시지-파일 숨김 기록) |
-| GET | `/projects/:pid/file-counts` | | `{ [nodeId]: 수 }` | 노드 보드·목록의 클립 표시. 0개인 노드는 빠진다 |
+| GET | `/projects/:pid/file-counts` | | `{ [nodeId]: 수 }` | 캔버스·목록의 클립 표시. 0개인 노드는 빠진다 |
 
 - 마크다운 본문에는 이미지를 보여 주지 않는다. 원문 `<img>`는 글자로 바뀌고, `![](주소)` 문법도 걸러 낸다(외부 주소 이미지로 읽은 시각·IP를 몰래 모으는 것을 막는다). 이미지는 첨부로만
 - 프론트는 진행률을 받으려고 XHR로 올린다. 올리는 중 취소하면 요청을 끊는다(서버는 받다 만 파일을 버려야 한다)
-- 노드 보드 클립 표시 수는 노드 첨부 목록(`GET /nodes/:id/files`)의 개수와 같아야 한다 (직접 + 대화에서, 뺀 것 제외)
+- 캔버스 클립 표시 수는 노드 첨부 목록(`GET /nodes/:id/files`)의 개수와 같아야 한다 (직접 + 대화에서, 뺀 것 제외)
 - 가짜 API는 파일을 메모리에만 둔다. 시드 데이터의 첨부(`context-menu-v2.png` 등)는 내용이 없어 `url`이 없다
 
 ## 9. 알림
@@ -169,7 +169,7 @@
 | `message.deleted` | 메시지 ID, 방 | 그 방 목록에서 빼기 |
 | `message.linked` | 메시지 ID, 방, linkedNodeIds | 메시지 아래 노드 칩, 노드 활동 다시 읽기 |
 | `channel.updated` | Channel | 이름·멤버·closed 반영 |
-| `node.changed` | Node[] (바뀐 노드 전부) | 노드 캐시에 합치기 (칸반·간트·캘린더 같이 바뀜) |
+| `node.changed` | Node[] (바뀐 노드 전부) | 노드 캐시에 합치기 (캔버스·타임라인·포커스 같이 바뀜) |
 | `notification.created` | Notification | 알림함에 넣고 벨 흔들기. 탭이 뒤에 있으면 브라우저 알림 |
 
 - 같은 대화방 알림은 카드 하나로 묶는다 ("이서연 외 2건"). 누르면 작은 창, 채팅 화면이면 그 방으로 (결정됨)
