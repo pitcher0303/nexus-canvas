@@ -47,7 +47,8 @@ export function renderMarkdown(src: string, opts: MarkdownOptions = {}) {
   let md = cache.get(key)
   if (!md) { md = build(opts); cache.set(key, md) }
   const html = md.parse(src) as string
-  return DOMPurify.sanitize(html, { ADD_ATTR: ['target'], FORBID_TAGS: ['style', 'form', 'input', 'button'] })
+  // img: 본문에는 이미지를 보이지 않는다 (이미지는 첨부로만). 외부 주소 이미지로 읽은 시각·IP를 몰래 모으는 것도 막는다
+  return DOMPurify.sanitize(html, { ADD_ATTR: ['target'], FORBID_TAGS: ['style', 'form', 'input', 'button', 'img'] })
 }
 
 /** 미리보기·인용용: 마크다운 기호를 지운 한 줄 텍스트 */

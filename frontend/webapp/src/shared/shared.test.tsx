@@ -15,6 +15,12 @@ describe('renderMarkdown', () => {
     expect(html).toContain('&lt;script&gt;')
   })
 
+  it('마크다운 이미지 문법도 보이지 않는다 (외부 주소로 읽음을 몰래 알아내지 못하게)', () => {
+    const html = renderMarkdown('보세요 ![x](http://evil.example/p.png?to=me) 끝')
+    expect(html).not.toMatch(/<img/)
+    expect(html).toContain('보세요')
+  })
+
   it('#노드와 @멘션을 바꾸고, 내 이름이면 강조한다', () => {
     const html = renderMarkdown('#NX-12 확인 @프로브 @이디자', { meName: '프로브' })
     expect(html).toContain('data-node="NX-12"')
