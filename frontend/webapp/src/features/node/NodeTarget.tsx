@@ -1,4 +1,4 @@
-// NodeTarget: 노드를 보여 주는 모든 요소의 래퍼 (docs/old/react-spec/04-node.md)
+// NodeTarget: 노드를 보여 주는 모든 요소의 래퍼 (docs/frontend/old/react-spec/04-node.md)
 // 클릭 = onPrimary(기본: 미리보기), 우클릭·Shift+F10 = 노드 메뉴, 호버 = context별 안내
 import { createElement, useMemo, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { openMenu, useContextMenuStore } from '@/shared/contextMenu'

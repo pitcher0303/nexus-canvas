@@ -1,4 +1,4 @@
-// 간트 보기 범위와 하루 폭 (docs/old/react-spec/08-schedule.md GanttToolbar · GanttTimeline). 순수 함수
+// 간트 보기 범위와 하루 폭 (docs/frontend/old/react-spec/08-schedule.md GanttToolbar · GanttTimeline). 순수 함수
 import { addDays, differenceInCalendarDays, format, parseISO } from 'date-fns'
 import type { IsoDate, Node } from '@/domain/types'
 

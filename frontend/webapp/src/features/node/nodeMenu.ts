@@ -1,4 +1,4 @@
-// NodeContextMenu 항목 (docs/old/react-spec/04-node.md). 노드가 보이는 모든 곳이 같은 메뉴를 쓴다
+// NodeContextMenu 항목 (docs/frontend/old/react-spec/04-node.md). 노드가 보이는 모든 곳이 같은 메뉴를 쓴다
 import { ArrowDownToLine, ArrowUpToLine, CalendarRange, CircleCheck, Copy, CornerDownRight, ExternalLink, FolderTree, ListPlus, MessagesSquare, Pin, PinOff, RotateCcw } from 'lucide-react'
 import type { Node, Project } from '@/domain/types'
 import { isDone, rootOf } from '@/domain/nodeRules'

@@ -1,4 +1,4 @@
-// NodePeek: 미리보기 패널 안의 노드 내용 (docs/old/react-spec/04-node.md)
+// NodePeek: 미리보기 패널 안의 노드 내용 (docs/frontend/old/react-spec/04-node.md)
 import { differenceInCalendarDays, format, parseISO } from 'date-fns'
 import { CalendarDays, ChartGantt, ChartPie, Ellipsis, FileText, Flag, ListPlus, Maximize2, MessagesSquare, Network, Pencil, User as UserIcon, Zap } from 'lucide-react'
 import { useState, type CSSProperties } from 'react'

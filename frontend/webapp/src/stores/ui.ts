@@ -1,4 +1,4 @@
-// 화면 상태 중 여러 화면이 함께 쓰는 것 (docs/old/react-spec/10-hooks-stores.md). 서버 데이터는 여기 두지 않는다
+// 화면 상태 중 여러 화면이 함께 쓰는 것 (docs/frontend/old/react-spec/10-hooks-stores.md). 서버 데이터는 여기 두지 않는다
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 

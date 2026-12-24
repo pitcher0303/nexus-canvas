@@ -4,7 +4,7 @@
 |---|---|
 | `webapp/` | Nexus Canvas 웹 화면 (React 19 + TypeScript 6 + Vite 8). 지금은 가짜 API(MSW)로 동작한다 |
 
-구조·데이터 흐름·규칙은 [`docs/project-structure.md`](../docs/project-structure.md), API 명세는 [`docs/old/backend-api.md`](../docs/old/backend-api.md)를 본다.
+구조·데이터 흐름·규칙은 [`docs/frontend/project-structure.md`](../docs/frontend/project-structure.md), API 명세는 [`docs/backend/backend-api.md`](../docs/backend/backend-api.md)를 본다.
 
 ## 처음 실행
 ```bash
@@ -48,7 +48,7 @@ pnpm dev              # http://localhost:5173
 
 ## src 폴더 한눈에
 `app/`(뼈대·주소 표) · `features/`(화면별) · `shared/`(앱을 아는 공용 부품) · `design/`(모양만 맡는 부품) · `domain/`(타입·규칙·API 훅) · `hooks/` · `stores/`(Zustand) · `mocks/`(가짜 API) · `test/`.
-가져다 쓰는 방향은 `app → features → shared → domain·design·hooks·stores`. 자세한 내용은 `docs/project-structure.md`.
+가져다 쓰는 방향은 `app → features → shared → domain·design·hooks·stores`. 자세한 내용은 `docs/frontend/project-structure.md`.
 
 ## 사내망 메모
 - `webapp/pnpm-workspace.yaml`에 `strictSsl: false`가 들어 있다. 사내 프록시가 인증서를 바꾸는 환경용이며, 외부망에서는 지워도 된다. (pnpm 11 이상은 `.npmrc`에서 인증 정보만 읽고, 일반 설정은 이 파일에서 읽는다)

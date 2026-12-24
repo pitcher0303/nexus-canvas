@@ -1,4 +1,4 @@
-// 앱 틀 (docs/old/react-spec/03-app-shell.md). PeekPanel·작은 창·검색 등은 이후 단계에서 여기에 붙는다
+// 앱 틀 (docs/frontend/old/react-spec/03-app-shell.md). PeekPanel·작은 창·검색 등은 이후 단계에서 여기에 붙는다
 import { Outlet } from 'react-router'
 import { useUiStore } from '@/stores/ui'
 import { CommandPalette } from './palette/CommandPalette'

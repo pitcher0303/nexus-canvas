@@ -1,4 +1,4 @@
-// 노드에 대한 모든 동작 (docs/old/react-spec/10-hooks-stores.md). 메뉴·드래그·버튼은 이것만 호출한다
+// 노드에 대한 모든 동작 (docs/frontend/old/react-spec/10-hooks-stores.md). 메뉴·드래그·버튼은 이것만 호출한다
 // 규칙(재오픈·기간 보정·하위 이동)은 domain/nodeRules 로 미리 계산해 화면에 먼저 반영하고(낙관적), 서버 응답으로 맞춘다
 import { useQueryClient } from '@tanstack/react-query'
 import { api, projectOfNodeId, qk, send, useProjects } from '@/domain/api'

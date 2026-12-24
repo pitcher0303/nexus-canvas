@@ -1,8 +1,10 @@
 # Nexus Canvas 백엔드 API (프론트 가짜 API 기준)
 
-프론트(`frontend/webapp`)는 지금 MSW 가짜 API로 동작한다. 이 문서는 그 가짜 API가 받는 요청과 돌려주는 응답을 정리한 것이다. Spring이 같은 경로를 같은 모양으로 응답하면 프론트는 MSW만 끄고 그대로 붙는다.
+프론트(`../../frontend/webapp`)는 지금 MSW 가짜 API로 동작한다. 이 문서는 그 가짜 API가 받는 요청과 돌려주는 응답을 정리한 것이다. Spring이 같은 경로를 같은 모양으로 응답하면 프론트는 MSW만 끄고 그대로 붙는다.
 
-- 기준 코드: `src/mocks/handlers.ts`(조회), `mutations.ts`(노드·Todo·프로젝트·스프린트 쓰기), `chatMutations.ts`(채팅), `activity.ts`(노드 활동)
+- 기준 코드: `src/mocks/handlers.ts`(조회), `mutations.ts`(노드·Todo·프로젝트·스프린트 쓰기), `chatMutations.ts`(채팅), `activity.ts`(노드 활동·메시지 연결), `files.ts`(파일·노드 첨부)
+- 이름: 화면에서는 프로젝트를 **스페이스**, 칸반을 **노드 보드**라고 부른다. API 경로와 타입 이름은 그대로 `projects`·`Project`를 쓴다
+- 프론트 구조는 `../frontend/project-structure.md`
 - 타입 기준: `src/domain/types.ts`
 - 규칙 기준: `src/domain/nodeRules.ts`, `src/domain/todoRules.ts` (순수 함수. Java로 옮길 대상)
 
@@ -34,7 +36,9 @@
 | Todo | id, ownerId, title, date, end(null = 하루), done, nodeIds[], memo?(마크다운), checklist?[{id, text, done}] |
 | Channel | id, type(`self`/`dm`/`group`/`channel`/`thread`), projectId(개인 대화는 null), name, members[], nodeId?(스레드), closed?(스레드 종료), unread(내 안 읽은 수), muted, hidden |
 | Message | id, channelId, userId(또는 `system`), at, text(마크다운), files[FileRef], replyTo(답장 원글 ID), fromThreadNodeId?(스레드에서 채널로 같이 보낸 답글), sharedFrom?{channelId, messageId, userId, at}(다른 방 메시지를 공유한 것), linkedNodeIds?(기존 노드에 연결. 서버가 계산), readBy |
-| Activity | id, nodeId, userId(또는 `system`), at, kind(`system`/`comment`/`chat`), text, messageId?, channelId?, how?(`언급`/`첨부`/`원본 메시지`/`스레드`) |
+| FileRef | id, name, size, mime, url?(`/api/files/:id`), thumbUrl?(이미지만) |
+| NodeFile | file(FileRef), userId, at, source(`node` 직접 올림 / `chat` 대화에서 옴), messageId?, channelId? |
+| Activity | id, nodeId, userId(또는 `system`), at, kind(`system`/`comment`/`chat`), text, messageId?, channelId?, how?(kind가 `chat`일 때 `언급`/`스레드`/`연결`. 타입에 있는 `첨부`·`원본 메시지`는 아직 만들지 않는다) |
 | Notification | id, type(`mention`/`thread`/`node`/`assign`/`due`), text, at, read, target{kind(`room`/`thread`/`node`), id} |
 
 - 스프린트는 노드에 저장하지 않는다. 노드 시작일이 들어가는 스프린트가 그 노드의 스프린트다 (`sprintOf`)
@@ -86,7 +90,7 @@
 - **노드 만들기 (`createNode`)**: 번호 = 프로젝트 최대 번호 + 1. 상태 = 첫 컬럼, 우선순위 기본 `mid`. 기간을 안 주면 기준 노드(near, 없으면 상위)의 기간을 물려받는다. near가 있으면 그 앞/뒤, 없으면 형제 맨 뒤에 넣고 형제 order를 0부터 다시 매긴다. 새 노드는 열린 상태라 완료된 상위 체인을 다시 연다
 - **옮기기 (`moveNode`)**: target과 상위가 다르면 target의 상위 아래로 옮긴다(상위 변경). 자기 하위로는 못 옮긴다. 상위가 바뀌고 옮긴 노드가 열려 있으면 새 상위 체인을 다시 연다
 - **새 상위로 묶기 (`wrapInParent`)**: 대상 노드 자리(같은 상위, 바로 앞)에 새 노드를 만들고 대상을 그 아래 첫 번째로 옮긴다. 새 노드는 대상의 기간을 물려받는다
-- **활동 기록**: 상태 변경 `상태를 {이전} → {다음}(으)로 바꿨습니다`, 담당자 변경 `담당자를 {이름}님으로 바꿨습니다` (kind = `system`)
+- **활동 기록** (kind = `system`): 상태 변경 `상태를 {이전} → {다음}(으)로 바꿨습니다`, 담당자 변경 `담당자를 {이름}님으로 바꿨습니다`, 첨부 `파일 첨부: {이름}`, 첨부 떼기 `첨부 파일 삭제: {이름}`, 대화 첨부 빼기 `대화 첨부 파일을 노드에서 뺌: {이름}`
 
 ## 6. 스프린트
 
@@ -129,7 +133,8 @@
 
 - 메시지 text는 마크다운. `#NX-104`는 노드, `@이름`은 멘션 (프론트가 그린다). 서버는 멘션·노드 언급을 뽑아 알림·노드 활동에 쓴다
 - 노드를 처음 언급한 메시지 아래 "NX-104 스레드" 링크는 프론트가 계산한다 (서버 필드 없음)
-- 파일 첨부(`files`)는 아직 프론트에 업로드가 없다 (토스트만). 저장소는 로컬 디스크 → 나중에 MinIO
+- 파일은 먼저 `POST /files`로 올리고, 받은 FileRef를 메시지 `files`에 담아 보낸다 (아래 8-1). 대화 목록 미리보기에서 글 없이 파일만 보낸 메시지는 프론트가 `[이미지] 화면.png 외 1개`처럼 만든다
+- 메시지 검색은 text만 본다 (파일 이름은 찾지 않는다)
 
 ## 8-1. 파일 · 노드 첨부 (`mocks/files.ts`)
 
@@ -142,8 +147,10 @@
 | DELETE | `/nodes/:id/files/:fid?messageId=` | | 204 | 올린 사람 또는 관리자만(아니면 403). 직접 올린 파일은 뗀다. `messageId`가 있으면 대화에서 온 파일을 이 노드 목록에서만 뺀다(메시지에는 남는다, 노드-메시지-파일 숨김 기록) |
 | GET | `/projects/:pid/file-counts` | | `{ [nodeId]: 수 }` | 노드 보드·목록의 클립 표시. 0개인 노드는 빠진다 |
 
-- `FileRef` = `{ id, name, size, mime, url?, thumbUrl? }`, `NodeFile` = `{ file, userId, at, source('node'/'chat'), messageId?, channelId? }`
-- 마크다운 본문에는 이미지를 보여 주지 않는다 (`<img>`는 계속 걸러 낸다). 이미지는 첨부로만
+- 마크다운 본문에는 이미지를 보여 주지 않는다. 원문 `<img>`는 글자로 바뀌고, `![](주소)` 문법도 걸러 낸다(외부 주소 이미지로 읽은 시각·IP를 몰래 모으는 것을 막는다). 이미지는 첨부로만
+- 프론트는 진행률을 받으려고 XHR로 올린다. 올리는 중 취소하면 요청을 끊는다(서버는 받다 만 파일을 버려야 한다)
+- 노드 보드 클립 표시 수는 노드 첨부 목록(`GET /nodes/:id/files`)의 개수와 같아야 한다 (직접 + 대화에서, 뺀 것 제외)
+- 가짜 API는 파일을 메모리에만 둔다. 시드 데이터의 첨부(`context-menu-v2.png` 등)는 내용이 없어 `url`이 없다
 
 ## 9. 알림
 
@@ -177,4 +184,6 @@
 - [ ] 알림을 만드는 조건: 멘션, 내 노드 스레드 답글, 담당 지정, 마감 임박(며칠 전) — 알림 설정 화면 항목과 맞추기
 - [ ] 노드 삭제 API가 아직 없다 (프론트에도 삭제 메뉴 없음)
 - [ ] 권한: 프로젝트 멤버만 노드 쓰기, admin 역할의 범위
-- [ ] 파일 업로드 API (크기 제한, 미리보기)
+- [x] 파일 업로드 API: 경로·응답·100MB 제한·이미지만 썸네일 (8-1)
+- [ ] 파일 저장 위치: 로컬 디스크 / NAS / MinIO. 썸네일 만드는 방법(크기), 어느 메시지·노드에도 안 붙은 파일 정리 주기
+- [ ] 파일 내려받기 권한 확인을 어떻게 할지 (파일 → 메시지·노드 → 방·스페이스 멤버)

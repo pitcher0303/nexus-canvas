@@ -1,7 +1,7 @@
 # Nexus Canvas 프로젝트 구조
 
 사내망에서 쓰는 협업 도구. 채팅과 노드(업무 단위, 티켓)를 중심으로 노드 보드(칸반), 타임라인(간트·스프린트), 포커스(Todo 캘린더)를 하나로 잇는다.
-이 문서는 지금 코드가 어떻게 나뉘어 있고, 데이터가 어떻게 흐르는지 정리한다. 예전 설계 문서는 `docs/old/`에 있다.
+이 문서는 지금 코드가 어떻게 나뉘어 있고, 데이터가 어떻게 흐르는지 정리한다. 예전 설계 문서는 `docs/frontend/old/`에 있다.
 
 ## 1. 저장소
 
@@ -10,7 +10,7 @@
 | `frontend/webapp/` | React 웹앱. 지금은 가짜 API(MSW)로 동작한다 |
 | `backend/` | Spring 백엔드 자리 (6단계에서 만든다) |
 | `mockup/` | 초기 HTML 목업과 화면 캡처 도구 |
-| `docs/` | 문서. `docs/old/`는 지난 설계 문서(화면 명세, 요구사항 초안, API 정리) |
+| `docs/` | 문서. `docs/backend/`(API 명세 `backend-api.md`, 도메인 모델), `docs/frontend/`(이 문서, `old/` = 지난 화면 명세·요구사항 초안·부품 목록) |
 | `.kiro/steering/` | 작업 규칙과 진행 메모 (`learnings.md`) |
 
 `.gitignore`는 공통 항목은 최상위에, 도구별 산출물(`dist/`, `coverage/`, `test-results/`)은 각 프로젝트 폴더에 둔다.
@@ -81,7 +81,7 @@
 - **규칙은 한 벌:** 상태 변경·기간·순서 규칙은 `domain/nodeRules.ts`, `todoRules.ts`의 순수 함수다. 화면(낙관적 갱신)과 가짜 API가 같은 함수를 쓰고, 백엔드는 이 함수를 Java로 옮긴다.
 - **쓰기 응답:** 바뀐 노드 전부(다시 열린 상위, 순서가 바뀐 형제 포함)를 돌려주고, 프론트는 `domain/cache.ts`의 `patchNodes`로 그대로 합친다.
 - **화면 상태:** 서버 데이터가 아닌 것(현재 스페이스, 열린 대화상자, 작은 창, 화면별 마지막 필터·스크롤)은 `stores/`에 둔다. `useViewState('화면:항목', 기본값)`로 화면을 오가도 보던 상태가 남는다.
-- **API 명세:** 가짜 API가 받는 요청과 응답은 `docs/old/backend-api.md`에 정리되어 있다. Spring이 같은 경로·모양으로 응답하면 MSW만 끄고(`VITE_MOCK=off`) 붙는다.
+- **API 명세:** 가짜 API가 받는 요청과 응답은 `backend/backend-api.md`에 정리되어 있다. Spring이 같은 경로·모양으로 응답하면 MSW만 끄고(`VITE_MOCK=off`) 붙는다.
 
 ## 6. 여러 화면이 같이 쓰는 흐름
 
