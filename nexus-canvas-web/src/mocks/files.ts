@@ -89,7 +89,7 @@ export const fileHandlers = [
     nodeFiles.splice(i, 1)
     return new HttpResponse(null, { status: 204 })
   }),
-  // 노드별 첨부 파일 수 (노드 보드·목록의 클립 표시)
+  // 노드별 첨부 파일 수 (캔버스·목록의 클립 표시)
   http.get<{ pid: string }>('/api/projects/:pid/file-counts', async ({ params }) => {
     await delay(50)
     const counts: Record<string, number> = {}

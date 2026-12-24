@@ -41,7 +41,7 @@ export function ProjectsPage() {
               <div className={s.cardTop}><b className={s.key}>{p.key}</b><span className={s.name}>{p.name}</span></div>
               <p className={s.desc}>{p.desc || '설명 없음'}</p>
               <AvatarStack users={users.filter((u) => p.members.includes(u.id))} max={5} size={22} />
-              <div className={s.nums}><span>노드 {ns.length}</span><span>완료 {done}</span><span>컬럼 {p.statuses.length}</span></div>
+              <div className={s.nums}><span>노드 {ns.length}</span><span>완료 {done}</span><span>스테이지 {p.statuses.length}</span></div>
               <ProgressBar value={ns.length ? done / ns.length : null} width={160} />
             </button>
           )

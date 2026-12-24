@@ -112,20 +112,20 @@ export function GanttView({ project, nodes, sprints }: { project: Project; nodes
     onDrop: (moved, t) => { if (t) void actions.move(moved, t.data.id, t.data.after) },
   })
 
-  /** 빈 곳 우클릭: 누른 날짜로 시작하는 새 대표 노드 */
+  /** 빈 곳 우클릭: 누른 날짜로 시작하는 새 루트 노드 */
   const emptyMenu = (e: MouseEvent<HTMLElement>) => {
     const r = e.currentTarget.getBoundingClientRect()
     const date = shiftDay(from, Math.floor((e.clientX - r.left) / dw))
     e.preventDefault()
     useContextMenuStore.getState().show({ x: e.clientX, y: e.clientY, title: format(parseISO(date), 'M월 d일'),
-      items: [{ icon: CalendarPlus, label: `새 대표 노드 (${format(parseISO(date), 'M/d')} 시작)`, run: () => actions.addRoot(date, project.id) }] })
+      items: [{ icon: CalendarPlus, label: `새 루트 노드 (${format(parseISO(date), 'M/d')} 시작)`, run: () => actions.addRoot(date, project.id) }] })
   }
   const allOpen = roots.every((r) => expanded[r.id])
   const toggleAll = () => nodes.filter((n) => childrenOf(nodes, n.id).length).forEach((n) => setExpanded(n.id, !allOpen))
   const thin = dw < 22
   const tl = days.length * dw
   const curSprint = sprints.find((sp) => today >= sp.start && today <= sp.end)
-  // 펼친 대표 노드의 가족 묶음 상자 (목업 g-group): 대표 행 ~ 마지막 하위 행, 가족 전체 기간
+  // 펼친 루트 노드의 가족 묶음 상자 (목업 g-group): 대표 행 ~ 마지막 하위 행, 가족 전체 기간
   const groups = rows.flatMap(({ node, depth }, i) => {
     if (depth !== 0 || !expanded[node.id]) return []
     let j = i
@@ -162,7 +162,7 @@ export function GanttView({ project, nodes, sprints }: { project: Project; nodes
         <small className={s.sub}>{days.length}일 · 화면 너비 맞춤</small>
         <span style={{ flex: 1 }} />
         <Button size="sm" onClick={toggleAll}>{allOpen ? '모두 접기' : '모두 펼치기'}</Button>
-        <Button size="sm" variant="primary" icon={Plus} onClick={() => actions.addRoot(undefined, project.id)}>새 대표 노드</Button>
+        <Button size="sm" variant="primary" icon={Plus} onClick={() => actions.addRoot(undefined, project.id)}>새 루트 노드</Button>
       </div>
       <div ref={wrap} className={s.grid} style={{ '--dw': `${dw}px`, '--left': `${LEFT}px` } as CSSProperties}>
         <div className={s.headRow}>
@@ -236,7 +236,7 @@ export function GanttView({ project, nodes, sprints }: { project: Project; nodes
               </div>
             )
           })}
-          <button type="button" className={s.addRoot} onClick={() => actions.addRoot(undefined, project.id)}><Plus size={14} />새 대표 노드</button>
+          <button type="button" className={s.addRoot} onClick={() => actions.addRoot(undefined, project.id)}><Plus size={14} />새 루트 노드</button>
         </div>
       </div>
       <p className={s.hint}>💡 막대를 끌면 일정 이동(하위 함께) · 오른쪽 끝을 끌면 마감 변경 · 더블클릭 = 기간 편집 · 왼쪽 행을 끌면 순서·상위 변경 · 빈 곳 우클릭 = 그날 시작하는 새 노드 · 스프린트 띠 우클릭 = 스프린트 편집</p>

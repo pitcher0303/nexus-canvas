@@ -11,7 +11,7 @@ interface UiState {
   splits: Record<string, number>
   /** 오른쪽 미리보기 패널 */
   peek: PeekTarget | null
-  /** 칸반·스프린트 가족 강조 (대표 노드 ID) */
+  /** 칸반·스프린트 가족 강조 (루트 노드 ID) */
   familyFocus: string | null
   /** 칸반 카드 펼침 · 간트 트리 (공유) */
   expanded: Record<string, boolean>

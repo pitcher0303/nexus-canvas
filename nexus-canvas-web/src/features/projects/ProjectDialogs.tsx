@@ -55,7 +55,7 @@ export function ProjectCreateDialog({ onClose }: { onClose: () => void }) {
       <MarkdownEditor value={desc} onChange={setDesc} rows={4} label="스페이스 설명" />
       <div className={s.fieldLabel}>팀원</div>
       <MemberPicker value={members} onChange={setMembers} fixed={me ? [me.id] : []} />
-      <p className={s.hint}>기본 컬럼(할 일 · 진행 중 · 완료)과 #{k ? k.toLowerCase() : '키'}-general 채널이 함께 만들어져요.</p>
+      <p className={s.hint}>기본 스테이지(할 일 · 진행 중 · 완료)과 #{k ? k.toLowerCase() : '키'}-general 채널이 함께 만들어져요.</p>
     </Modal>
   )
 }

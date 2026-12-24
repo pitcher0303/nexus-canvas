@@ -9,7 +9,7 @@ export interface User {
   tags?: string[]
 }
 
-/** color: 컬럼 관리에서 고른 색 (domain/statusColors 목록 중 하나. 없으면 순서에 따른 기본색) */
+/** color: 스테이지 관리에서 고른 색 (domain/statusColors 목록 중 하나. 없으면 순서에 따른 기본색) */
 export interface Status { id: Id; name: string; done?: boolean; color?: string }
 export interface Project {
   id: Id; key: string; name: string; desc: string

@@ -121,8 +121,8 @@ export const mutationHandlers = [
   http.put<{ pid: string }, { statuses: { id: string; name: string; done?: boolean; color?: string }[] }>('/api/projects/:pid/statuses', async ({ params, request }) => {
     await wait()
     const p = projectOf(params.pid), { statuses } = await request.json()
-    if (!p || !statuses.length || statuses.some((s) => !s.name.trim())) return bad('컬럼 이름이 필요합니다')
-    if (statuses.filter((s) => s.done).length !== 1) return bad('완료 컬럼은 하나여야 합니다')
+    if (!p || !statuses.length || statuses.some((s) => !s.name.trim())) return bad('스테이지 이름이 필요합니다')
+    if (statuses.filter((s) => s.done).length !== 1) return bad('완료 스테이지는 하나여야 합니다')
     const keep = new Set(statuses.map((s) => s.id))
     // 색은 정해진 목록 안의 값만 받는다 (그 밖의 값은 버리고 기본색)
     p.statuses = statuses.map((s) => ({ id: s.id, name: s.name.trim(), ...(s.done ? { done: true } : {}), ...(s.color && STATUS_COLORS.some((c) => c.value === s.color) ? { color: s.color } : {}) }))

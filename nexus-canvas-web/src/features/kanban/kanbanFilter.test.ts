@@ -22,7 +22,7 @@ describe('칸반 필터', () => {
     expect(ids({ ...emptyFilter(), due: 'none' })).toEqual(['NX-1'])
   })
 
-  it('스프린트·백로그·대표 노드, 활성 필터 수', () => {
+  it('스프린트·백로그·루트 노드, 활성 필터 수', () => {
     expect(ids({ ...emptyFilter(), sprint: 's1' })).toEqual(['NX-2'])
     expect(ids({ ...emptyFilter(), sprint: 'backlog' })).toEqual(['NX-1', 'NX-3'])
     expect(ids({ ...emptyFilter(), rootId: 'NX-1' })).toEqual(['NX-1', 'NX-2'])

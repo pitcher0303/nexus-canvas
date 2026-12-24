@@ -49,7 +49,7 @@ export function NodeCard({ node, project, nodes, roots, mode, highlight, onDragS
         {mode === 'all' && (
           <button type="button" className={s.family} onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => { e.stopPropagation(); void actions.toggleFamilyFocus(node.id) }}>
-            {isRoot ? `대표 노드 · 하위 ${descendantsOf(nodes, node.id).length}개` : `${root?.id} › ${parent?.id} ${parent?.title ?? ''}`}
+            {isRoot ? `루트 노드 · 하위 ${descendantsOf(nodes, node.id).length}개` : `${root?.id} › ${parent?.id} ${parent?.title ?? ''}`}
           </button>
         )}
         {mode === 'root' && (
@@ -76,7 +76,7 @@ export function NodeCard({ node, project, nodes, roots, mode, highlight, onDragS
   )
 }
 
-/** 대표 노드만 보기에서 펼친 하위 트리. 행마다 NodeTarget(subRow), 끌기 가능 */
+/** 루트 노드만 보기에서 펼친 하위 트리. 행마다 NodeTarget(subRow), 끌기 가능 */
 function SubRows({ parentId, nodes, project, onDragStart, depth }: { parentId: string; nodes: Node[]; project: Project; onDragStart: NodeCardProps['onDragStart']; depth: number }) {
   const st = (n: Node) => project.statuses.find((x) => x.id === n.statusId)
   return (

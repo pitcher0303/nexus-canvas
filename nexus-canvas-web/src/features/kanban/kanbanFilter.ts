@@ -40,7 +40,7 @@ export function matches(n: Node, f: KanbanFilter, ctx: { nodes: Node[]; sprints:
   return true
 }
 
-/** 카드로 스크롤하고 깜빡인다 (대표 노드로 이동, 놓은 카드 강조) */
+/** 카드로 스크롤하고 깜빡인다 (루트 노드로 이동, 놓은 카드 강조) */
 export function scrollToCard(id: string, scroll = true) {
   const el = document.querySelector<HTMLElement>(`[data-card="${id}"]`)
   if (!el) return
@@ -48,8 +48,8 @@ export function scrollToCard(id: string, scroll = true) {
   el.animate?.([{ boxShadow: '0 0 0 0 var(--pri-ring)', transform: 'scale(1.03)' }, { boxShadow: '0 0 0 10px transparent', transform: 'none' }], { duration: 700, iterations: scroll ? 2 : 1 })
 }
 
-/** 가족 색 6종: 대표 노드 순서대로 돌려 쓴다 */
-// 대표 노드 묶음 색. 컬럼 색(domain/statusColors)처럼 채도를 낮춘 색
+/** 가족 색 6종: 루트 노드 순서대로 돌려 쓴다 */
+// 루트 노드 묶음 색. 스테이지 색(domain/statusColors)처럼 채도를 낮춘 색
 export const FAMILY_COLORS = ['#7270c4', '#c07595', '#5a9a76', '#c09a4e', '#4a97a8', '#9277bd']
 export function familyColor(roots: Node[], rootId: string | undefined) {
   const i = roots.findIndex((r) => r.id === rootId)

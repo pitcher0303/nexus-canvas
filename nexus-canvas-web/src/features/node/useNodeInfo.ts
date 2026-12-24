@@ -3,7 +3,7 @@ import { projectOfNodeId, useNodes, useProjects, useSprints, useUsers } from '@/
 import { ancestorsOf, isDone, progressOf, rootOf, sprintOf, statusOf } from '@/domain/nodeRules'
 import { statusColor } from '@/domain/statusColors'
 
-/** 상태 색은 domain/statusColors (컬럼 관리에서 고른 색, 없으면 기본). 예전 경로로 쓰던 곳을 위해 다시 내보낸다 */
+/** 상태 색은 domain/statusColors (스테이지 관리에서 고른 색, 없으면 기본). 예전 경로로 쓰던 곳을 위해 다시 내보낸다 */
 export { statusColor }
 
 export function useNodeInfo(nodeId: string | null | undefined) {

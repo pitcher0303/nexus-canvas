@@ -15,7 +15,7 @@ import { RootLayout } from './RootLayout'
 import { AppShell } from './shell/AppShell'
 
 /** 메뉴 이름을 바꾸기 전 주소 → 새 주소 */
-export const OLD_PATHS: Record<string, string> = { '/kanban': '/board', '/calendar': '/focus', '/schedule': '/timeline', '/projects': '/spaces' }
+export const OLD_PATHS: Record<string, string> = { '/kanban': '/canvas', '/board': '/canvas', '/calendar': '/focus', '/schedule': '/timeline', '/projects': '/spaces' }
 
 // 컴포넌트 미리보기는 개발 모드에서만. 배포 빌드에서는 이 분기와 import가 빠진다
 const devRoutes: RouteObject[] = import.meta.env.DEV
@@ -34,8 +34,8 @@ export const routes: RouteObject[] = [
         children: [
           { index: true, element: <HomePage /> },
           { path: 'chat/:roomId?', element: <ChatPage /> },
-          // 주소는 메뉴 이름을 따른다: 노드 보드 /board · 포커스 /focus · 타임라인 /timeline · 스페이스 /spaces (허브는 /)
-          { path: 'board', element: <KanbanPage /> },
+          // 주소는 메뉴 이름을 따른다: 캔버스 /canvas · 포커스 /focus · 타임라인 /timeline · 스페이스 /spaces (허브는 /)
+          { path: 'canvas', element: <KanbanPage /> },
           { path: 'focus', element: <CalendarPage /> },
           { path: 'timeline', element: <SchedulePage /> },
           { path: 'nodes/:nodeId', element: <NodePage /> },

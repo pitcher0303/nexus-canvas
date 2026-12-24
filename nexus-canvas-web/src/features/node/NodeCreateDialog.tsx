@@ -53,7 +53,7 @@ export function NodeCreateDialog({ req, onClose }: { req: NodeCreateRequest; onC
       <label>제목<TextInput value={title} onChange={(e) => setTitle(e.target.value)} placeholder="무엇을 할까요?" /></label>
       <label>상위 노드
         <Select value={parentId ?? ''} disabled={fixedParent} onChange={(e) => setParentId(e.target.value || null)}>
-          <option value="">없음 (대표 노드)</option>
+          <option value="">없음 (루트 노드)</option>
           {options.map((n) => <option key={n.id} value={n.id}>{'　'.repeat(ancestorsOf(nodes, n.id).length)}{n.id} {n.title}</option>)}
         </Select>
       </label>

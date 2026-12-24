@@ -1,4 +1,4 @@
-// 가족 트리: 대표 노드부터 하위 전체. 행 = NodeTarget(tree). 현재 노드 강조, 접기·펼치기, 행마다 진행률
+// 가족 트리: 루트 노드부터 하위 전체. 행 = NodeTarget(tree). 현재 노드 강조, 접기·펼치기, 행마다 진행률
 import { ChevronRight, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { IconButton } from '@/design/Button'

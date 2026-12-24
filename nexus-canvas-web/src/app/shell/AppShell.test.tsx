@@ -36,9 +36,9 @@ describe('AppShell', () => {
 
   it('메뉴로 경로를 이동한다', async () => {
     const { router } = renderRoute('/')
-    await userEvent.click(await screen.findByRole('link', { name: '노드 보드' }))
-    expect(router.state.location.pathname).toBe('/board')
-    expect(screen.getByRole('heading', { name: '노드 보드' })).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('link', { name: '캔버스' }))
+    expect(router.state.location.pathname).toBe('/canvas')
+    expect(screen.getByRole('heading', { name: '캔버스' })).toBeInTheDocument()
   })
 
   it('예전 주소는 새 주소로 넘어가고 뒤의 값은 유지된다', async () => {
@@ -48,10 +48,19 @@ describe('AppShell', () => {
     expect(await screen.findByRole('heading', { name: '타임라인' })).toBeInTheDocument()
   })
 
-  it('메뉴 이름은 허브 · 채팅 · 포커스 · 노드 보드 · 타임라인 · 알림 · 스페이스', async () => {
+  it('노드 보드·칸반 예전 주소는 캔버스로 넘어간다', async () => {
+    for (const old of ['/board?view=all', '/kanban?view=all']) {
+      const { router, unmount } = renderRoute(old)
+      await waitFor(() => expect(router.state.location.pathname).toBe('/canvas'))
+      expect(router.state.location.search).toBe('?view=all')
+      unmount()
+    }
+  })
+
+  it('메뉴 이름은 허브 · 채팅 · 포커스 · 캔버스 · 타임라인 · 알림 · 스페이스', async () => {
     renderRoute('/')
     const nav = await screen.findByRole('link', { name: '허브' })
-    const names = ['허브', '채팅', '포커스', '노드 보드', '타임라인', '알림', '스페이스']
+    const names = ['허브', '채팅', '포커스', '캔버스', '타임라인', '알림', '스페이스']
     // 채팅·알림은 뒤에 안 읽은 수가 붙는다
     for (const name of names) expect(screen.getAllByRole('link', { name: new RegExp(`^${name}`) }).length).toBeGreaterThan(0)
     expect(nav).toHaveAttribute('href', '/')

@@ -21,7 +21,7 @@ describe('간트 범위 늘리기', () => {
 })
 
 describe('간트', () => {
-  it('대표 노드 행을 보여 주고 펼치면 하위가 나오며, 일정 없는 노드는 기간 지정 버튼', async () => {
+  it('루트 노드 행을 보여 주고 펼치면 하위가 나오며, 일정 없는 노드는 기간 지정 버튼', async () => {
     renderRoute('/timeline')
     expect(await screen.findByText('실시간 채팅 기능')).toBeInTheDocument()
     expect(screen.queryByText('WebSocket 메시지 서버')).not.toBeInTheDocument()

@@ -108,7 +108,7 @@ export function useNodeActions() {
     /** 같은 상위로, id 앞(after=false) 또는 뒤에 */
     addSibling: (id: string, after: boolean) => openDialog('nodeCreate', { parentId: parentOf(id), near: { id, after } }),
     wrapInParent: (id: string) => openDialog('nodeCreate', { parentId: parentOf(id), wrapId: id }),
-    /** 새 대표 노드. date가 있으면 그날 시작 */
+    /** 새 루트 노드. date가 있으면 그날 시작 */
     addRoot: (date?: IsoDate, projectId?: string) => openDialog('nodeCreate', { parentId: null, start: date, projectId }),
     toggleFamilyFocus: async (id: string) => {
       const c = await ctx(id)

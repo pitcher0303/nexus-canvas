@@ -13,7 +13,7 @@ function Harness() {
   return <KanbanPeopleFilter members={members} picked={picked} onToggle={(id) => setPicked(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id])} />
 }
 
-describe('노드 보드 담당자 필터', () => {
+describe('캔버스 담당자 필터', () => {
   it('앞의 4명은 [아바타 + 이름] 칩, 나머지는 [+N]', () => {
     render(<Harness />)
     const group = screen.getByRole('group', { name: '담당자' })

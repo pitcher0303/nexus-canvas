@@ -1,4 +1,4 @@
-// KanbanFilterBar: 검색 · 담당자(여러 명) · 우선순위 · 마감 · 스프린트(백로그 포함) · 대표 노드 · 필터 지우기 · 연결선 토글
+// KanbanFilterBar: 검색 · 담당자(여러 명) · 우선순위 · 마감 · 스프린트(백로그 포함) · 루트 노드 · 필터 지우기 · 연결선 토글
 import { Spline, X } from 'lucide-react'
 import { FilterChip } from '@/design/choice'
 import { SearchInput, Select } from '@/design/inputs'
@@ -35,8 +35,8 @@ export function KanbanFilterBar({ filter: f, onChange, members, sprints, roots, 
       <Select aria-label="스프린트" value={f.sprint ?? ''} onChange={(e) => onChange({ ...f, sprint: e.target.value || null })}>
         <option value="">스프린트 전체</option>{sprints.map((sp) => <option key={sp.id} value={sp.id}>{sp.name}</option>)}<option value="backlog">백로그</option>
       </Select>
-      <Select aria-label="대표 노드" value={f.rootId ?? ''} onChange={(e) => onChange({ ...f, rootId: e.target.value || null })}>
-        <option value="">대표 노드 전체</option>{roots.map((r) => <option key={r.id} value={r.id}>{r.id} {r.title}</option>)}
+      <Select aria-label="루트 노드" value={f.rootId ?? ''} onChange={(e) => onChange({ ...f, rootId: e.target.value || null })}>
+        <option value="">루트 노드 전체</option>{roots.map((r) => <option key={r.id} value={r.id}>{r.id} {r.title}</option>)}
       </Select>
       {n > 0 && <button type="button" className={s.clear} onClick={() => onChange(emptyFilter())}><X size={13} />필터 {n}개 지우기</button>}
       <span style={{ flex: 1 }} />

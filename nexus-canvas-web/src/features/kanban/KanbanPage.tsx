@@ -1,4 +1,4 @@
-// KanbanPage (docs/frontend/old/react-spec/07-kanban.md): 고정 머리(보기·묶어 보기·컬럼 관리·새 노드 + 필터) + 보드
+// KanbanPage (docs/frontend/old/react-spec/07-kanban.md): 고정 머리(보기·묶어 보기·스테이지 관리·새 노드 + 필터) + 보드
 import { Columns3, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useViewState } from '@/stores/viewState'
@@ -32,10 +32,10 @@ export function KanbanPage() {
   const [filter, setFilter] = useViewState('kanban:filter', emptyFilter())
   const [lines, setLines] = useViewState('kanban:lines', true)
   const [columns, setColumns] = useState(false)
-  if (!project) return <div className={s.page}><div className={s.sticky}><h1>노드 보드</h1></div><EmptyState text="스페이스를 불러오는 중…" /></div>
+  if (!project) return <div className={s.page}><div className={s.sticky}><h1>캔버스</h1></div><EmptyState text="스페이스를 불러오는 중…" /></div>
 
   const roots = rootsOf(nodes, project.id)
-  // 카드 순서 = 트리 순서 (대표 노드 → 그 하위들)
+  // 카드 순서 = 트리 순서 (루트 노드 → 그 하위들)
   const order = new Map(roots.flatMap((r) => [r, ...descendantsOf(nodes, r.id)]).map((n, i) => [n.id, i]))
   const visible = (mode === 'root' ? roots : nodes)
     .filter((n) => matches(n, filter, { nodes, sprints, done: isDone(project, n) }))
@@ -59,11 +59,11 @@ export function KanbanPage() {
     <div className={s.page}>
       <div className={s.sticky}>
         <div className={s.titleBar}>
-          <h1>노드 보드</h1><span className={s.sub}><ProjectKey project={project} /></span>
+          <h1>캔버스</h1><span className={s.sub}><ProjectKey project={project} /></span>
           <span style={{ flex: 1 }} />
-          <SegmentedControl label="보기" value={mode} onChange={setMode} items={[['root', '대표 노드만'], ['all', '전체 노드']]} />
-          <SegmentedControl label="묶어 보기" value={groupBy} onChange={setGroupBy} items={[['status', '상태'], ['assignee', '담당자별'], ['family', '대표 노드별']]} />
-          <Button size="sm" icon={Columns3} onClick={() => setColumns(true)}>컬럼 관리</Button>
+          <SegmentedControl label="보기" value={mode} onChange={setMode} items={[['root', '루트 노드만'], ['all', '전체 노드']]} />
+          <SegmentedControl label="묶어 보기" value={groupBy} onChange={setGroupBy} items={[['status', '상태'], ['assignee', '담당자별'], ['family', '루트 노드별']]} />
+          <Button size="sm" icon={Columns3} onClick={() => setColumns(true)}>스테이지 관리</Button>
           <Button size="sm" variant="primary" icon={Plus} onClick={() => actions.addRoot(undefined, project.id)}>새 노드</Button>
         </div>
         <KanbanFilterBar filter={filter} onChange={setFilter} members={members} sprints={sprints} roots={roots}

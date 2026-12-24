@@ -10,7 +10,7 @@ import { useNodeActions } from './useNodeActions'
 import { useNodeInfo } from './useNodeInfo'
 import s from './NodePage.module.css'
 
-const BACK: Record<string, string> = { '/': '허브', '/board': '노드 보드', '/timeline': '타임라인', '/focus': '포커스', '/chat': '채팅', '/spaces': '스페이스', '/notifications': '알림' }
+const BACK: Record<string, string> = { '/': '허브', '/canvas': '캔버스', '/timeline': '타임라인', '/focus': '포커스', '/chat': '채팅', '/spaces': '스페이스', '/notifications': '알림' }
 
 export function NodePage() {
   const { nodeId = '' } = useParams()

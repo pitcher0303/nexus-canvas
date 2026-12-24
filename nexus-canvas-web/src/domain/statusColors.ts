@@ -1,5 +1,5 @@
-// 컬럼(상태) 색. 노드 보드 컬럼 점·카드 줄·간트 막대가 같이 쓴다.
-// 눈이 덜 피곤하도록 채도를 낮춘 색만 둔다. 컬럼 관리에서 이 중에 고른다.
+// 스테이지(상태) 색. 캔버스 스테이지 점·카드 줄·간트 막대가 같이 쓴다.
+// 눈이 덜 피곤하도록 채도를 낮춘 색만 둔다. 스테이지 관리에서 이 중에 고른다.
 import type { Project, Status } from './types'
 
 export const STATUS_COLORS: { name: string; value: string }[] = [
@@ -16,7 +16,7 @@ export const STATUS_COLORS: { name: string; value: string }[] = [
 ]
 const hex = (name: string) => STATUS_COLORS.find((c) => c.name === name)!.value
 
-/** 색을 따로 안 고른 컬럼: 첫 컬럼 회색, 완료 초록, 나머지는 순서대로 */
+/** 색을 따로 안 고른 스테이지: 첫 스테이지 회색, 완료 초록, 나머지는 순서대로 */
 const CYCLE = ['파랑', '황토', '청록', '분홍', '보라', '주황'].map(hex)
 export const DONE_COLOR = hex('초록')
 export const FIRST_COLOR = hex('회색')
@@ -28,7 +28,7 @@ export function defaultStatusColor(statuses: Status[], index: number) {
   return CYCLE[(index - 1) % CYCLE.length]!
 }
 
-/** 컬럼 색: 고른 색이 있으면 그것, 없으면 기본 */
+/** 스테이지 색: 고른 색이 있으면 그것, 없으면 기본 */
 export function statusColor(project: Project | undefined, statusId: string) {
   if (!project) return FIRST_COLOR
   const i = project.statuses.findIndex((s) => s.id === statusId)

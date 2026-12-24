@@ -18,7 +18,7 @@ describe('노드 미리보기', () => {
     const panel = await peek('NX-104')
     expect(await within(panel).findByRole('heading', { name: '# @ / 컨텍스트 메뉴' })).toBeInTheDocument()
     expect(within(panel).getByRole('combobox', { name: '상태' })).toHaveTextContent('진행 중')
-    expect(within(panel).getByText('실시간 채팅 기능')).toBeInTheDocument()   // 대표 노드 NX-101 (트리)
+    expect(within(panel).getByText('실시간 채팅 기능')).toBeInTheDocument()   // 루트 노드 NX-101 (트리)
     await userEvent.keyboard('{Escape}')
     expect(screen.queryByRole('complementary', { name: '노드 미리보기' })).not.toBeInTheDocument()
   })

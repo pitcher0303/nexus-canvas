@@ -54,14 +54,14 @@ export function OverlaySections() {
           <Button onClick={() => toast('알림 설정을 저장했어요')}>info</Button>
           <Button onClick={() => toast('노드를 완료했어요', { kind: 'ok' })}>ok</Button>
           <Button onClick={() => toast('마감이 지났어요', { kind: 'warn' })}>warn</Button>
-          <Button onClick={() => toast('NX-12를 만들었어요', { kind: 'ok', link: { label: '열기', to: '/board' } })}>링크</Button>
+          <Button onClick={() => toast('NX-12를 만들었어요', { kind: 'ok', link: { label: '열기', to: '/canvas' } })}>링크</Button>
           <Button onClick={() => toast('대화방을 나갔어요', { action: { label: '되돌리기', run: () => toast('다시 들어왔어요') } })}>버튼</Button>
         </Row>
       </Section>
 
       <Section id="menu" title="ContextMenu · ActionHint" desc="카드에 마우스를 올리면 0.35초 뒤 안내, 우클릭이나 ⋯ 버튼으로 메뉴. ↑↓ 이동, Esc 닫기">
         <Row cap="대상">
-          <ActionHint hint={{ title: 'NX-12 로그인 화면', keys: [HINT_KEYS.open, ['끌기', '다른 컬럼으로 이동'], HINT_KEYS.menu] }}>
+          <ActionHint hint={{ title: 'NX-12 로그인 화면', keys: [HINT_KEYS.open, ['끌기', '다른 스테이지로 이동'], HINT_KEYS.menu] }}>
             <div className={s.target} onContextMenu={(e) => openMenu(e, MENU, 'NX-12 로그인 화면')} onClick={() => toast('상세 열기')}>NX-12 로그인 화면</div>
           </ActionHint>
           <Button onClick={(e) => openMenu(e, MENU, '⋯ 버튼으로 연 메뉴')}>⋯ 메뉴</Button>

@@ -11,8 +11,8 @@ import { useNodeInfo } from './useNodeInfo'
 export type NodeContext = 'card' | 'subRow' | 'ganttBar' | 'ganttRow' | 'calendarBar' | 'chip' | 'tree' | 'list'
 
 const KEYS: Record<NodeContext, Hint['keys']> = {
-  card: [HINT_KEYS.open, ['끌기', '다른 컬럼·스프린트로 이동'], HINT_KEYS.menu],
-  subRow: [HINT_KEYS.open, ['끌기', '다른 컬럼·스프린트로 이동'], HINT_KEYS.menu],
+  card: [HINT_KEYS.open, ['끌기', '다른 스테이지·스프린트로 이동'], HINT_KEYS.menu],
+  subRow: [HINT_KEYS.open, ['끌기', '다른 스테이지·스프린트로 이동'], HINT_KEYS.menu],
   ganttBar: [HINT_KEYS.open, ['끌기', '일정 이동 (하위 함께)'], ['오른쪽 끝 끌기', '마감 변경'], ['더블클릭', '기간 편집'], HINT_KEYS.menu],
   ganttRow: [['끌기', '순서·상위 노드 변경'], HINT_KEYS.menu],
   calendarBar: [HINT_KEYS.open, ['끌기', '날짜 이동'], HINT_KEYS.menu],

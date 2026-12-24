@@ -13,7 +13,7 @@ export function descendantsOf(nodes: Node[], id: string): Node[] {
   return childrenOf(nodes, id).flatMap((c) => [c, ...descendantsOf(nodes, c.id)])
 }
 
-/** 상위 체인 (대표 노드부터 바로 위 상위까지) */
+/** 상위 체인 (루트 노드부터 바로 위 상위까지) */
 export function ancestorsOf(nodes: Node[], id: string): Node[] {
   const byId = new Map(nodes.map((n) => [n.id, n]))
   const out: Node[] = []
