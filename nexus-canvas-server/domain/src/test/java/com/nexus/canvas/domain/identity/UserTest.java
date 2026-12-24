@@ -160,4 +160,33 @@ class UserTest {
 
         assertThatThrownBy(user::designateSystemAdmin).isInstanceOf(DomainException.Invalid.class);
     }
+
+    @Test
+    void 비활성화하면_UserDeactivated를_기록한다() {
+        User user = passwordUser();
+
+        user.deactivate(NOW);
+
+        assertThat(user.pendingEvents()).containsExactly(new UserDeactivated(user.getId(), NOW));
+    }
+
+    @Test
+    void 이미_비활성이면_이벤트를_다시_내지_않는다() {
+        User user = passwordUser();
+        user.deactivate(NOW);
+
+        user.deactivate(NOW.plusSeconds(60));
+
+        assertThat(user.pendingEvents()).hasSize(1);
+    }
+
+    @Test
+    void 비활성화에_실패하면_이벤트가_없다() {
+        User user = passwordUser();
+        user.designateSystemAdmin();
+
+        assertThatThrownBy(() -> user.deactivate(NOW)).isInstanceOf(DomainException.Invalid.class);
+
+        assertThat(user.pendingEvents()).isEmpty();
+    }
 }

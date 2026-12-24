@@ -11,19 +11,19 @@ class UserTagsTest {
 
     @Test
     void 샵과_공백을_떼고_빈_값과_중복을_지운다() {
-        List<String> result = UserTags.normalize(List.of("#백엔드", "  플랫폼 ", "", "#", "백엔드"));
+        List<String> result = new UserTags(List.of("#백엔드", "  플랫폼 ", "", "#", "백엔드")).values();
 
         assertThat(result).containsExactly("백엔드", "플랫폼");
     }
 
     @Test
     void 순서를_유지한다_첫_태그가_대표() {
-        assertThat(UserTags.normalize(List.of("b", "a", "c"))).containsExactly("b", "a", "c");
+        assertThat(new UserTags(List.of("b", "a", "c")).values()).containsExactly("b", "a", "c");
     }
 
     @Test
     void null이면_빈_목록() {
-        assertThat(UserTags.normalize(null)).isEmpty();
+        assertThat(new UserTags(null).values()).isEmpty();
     }
 
     @Test
@@ -31,14 +31,28 @@ class UserTagsTest {
         List<String> eleven = java.util.stream.IntStream.rangeClosed(1, 11)
                 .mapToObj(i -> "t" + i).toList();
 
-        assertThatThrownBy(() -> UserTags.normalize(eleven))
+        assertThatThrownBy(() -> new UserTags(eleven))
                 .isInstanceOf(DomainException.Invalid.class);
     }
 
     @Test
     void 스무_자를_넘으면_거부한다() {
-        assertThatThrownBy(() -> UserTags.normalize(List.of("a".repeat(21))))
+        assertThatThrownBy(() -> new UserTags(List.of("a".repeat(21))))
                 .isInstanceOf(DomainException.Invalid.class);
-        assertThat(UserTags.normalize(List.of("a".repeat(20)))).hasSize(1);
+        assertThat(new UserTags(List.of("a".repeat(20))).values()).hasSize(1);
+    }
+
+    @Test
+    void 대표_태그는_첫_번째이고_없으면_null() {
+        assertThat(new UserTags(List.of("b", "a")).main()).isEqualTo("b");
+        assertThat(UserTags.empty().main()).isNull();
+    }
+
+    @Test
+    void 만든_뒤에는_바꿀_수_없다() {
+        UserTags tags = new UserTags(List.of("a"));
+
+        assertThatThrownBy(() -> tags.values().add("b"))
+                .isInstanceOf(UnsupportedOperationException.class);
     }
 }

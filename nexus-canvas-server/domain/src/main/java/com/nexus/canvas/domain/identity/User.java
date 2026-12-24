@@ -1,5 +1,6 @@
 package com.nexus.canvas.domain.identity;
 
+import com.nexus.canvas.domain.common.DomainEvent;
 import com.nexus.canvas.domain.common.DomainException;
 import com.nexus.canvas.domain.common.Guard;
 import jakarta.persistence.AttributeOverride;
@@ -21,6 +22,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
+import org.springframework.data.domain.AbstractAggregateRoot;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -34,13 +36,14 @@ import lombok.NoArgsConstructor;
  *   <li>online(접속 중)은 저장하지 않고 조회 때 붙인다.</li>
  *   <li>맨 처음 가입한 계정은 SYSTEM_ADMIN. 역할을 바꾸거나 비활성화할 수 없고 하나뿐이다.</li>
  * </ul>
+ * 이벤트는 애그리거트가 기록하고(UserDeactivated) 저장할 때 Spring Data가 발행한다.
  * 시각이 필요한 메서드는 Clock 대신 Instant를 받는다 (테스트하기 쉽게).
  */
 @Entity
 @Table(name = "users", uniqueConstraints = @UniqueConstraint(columnNames = "login_id"))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class User {
+public class User extends AbstractAggregateRoot<User> {
 
     private static final Pattern COLOR = Pattern.compile("^#[0-9a-fA-F]{6}$");
 
@@ -66,7 +69,8 @@ public class User {
     /** 아바타 색 "#rrggbb". null = 고른 색 없음 (기본색은 웹앱이 userId로 계산) */
     private String color;
 
-    /** 순서 있는 태그. 첫 번째가 대표 태그 */
+    /** 순서 있는 태그. 첫 번째가 대표 태그. 밖으로는 UserTags 값 객체로 내보낸다 (tags()) */
+    @Getter(AccessLevel.NONE)
     @ElementCollection
     @CollectionTable(name = "user_tags", joinColumns = @JoinColumn(name = "user_id"))
     @OrderColumn(name = "position")
@@ -139,10 +143,14 @@ public class User {
         this.color = trimmed.toLowerCase();
     }
 
-    public void changeTags(List<String> raw) {
-        List<String> normalized = UserTags.normalize(raw);
+    public void changeTags(UserTags tags) {
+        Guard.required(tags, "태그가 필요합니다");
         this.tags.clear();
-        this.tags.addAll(normalized);
+        this.tags.addAll(tags.values());
+    }
+
+    public UserTags tags() {
+        return new UserTags(tags);
     }
 
     /** ADMIN ↔ USER만 바꾼다. SYSTEM_ADMIN은 바꿀 수도, 만들 수도 없다 (designateSystemAdmin). */
@@ -214,6 +222,7 @@ public class User {
         Guard.check(role != Role.SYSTEM_ADMIN, "시스템 관리자는 비활성화할 수 없습니다");
         if (deactivatedAt == null) {
             this.deactivatedAt = Guard.required(now, "비활성 시각이 필요합니다");
+            registerEvent(new UserDeactivated(id, now));
         }
     }
 
@@ -230,11 +239,18 @@ public class User {
         this.lastLoginAt = Guard.required(now, "로그인 시각이 필요합니다");
     }
 
+    // ---- 이벤트 ----
+
+    /** 아직 발행되지 않은 이벤트 (저장하면 Spring Data가 발행하고 비운다). 테스트·확인용 */
+    public List<DomainEvent> pendingEvents() {
+        return domainEvents().stream().map(DomainEvent.class::cast).toList();
+    }
+
     // ---- 조회용 ----
 
     /** 대표 태그 (없으면 null) */
     public String mainTag() {
-        return tags.isEmpty() ? null : tags.get(0);
+        return tags().main();
     }
 
     public boolean isAdmin() {
