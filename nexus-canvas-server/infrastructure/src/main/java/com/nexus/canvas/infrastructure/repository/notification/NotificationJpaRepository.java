@@ -1,0 +1,21 @@
+package com.nexus.canvas.infrastructure.repository.notification;
+
+import com.nexus.canvas.domain.notification.Notification;
+import com.nexus.canvas.domain.notification.NotificationId;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+interface NotificationJpaRepository extends JpaRepository<Notification, NotificationId> {
+
+    @Query("select count(n) > 0 from Notification n where n.recipientId.value = :recipientId and n.dedupKey = :dedupKey")
+    boolean existsByRecipientAndDedupKey(@Param("recipientId") String recipientId, @Param("dedupKey") String dedupKey);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update Notification n set n.read = true where n.recipientId.value = :recipientId and n.read = false")
+    int markAllRead(@Param("recipientId") String recipientId);
+
+    @Query("select count(n) from Notification n where n.recipientId.value = :recipientId and n.read = false")
+    long countUnread(@Param("recipientId") String recipientId);
+}
