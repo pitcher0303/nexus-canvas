@@ -414,9 +414,13 @@ file ◀── messaging, work (FileId만 참조)
 
 ### 4.7 notification
 
-**Notification (AR)**: id, recipientId, type(`MENTION`/`THREAD`/`NODE`/`ASSIGN`/`DUE`), text, at, read, target(NotificationTarget VO: kind `ROOM`/`THREAD`/`NODE`, id).
+**Notification (AR)**: id, recipientId, type(`MENTION`/`THREAD`/`NODE`/`ASSIGN`/`DUE`), text, at, read, target(NotificationTarget VO: kind `ROOM`/`THREAD`/`NODE`, id), dedupKey?.
 
-- 직접 만드는 API는 없다. 다른 컨텍스트의 이벤트를 받아 만든다.
+- 직접 만드는 API는 없다. 다른 컨텍스트의 이벤트를 받아 만든다 (리스너는 application, 아직 없음).
+- `text`는 만들 때의 이름·제목으로 써서 저장한다 (NodeActivity와 같다). 메서드는 `Notification.of(...)`, `markRead()`, `requireRecipient(actor)`(아니면 403)뿐이다.
+- **target.id (결정)**: ROOM = 방 ID(`ChannelId`), THREAD = 스레드가 달린 노드 ID(`NodeId`, 스레드는 노드로 찾는다), NODE = 노드 ID.
+- **dedupKey (결정)**: 같은 일로 두 번 만들지 않게 받는 사람마다 유일한 키를 줄 수 있다 (`(recipient_id, dedup_key)` 유일, 없으면 null). 마감 임박은 스케줄러가 되풀이해서 도므로 `due:{nodeId}:{마감일}`처럼 준다. 보내기 전에 `existsByRecipientAndDedupKey`로 확인한다.
+- **저장소**: `save`, `saveAll`, `findById`, `existsByRecipientAndDedupKey`, `markAllRead`(원자 `UPDATE`), `countUnread`. 알림함 목록은 나중에 조회 포트로 읽는다.
 
 | 이벤트 | 알림 |
 |---|---|
@@ -428,9 +432,12 @@ file ◀── messaging, work (FileId만 참조)
 
 - 같은 방 알림 묶기("이서연 외 2건")는 프론트가 한다. 서버는 하나씩 저장한다.
 
-**NotificationPreference (AR)**: userId, browser, mail, nodeStatus, channelAll, direct(boolean 5개), quiet(boolean), quietFrom, quietTo(`HH:mm`, Asia/Seoul).
+**NotificationPreference (AR)**: id, userId(유일), settings(`NotificationSettings` VO: browser, mail, nodeStatus, channelAll, direct, quiet, quietFrom, quietTo(`HH:mm`, Asia/Seoul)).
 
-- 알림을 **서버가 판단**한다. 위 이벤트가 오면 받는 사람의 설정을 보고 만들지 말지, 메일을 보낼지, 방해 금지 시간이면 알림함에만 넣을지(푸시·브라우저 알림 신호는 보내지 않음)를 정한다. 기본값은 지금 웹앱과 같다(browser·mail·nodeStatus·direct 켬, channelAll·quiet 끔).
+- 알림을 **서버가 판단**한다. 위 이벤트가 오면 받는 사람의 설정으로 `deliveryFor(type, now)`를 불러 `Delivery(inbox, signal, mail)`를 얻는다. 기본값은 지금 웹앱과 같다(browser·mail·nodeStatus·direct 켬, channelAll·quiet 끔, 22:00~08:00). 행이 없는 사람은 `defaultsFor(userId)`를 쓴다(저장하지 않아도 된다).
+- **판단 규칙 (결정)**: ① `NODE`는 `nodeStatus`를 끄면 알림함에도 넣지 않는다. 나머지 종류는 항상 알림함(`inbox`)에 넣는다. ② 소리·팝업 신호(`signal`)는 `browser`가 켜져 있고 방해 금지 시간이 아닐 때만. ③ 메일은 중요 알림(MENTION·ASSIGN·DUE, `isImportant()`)이고 `mail`이 켜져 있을 때. 방해 금지 시간에도 보낸다(소리·팝업이 아니므로). 이 셋은 지금 웹앱 문구(`방해 금지: 소리·팝업 없이 알림함에만`, `멘션·할당·마감은 메일로도`)를 옮긴 것이다.
+- **방해 금지 시간**: `isQuietAt(now)`. 자정을 넘는 구간(22:00~08:00)도 된다. 시작과 끝이 같으면 방해 금지가 아니다. "지금"은 서비스가 `Clock`(Asia/Seoul)으로 정해 넘긴다.
+- **채팅 신호 (결정)**: `channelAll`·`direct`는 알림함에 넣는 알림이 아니라 일반 메시지(멘션 아님)에 소리·팝업을 줄지 정하는 값이다. `wantsChatAlert(channelType)`: DM·GROUP은 `direct`, CHANNEL은 `channelAll`, THREAD(스레드 답글)는 항상, SELF는 안 한다. 실시간(웹소켓)으로 새 메시지를 보낼 때 받는 사람별로 이 값을 본다.
 - 지금 `NotificationPrefs.tsx`가 브라우저에만 저장하는 값을 `GET/PUT /me/notification-preferences`로 옮겨야 한다. 브라우저 알림 권한은 브라우저 것이라 서버에는 설정 값만 둔다.
 - 메일은 `batch`(또는 비동기 큐)에서 보낸다. 메일 서버(SMTP) 주소·계정은 property(`spring.mail.*`)로 받고, 값은 개발하면서 정한다. 값이 없으면 메일만 건너뛴다.
 
@@ -547,6 +554,7 @@ nexus-canvas-server/             부모 pom (packaging = pom, <modules>)
   - **쪽 나누기 (결정)**: 메시지 목록은 `Slice`(전체 개수를 세지 않고 `hasNext`만)로 돌려주고, 쪽 번호(offset)가 아니라 기준점(`MessageCursor`: 시각 + ID, 이 메시지보다 오래된 것)으로 읽는다. 쪽 번호로 나누면 새 메시지가 올 때 같은 메시지가 겹치거나 빠진다. 기본 크기는 50, 최신부터 읽고 한 쪽 안은 오래된 순으로 돌려준다. `limit + 1`개를 읽어 `hasNext`를 정한다.
 - **QueryDSL**: `Q` 클래스는 엔티티가 있는 `domain`에서 생성되어야 하므로 `domain`이 컴파일할 때 `querydsl-apt`(jpa)가 돌아야 하고 `querydsl-jpa`가 필요하다(`optional`). `JPAQueryFactory` 빈과 사용은 `infrastructure`에 둔다.
 - **조회 구현은 Tuple 대신 생성자 프로젝션 (결정)**: 컬럼을 `Tuple`로 꺼내 `row.get(...)` 하지 않는다. `Projections.constructor`로 구현체 안의 행 `record`(또는 View)에 바로 담고, 임베디드 ID·VO(`space.id`, `message.sharedFrom` 등)는 `.value`를 벗기지 않고 경로 그대로 고른다. 부모별로 모으는 조회는 `transform(GroupBy.groupBy(..).as(GroupBy.list(..)))`를 쓴다. QueryDSL이 `getConstructors()`(public만)로 생성자를 찾으므로 행 `record`는 `public`이어야 한다. `private`으로 두면 실행 때 "생성자 없음"으로 실패한다(컴파일은 통과).
+- **스캔은 `@EnableNexus` 하나로 (결정)**: 실행 모듈(`was` 등)의 시작 클래스에 `@EnableNexus`(infrastructure)만 붙인다. 이것이 `ApplicationConfiguration`(application 빈 스캔)과 `InfrastructureConfiguration`(`@EntityScan` domain, 인프라 빈·JPA 저장소 스캔, `JPAQueryFactory`, S3)을 가져온다. 각 스캔 범위는 그 모듈 안에서 선언한다. domain에는 Spring 설정을 두지 않는다. 엔티티 매핑은 영속성 설정이므로 infrastructure가 맡는다.
 - **`application`의 의존**: `domain`, `spring-security-crypto`(`PasswordEncoder`)뿐이다. 웹·Jackson·Validation은 `was`, QueryDSL은 `domain`(생성)과 `infrastructure`(사용)에 둔다.
 - **`infrastructure` 패키지 (결정)**: `repository/{컨텍스트}`(JPA 저장소와 어댑터), `storage/s3`(`S3FileStorage`, `S3StorageProperties`, `S3StorageConfiguration`), `image`(`ThumbnailMakerImpl`, 나중), `mail`(나중), `converter`. `storage`가 역할이고 `s3`가 기술이라 개발용 로컬 디스크 구현(`storage/local`)을 더해도 구조가 안 깨진다. Garage에 붙일 때는 path-style, `endpointOverride`, 임의의 `region`을 쓰고, 체크섬은 `WHEN_REQUIRED`로 낮춘다(최신 SDK의 기본 CRC 체크섬을 S3 호환 저장소가 거부할 수 있다). 버킷은 앱이 만들지 않고 Garage에서 미리 만들어 둔다.
 - **이벤트 리스너**는 받는 쪽 컨텍스트 패키지에 둔다 (예: `application.work.NodeActivityListener`). 컨텍스트끼리는 서비스를 직접 부르지 않고 이벤트로 연결한다.
