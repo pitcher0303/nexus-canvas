@@ -304,11 +304,11 @@ file ◀── messaging, work (FileId만 참조)
 
   API 문서는 아직 앞의 세 가지만 만든다고 적었다. `ORIGIN`은 노드에 "만든 메시지"를 기억하는 필드(`originMessageId`)가 있어야 하므로 9장 13번에서 정한다. `ATTACH`는 `MENTION`/`LINK`와 겹칠 수 있어, 같은 메시지는 한 줄로 합치고 우선순위를 정한다.
 
-**NodeAttachment (AR 또는 Node 밖 엔티티)**: nodeId, fileId, uploaderId, at.
+**NodeAttachment (AR)**: id, nodeId, fileId, uploaderId, at. (nodeId, fileId) 유일. `NodeAttachment.attach(...)`, `detach(...)`가 `NodeEvent.FileAttached`·`FileDetached`를 기록하고, 저장·삭제할 때 발행된다 (활동 기록은 `NodeActivityListener`). 이벤트에는 활동 문장에 쓸 파일 이름이 담긴다.
 
 - 노드에 직접 올린 파일(`source: 'node'`)만 저장한다. 대화에서 온 파일(`source: 'chat'`)은 그 노드를 `#번호`로 언급했거나 연결한 메시지, 그 노드 스레드 메시지의 파일을 MessageNodeRef + Message.files로 조회 때 만든다.
-- **NodeFileHidden**: nodeId, messageId, fileId. 대화에서 온 파일을 이 노드 목록에서만 뺀 기록 (메시지에는 남는다).
-- 떼기·숨기기는 올린 사람 또는 관리자만(403).
+- **NodeFileHidden (AR)**: id, nodeId, messageId, fileId, hiddenBy, at. (nodeId, messageId, fileId) 유일. 대화에서 온 파일을 이 노드 목록에서만 뺀 기록 (메시지에는 남는다). `NodeFileHidden.hide(...)`가 `NodeEvent.FileHidden`을 기록한다. 되돌리는 기능은 두지 않는다 (결정).
+- **떼기·숨기기 권한 (결정)**: 파일을 올린 사람, 그 스페이스의 `MANAGER`, 전역 `ADMIN`(403). 직접 올린 첨부는 `NodeAttachment.detach`가 `privileged`(관리자 여부)를 받아 확인하고, 대화 파일을 숨기는 권한(파일을 올린 사람 = `StoredFile.uploaderId`)은 서비스가 확인한다. 스페이스 멤버인지와 보관된 스페이스인지도 서비스가 확인한다.
 - **파일 수**(`GET /projects/:pid/file-counts`)는 노드 첨부 목록의 개수와 같아야 한다(직접 + 대화에서 − 뺀 것). 저장 컬럼이 아니라 같은 조회 로직으로 센다. 0개인 노드는 응답에서 뺀다.
 
 ### 4.4 focus
@@ -460,6 +460,7 @@ file ◀── messaging, work (FileId만 참조)
 | NotificationCreated | Notification | 실시간 | `notification.created` |
 
 - `Node*` 이벤트(`NodeEvent`의 `StageChanged`, `Assigned`, `Completed`, `Reopened`, `Deleted`, `Restored`)는 애그리거트가 기록하지 않고 `NodeTree`가 만들어 `TreeChange.events`에 담는다. 서비스가 노드를 저장한 뒤 그대로 발행한다.
+- 첨부 이벤트(`NodeEvent`의 `FileAttached`, `FileDetached`, `FileHidden`)는 `NodeAttachment`·`NodeFileHidden`이 직접 기록하고 저장·삭제할 때 Spring Data가 발행한다. `NodeActivityListener`가 같은 방식(BEFORE_COMMIT)으로 받는다.
 - 응답에 결과가 들어가야 하는 것(StagesReplaced → `moved`, SprintRemoved → `changed`)은 이벤트로 미루지 말고 애플리케이션 서비스가 같은 트랜잭션에서 바로 부른다. 이벤트는 실시간 알림용으로만 낸다.
 - 웹소켓 발송은 커밋 뒤(`AFTER_COMMIT`)에 한다. 롤백된 변경이 화면에 가지 않게.
 
@@ -551,6 +552,7 @@ nexus-canvas-server/             부모 pom (packaging = pom, <modules>)
 | 노드 ID | API `id` = 내부 ID, 표시 키는 `key`로 따로 준다 (키 바꾸기는 나중에 만들지만 미리 나눈다) | 4.3 Node, 아래 "웹앱·API에 남은 일" |
 | 즐겨찾기 | 사람마다 따로, `Space` 밖의 `SpacePreference`에 둔다 (1.1 "자주 바뀐다") | 4.2 |
 | 노드 트리 경계 | 노드마다 애그리거트 + `NodeTree` 도메인 서비스. 트리와 얽힌 `Node` 메서드는 package-private이라 `NodeTree`만 부른다. 결과는 `TreeChange`, 이벤트는 서비스가 낸다. 담당자는 스페이스 멤버만, 깊이 제한 없음(순환만 막음), 삭제된 노드는 순서 다시 매기기에서 뺀다. 트리 쓰기만 `NodeSequence` 잠금 | 4.3 |
+| 노드 첨부 | `NodeAttachment`(직접 올린 파일)와 `NodeFileHidden`(숨긴 대화 파일)을 별도 애그리거트로 둔다. 이벤트는 애그리거트가 기록. 떼기·숨기기는 올린 사람·스페이스 `MANAGER`·전역 `ADMIN`. 숨김 되돌리기는 없다 | 4.3 |
 | 로그인 수단 분리 | `User`(프로필·역할·활성)와 `UserCredential`(비밀번호 해시, 외부 계정, 마지막 로그인)을 나눈다. 로그인 때마다 바뀌는 값과 해시를 사용자 목록 읽기에서 떼기 위해서 | 4.1 |
 | 노드 활동 기록 | 이벤트를 받는 리스너 하나(`NodeActivityListener`, BEFORE_COMMIT)가 남긴다. 이벤트는 `NodeTree`가 `TreeChange.events`로 만든다. 문장은 남길 때 만들어 저장한다. 규칙으로 다시 열린 상위도 남긴다 | 4.3 |
 | 컬렉션 노출 | 컬렉션은 수정할 수 없는 뷰로만 내보낸다 | 1.2 |
