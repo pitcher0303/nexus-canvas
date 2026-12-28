@@ -79,7 +79,7 @@ DDD 패턴을 그대로 지키는 것보다 **성능에 영향이 없는가**를
 | **workspace** (스페이스) | Space, SpacePreference, Sprint | 스페이스·멤버·스테이지(Stage), 사용자별 즐겨찾기, 스프린트 |
 | **work** (노드) | Node, NodeActivity, NodeAttachment | 노드 트리 규칙, 활동 기록, 노드 첨부 |
 | **focus** (포커스) | Focus | 내 할 일, 체크리스트, 노드 연결 |
-| **messaging** (채팅) | Channel, Message | 대화방·스레드·멤버별 읽음/숨김, 메시지·공유·노드 연결 |
+| **messaging** (채팅) | Channel, ChannelMember, Message | 대화방·스레드·멤버별 읽음/숨김, 메시지·공유·노드 연결 |
 | **file** (파일) | StoredFile | 업로드, S3 호환 저장소(Garage), 썸네일 |
 | **notification** (알림) | Notification, NotificationPreference | 알림 만들기·읽음, 사용자별 알림 설정. 다른 컨텍스트의 이벤트를 받아 만든다 |
 
@@ -338,21 +338,36 @@ file ◀── messaging, work (FileId만 참조)
 |---|---|---|
 | id | ChannelId | 스레드도 다른 방과 같은 아무 문자열. 스레드는 `nodeId`로 찾는다 |
 | type | ChannelType (`SELF`/`DM`/`GROUP`/`CHANNEL`/`THREAD`) | |
-| spaceId | SpaceId? | CHANNEL·THREAD만. 개인 대화는 null |
-| name | String | GROUP·CHANNEL은 필수 |
+| spaceId | SpaceId? | CHANNEL·THREAD만(항상 스페이스에 속한다). 개인 대화는 null |
+| name | String? | GROUP·CHANNEL은 필수. THREAD는 저장하지 않는다(노드 제목에서 만든다) |
 | nodeId | NodeId? | THREAD만. 노드 하나당 스레드 하나 (유일) |
 | closed | boolean | THREAD만 |
-| members | Set&lt;ChannelMember&gt; (E) | userId, muted, hidden, unreadCount, lastReadAt |
+| memberKey | String? | SELF(`self:사용자`)·DM(`dm:` + 정렬한 두 사용자)의 유일 키. 같은 방이 하나만 있게 한다 |
+| followsSpace | boolean | 스페이스 멤버 전체를 따라가는 방 (스레드, `#KEY-general`) |
+| version | long | 낙관적 잠금 |
 
-- 응답의 `unread`·`muted`·`hidden`은 **"나"의 ChannelMember 값**이다(멤버별로 저장).
-- **안 읽은 수는 멤버별 카운터(`unreadCount`)로 저장한다.** 메시지를 쓰면 보낸 사람을 뺀 멤버의 카운터를 +1(`UPDATE … SET unread_count = unread_count + 1`), 읽으면(`POST /read`) 0으로 하고 `lastReadAt`을 지금으로. 대화 목록을 열 때마다 메시지 수를 세지 않아도 된다. 메시지 삭제로는 줄이지 않는다(단순하게).
-- `lastReadAt`은 `readBy`(이 메시지를 읽은 사람 수 = lastReadAt ≥ 메시지 시각인 멤버 수) 계산에 쓴다.
-- 스레드에 쓴 사람(`participants`)은 메시지에서 구할 수 있지만, 알림 대상을 빨리 찾으려고 ChannelMember에 `participated`(한 번이라도 썼는지)를 둔다.
-- **불변식 / 규칙**
-  - SELF·DM은 멤버를 바꿀 수 없다(400). DM은 같은 두 사람 방이 하나만(두 ID를 정렬한 `dmKey` 유일). 이미 있으면 그 방을 돌려주고 내 hidden을 푼다.
-  - 닫힌 스레드에는 메시지를 쓸 수 없다(409). `close/reopen`은 THREAD만(아니면 400).
-  - 멤버를 바꾸면 들어온/나간 사람을 시스템 메시지로 남긴다 → `ChannelMembersChanged` 이벤트를 messaging 안에서 받아 Message를 만든다.
-- **스레드 만들기**는 `POST /threads/:nodeId`로만. 멤버 = 스페이스 멤버, closed = 노드 완료 여부. 열기·언급만으로는 만들지 않는다.
+**ChannelMember (AR)** — 방과 사용자마다 한 행. `Channel` 안의 엔티티가 아니라 **별도 애그리거트**다 (메시지마다 모든 멤버의 안 읽은 수가 오르고 읽을 때마다 바뀌어, `Channel`에 두면 `@Version`이 계속 충돌한다. 1.1).
+
+| 필드 | 타입 | 비고 |
+|---|---|---|
+| id, channelId, userId | | (channelId, userId) 유일 |
+| muted, hidden | boolean | 사용자별 값 |
+| participated | boolean | 스레드에 한 번이라도 썼는가 (스레드 알림 대상 찾기) |
+| unreadCount | int | 안 읽은 수 |
+| lastReadAt | Instant? | 읽음 위치. `readBy`(이 메시지를 읽은 사람 수 = lastReadAt ≥ 메시지 시각인 멤버 수) 계산에 쓴다 |
+| joinedAt | Instant | |
+
+- 응답의 `unread`·`muted`·`hidden`은 **"나"의 `ChannelMember` 값**이다.
+- **안 읽은 수는 원자 갱신으로 바꾼다.** 메시지를 쓰면 `incrementUnreadExcept`(`UPDATE … SET unread_count = unread_count + 1`, 보낸 사람 제외), 읽으면(`POST /read`) `markRead`(0으로, `lastReadAt` = 지금). 엔티티를 고쳐 저장할 때는 바뀐 컬럼만 쓴다(`@DynamicUpdate`)라서 올라간 안 읽은 수를 덮어쓰지 않는다. 메시지 삭제로는 줄이지 않는다.
+- **Channel 불변식 / 규칙** (만드는 정적 메서드가 지킨다: `self`, `dm`, `group`, `spaceChannel`, `thread`)
+  - SELF·DM은 멤버를 바꿀 수 없다(400). 스페이스 멤버를 따라가는 방(`followsSpace`)도 직접 바꿀 수 없다(400). DM·SELF는 같은 방이 하나만 있다(`memberKey` 유일). DM이 이미 있으면 서비스가 그 방을 돌려주고 내 `hidden`을 푼다.
+  - `rename`은 GROUP·CHANNEL만(400), 빈 값이면 바꾸지 않는다. `close`/`reopen`은 THREAD만(400), 이미 그 상태면 아무것도 하지 않는다.
+  - 닫힌 스레드에는 메시지를 쓸 수 없다(409, `requirePostable`).
+- **스페이스 채널의 멤버 (결정)**: `#KEY-general`과 스레드는 스페이스 멤버 전체를 따라간다(`followsSpace`). 그 밖의 채널은 스페이스 멤버 중 고른 사람이다. 스페이스에서 빠지면 그 스페이스의 모든 방(스레드, 채널)에서 빠진다(`findAllByUserInSpace`). `followsSpace` 방은 직접 나갈 수 없고 숨기기만 된다.
+- **이벤트(`ChannelEvent`)**: `MemberJoined`·`MemberLeft`(`ChannelMember`가 기록), `Closed`·`Reopened`(`Channel`이 기록). 저장·삭제할 때 발행되고 `ChannelSystemMessageListener`가 시스템 메시지(`들어왔습니다`, `나갔습니다`, `스레드가 종료되었습니다`, `스레드가 다시 열렸습니다`)를 남긴다. 스페이스를 따라 맞추는 입·퇴장은 이벤트를 기록하지 않는다(`announce = false`).
+- **스레드 닫기·열기**: `NodeEvent.Completed·Reopened·Deleted·Restored`를 받는 `ThreadListener`가 `Channel.close/reopen`을 부른다. 수동 종료·열기는 방 멤버 누구나 할 수 있고 마지막 쪽이 이긴다. 노드 이벤트가 오면 노드 상태에 맞춘다.
+- **스레드 만들기**는 `POST /threads/:nodeId`로만. 멤버 = 스페이스 멤버 전체, closed = 노드 완료 여부. 열기·언급만으로는 만들지 않는다. 스페이스를 만들 때 `#KEY-general`(CHANNEL, `followsSpace`)도 같이 만든다.
+- **이름 변경 권한 (결정)**: 그 방의 멤버. 스페이스 `MANAGER`까지 올리지 않는다.
 
 **Message (AR)** — 수가 많으므로 Channel과 다른 애그리거트다.
 
@@ -454,6 +469,7 @@ file ◀── messaging, work (FileId만 참조)
 | NodeDeleted / NodeRestored | NodeTree (`NodeEvent`) | messaging(스레드 닫기 / 완료 여부에 맞추기), 활동 기록 | `node.changed`, `channel.updated` |
 | NodeCompleted / NodeReopened | NodeTree (`NodeEvent`) | messaging(스레드 closed + 시스템 메시지) | `channel.updated` |
 | NodeAssigned / NodeStageChanged | NodeTree (`NodeEvent`) | work(`NodeActivityListener`, BEFORE_COMMIT), notification | |
+| ChannelEvent (MemberJoined·MemberLeft·Closed·Reopened) | ChannelMember, Channel | messaging(`ChannelSystemMessageListener`: 시스템 메시지) | `channel.updated` |
 | MessagePosted | Message | messaging(MessageNodeRef·Mention 색인), notification | `message.created` |
 | MessageDeleted | Message | 색인 정리 | `message.deleted` |
 | MessageLinksReplaced | Message | 색인 | `message.linked` |
@@ -552,6 +568,7 @@ nexus-canvas-server/             부모 pom (packaging = pom, <modules>)
 | 노드 ID | API `id` = 내부 ID, 표시 키는 `key`로 따로 준다 (키 바꾸기는 나중에 만들지만 미리 나눈다) | 4.3 Node, 아래 "웹앱·API에 남은 일" |
 | 즐겨찾기 | 사람마다 따로, `Space` 밖의 `SpacePreference`에 둔다 (1.1 "자주 바뀐다") | 4.2 |
 | 노드 트리 경계 | 노드마다 애그리거트 + `NodeTree` 도메인 서비스. 트리와 얽힌 `Node` 메서드는 package-private이라 `NodeTree`만 부른다. 결과는 `TreeChange`, 이벤트는 서비스가 낸다. 담당자는 스페이스 멤버만, 깊이 제한 없음(순환만 막음), 삭제된 노드는 순서 다시 매기기에서 뺀다. 트리 쓰기만 `NodeSequence` 잠금 | 4.3 |
+| 대화방과 멤버 | `Channel`과 `ChannelMember`를 별도 애그리거트로 둔다 (안 읽은 수는 원자 갱신). `CHANNEL`은 항상 스페이스에 속하고, `#KEY-general`·스레드는 스페이스 멤버를 따라간다(직접 못 나감, 숨기기만). 수동 스레드 종료·열기는 방 멤버 누구나. 이름 변경은 그 방 멤버 | 4.5 |
 | 노드 첨부 | `NodeAttachment`(직접 올린 파일)와 `NodeFileHidden`(숨긴 대화 파일)을 별도 애그리거트로 둔다. 이벤트는 애그리거트가 기록. 떼기·숨기기는 올린 사람·스페이스 `MANAGER`·전역 `ADMIN`. 숨김 되돌리기는 없다 | 4.3 |
 | 로그인 수단 분리 | `User`(프로필·역할·활성)와 `UserCredential`(비밀번호 해시, 외부 계정, 마지막 로그인)을 나눈다. 로그인 때마다 바뀌는 값과 해시를 사용자 목록 읽기에서 떼기 위해서 | 4.1 |
 | 노드 활동 기록 | 이벤트를 받는 리스너 하나(`NodeActivityListener`, BEFORE_COMMIT)가 남긴다. 이벤트는 `NodeTree`가 `TreeChange.events`로 만든다. 문장은 남길 때 만들어 저장한다. 규칙으로 다시 열린 상위도 남긴다 | 4.3 |
