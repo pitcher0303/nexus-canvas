@@ -14,7 +14,7 @@ Spring Boot 4.2 + Java 25, Maven 멀티 모듈. 공통 규칙은 루트 `../AGEN
 
 - DDD. 애그리거트끼리는 ID로만 참조한다. 컨텍스트: identity, space, work, focus, messaging, file, notification.
 - 노드는 내부 ID(`NodeId`)와 표시 키(`NX-104` = 스페이스 키 + 번호)를 나눈다. 스페이스 키는 바뀔 수 있다.
-- 노드 트리 규칙(상위 재오픈, 형제 순서, 하위 기간 이동)은 도메인 서비스 `NodeTree`. 웹 `nodeRules.ts`가 기준이다.
+- 노드 트리 규칙(상위 재오픈, 형제 순서, 하위 기간 이동)은 도메인 서비스 `NodeTree`. 웹 `nodeRules.ts`가 기준이다. 트리와 얽힌 `Node` 메서드는 package-private이라 `NodeTree`만 부른다 (밖에서 `Node`를 직접 바꾸지 않는다).
 - 삭제는 소프트 삭제. 노드는 되살리기가 있고 1개월 뒤 batch가 영구 삭제한다.
 - 메시지 본문의 멘션·노드 언급은 ID를 넣어 저장한다 (`@[이름](id)`, `#[NX-104](id)`).
 - 인증은 서버 세션 + OAuth2/OIDC(Keycloak 먼저). admin 역할은 서버가 준다.

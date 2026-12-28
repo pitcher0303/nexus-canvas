@@ -9,7 +9,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.time.Instant;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 
 /// 스페이스 (애그리거트 루트). 노드·채널·스프린트를 묶는다. 키는 바꿀 수 있다.
 @Entity
@@ -207,8 +209,8 @@ public class Space {
         stages.forEach(s -> s.changeDone(s == target));
     }
 
-    public Stage firstStage() {
-        return stages.get(0);
+    public Optional<Stage> firstStage() {
+        return stages.stream().findFirst();
     }
 
     private Stage stageOf(StageId stageId) {
@@ -218,7 +220,7 @@ public class Space {
 
     /// 완료된 노드를 다시 열 때 가는 스테이지: 첫 번째 다음의 미완료, 없으면 첫 스테이지
     public Stage reopenStage() {
-        return stages.stream().skip(1).filter(s -> !s.isDone()).findFirst().orElse(firstStage());
+        return stages.stream().skip(1).filter(s -> !s.isDone()).findFirst().orElse(firstStage().orElseThrow(() -> new DomainException.NotFound("스테이지를 찾을 수 없습니다")));
     }
 
     public Optional<Stage> findStage(StageId stageId) {

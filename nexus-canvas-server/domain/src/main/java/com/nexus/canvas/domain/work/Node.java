@@ -80,8 +80,8 @@ public class Node {
     @Version
     private long version;
 
-    /// 새 노드. 번호는 NodeSequence에서, 순서는 NodeTree가 정해서 넘긴다.
-    public static Node create(NodeDraft draft, int number, int order) {
+    /// 새 노드. 번호는 NodeSequence에서, 순서는 NodeTree가 정해서 넘긴다. NodeTree만 부른다.
+    static Node create(NodeDraft draft, int number, int order) {
         Guard.check(number > 0, "노드 번호는 1 이상입니다");
         Guard.check(order >= 0, "순서는 0 이상입니다");
         Node node = new Node();
@@ -120,25 +120,29 @@ public class Node {
         this.desc = desc == null ? "" : desc;
     }
 
-    public void assign(UserId assigneeId) {
-        this.assigneeId = Guard.required(assigneeId, "담당자가 필요합니다");
-    }
-
     public void prioritize(Priority priority) {
         this.priority = Guard.required(priority, "우선순위가 필요합니다");
     }
 
-    public void changeStage(StageId stageId) {
+    // ---- 아래는 트리·스페이스 규칙과 얽혀 있어 NodeTree(같은 패키지)만 부른다 ----
+
+    /// 담당자를 바꾼다. 스페이스 멤버인지는 NodeTree가 확인한다.
+    void assign(UserId assigneeId) {
+        this.assigneeId = Guard.required(assigneeId, "담당자가 필요합니다");
+    }
+
+    /// 스테이지를 바꾼다. 상위 재오픈은 NodeTree가 한다.
+    void changeStage(StageId stageId) {
         this.stageId = Guard.required(stageId, "스테이지가 필요합니다");
     }
 
     /// 기간을 바꾼다 (시작이 마감보다 늦으면 NodePeriod가 마감을 시작에 맞춘다).
-    public void changePeriod(NodePeriod period) {
+    void changePeriod(NodePeriod period) {
         this.period = period == null ? NodePeriod.none() : period;
     }
 
     /// 상위와 형제 순서를 바꾼다. 형제 순서를 다시 매기는 일은 NodeTree가 한다.
-    public void placeAt(NodeId parentId, int order) {
+    void placeAt(NodeId parentId, int order) {
         Guard.check(order >= 0, "순서는 0 이상입니다");
         Guard.check(!id.equals(parentId), "자기 자신 밑에 둘 수 없습니다");
         this.parentId = parentId;
@@ -146,12 +150,12 @@ public class Node {
     }
 
     /// 소프트 삭제. 되살릴 때 쓰도록 parentId와 order는 그대로 둔다.
-    public void softDelete(UserId by, Instant at) {
+    void softDelete(UserId by, Instant at) {
         this.deletedBy = Guard.required(by, "삭제한 사람이 필요합니다");
         this.deletedAt = Guard.required(at, "삭제 시각이 필요합니다");
     }
 
-    public void restore() {
+    void restore() {
         this.deletedAt = null;
         this.deletedBy = null;
     }

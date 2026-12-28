@@ -216,30 +216,37 @@ file ◀── messaging, work (FileId만 참조)
 
 **A를 권한다.** `nodeRules.ts`가 이미 "노드 목록을 받아 바뀐 노드만 돌려주는" 순수 함수라 그대로 옮기기 쉽고, 응답(`updated`, `reopened`)도 같은 모양이다. 트랜잭션 예외는 "같은 스페이스 노드 트리 안"으로만 허용한다.
 
-`NodeTree`(도메인 서비스, 상태 없음) — `nodeRules.ts`에서 옮긴다:
+**우회 방지(결정)**: 트리·스페이스 규칙과 얽힌 `Node` 메서드(`create`, `assign`, `changeStage`, `changePeriod`, `placeAt`, `softDelete`, `restore`)는 package-private이라 같은 패키지의 `NodeTree`만 부를 수 있다. public으로 남는 것은 트리와 무관한 `retitle`, `describe`, `prioritize`뿐이다.
 
-| 메서드 | 원본 | 결과 |
+`NodeTree`(도메인 서비스, 상태 없음, 정적 메서드) — `nodeRules.ts`에서 옮겼다. 모든 메서드는 `nodes`(삭제되지 않은 그 스페이스의 노드 전부)를 받아 직접 바꾸고 `TreeChange`를 돌려준다. 저장은 서비스가 한다.
+
+| 메서드 | 원본 | 하는 일 |
 |---|---|---|
-| `create(space, nodes, input, key)` | `createNode` | created, updated(새 노드 + 순서 바뀐 형제 + 재오픈 상위), reopened |
-| `changeStage(space, nodes, id, stageId)` | `setStatus` | updated, reopened |
-| `changePeriod(nodes, id, start, due, withChildren)` | `setPeriod` | updated |
-| `move(space, nodes, movedId, targetId, after)` | `moveNode` | updated, reopened. 자기 하위로는 예외(400) |
-| `wrap(space, nodes, id, input, key)` | `wrapInParent` | created, updated, reopened |
-| `delete(space, nodes, id)` / `restore(space, nodes, id)` | (새로) | deleted·restored, updated(올라간 하위·순서 바뀐 형제), reopened |
-| `progress(space, nodes, id)` / `sprintOf(sprints, node)` | `progressOf` / `sprintOf` | 조회용 계산 |
+| `create(space, nodes, draft, number, near)` | `createNode` | 기간 상속, 형제 순서 재배치, 상위 재오픈 |
+| `changeStage(space, nodes, id, stageId)` | `setStatus` | 열린 스테이지로 가면 상위 재오픈 |
+| `changePeriod(space, nodes, id, start, due, withChildren)` | `setPeriod` | 시작일이 움직인 날 수만큼 하위 이동 |
+| `move(space, nodes, movedId, targetId, after)` | `moveNode` | 자기 하위로는 400, 상위가 바뀌면 재오픈 |
+| `wrap(space, nodes, id, draft, number)` | `wrapInParent` | id 자리에 새 노드를 두고 id를 그 아래로 (형제 순서는 건드리지 않는다) |
+| `assign(space, node, userId)` | (새로) | 담당자는 스페이스 멤버만 |
+| `delete(space, nodes, id, by, at)` | (새로) | 하위를 한 단계 올림 |
+| `restore(space, activeNodes, deleted)` | (새로) | 원래 자리로, 없어진 스테이지면 첫 스테이지로 |
+| `progressOf(space, nodes, id)` / `sprintOf(sprints, node)` | `progressOf` / `sprintOf` | 조회용 계산 |
 
-- 노드 하나만 보면 되는 규칙(제목·설명·담당자·우선순위 바꾸기)은 Node 메서드로 둔다.
+- **결과 `TreeChange`**: `updated`(바뀐 노드 전부, 그대로 저장), `created`, `reopened`(완료에서 열린 노드. 변경한 노드 자신 포함. API 응답용은 서비스가 자신을 뺀다), `completed`, `deleted`, `restored`. `NodeCompleted`·`NodeReopened`·`NodeDeleted` 같은 이벤트는 `Node`에 기록하지 않고 서비스가 이 결과를 보고 낸다(완료 여부를 `Node`가 모르므로).
+- **공통 검사**: 보관된 스페이스는 거부(400). 노드와 `nodes`는 같은 스페이스여야 하고, 담당자는 그 스페이스의 멤버여야 하며, 스테이지는 그 스페이스의 것이어야 한다. 담당자가 활성 사용자인지(`User.isActive`)는 identity 쪽이라 서비스가 확인한다.
+- **순서**: 같은 상위 아래 형제를 0부터 빈틈없이 매긴다. 삭제된 노드는 다시 매기기에서 뺀다. 트리 깊이는 제한하지 않고 순환만 막는다.
+- 노드 하나만 보면 되는 규칙(제목·설명·우선순위 바꾸기)은 Node 메서드로 둔다.
 - **쓰기 권한**: 노드 만들기·고치기·옮기기·삭제·되살리기, 댓글, 노드 첨부는 그 스페이스 멤버만(아니면 403). 애플리케이션 서비스가 Space.members로 확인한다. 조회도 멤버만.
 - 완료 여부는 Node만으로 알 수 없다(스테이지가 Space에 있음). `isDone(space, node)`처럼 Space를 같이 넘긴다.
 
 **노드 쓰기의 동시성**
 
 - **번호**: `nextNodeId`(최대 번호 + 1)를 그대로 쓰면 동시에 만들 때 같은 번호가 나온다. 스페이스별 카운터(`NodeSequence`: spaceId, lastNumber)를 두고 `SELECT … FOR UPDATE`나 원자적 `UPDATE … RETURNING`으로 받는다. 번호 규칙(스페이스 키 + 숫자)은 그대로다.
-- **트리 쓰기**(만들기·옮기기·묶기·상태·기간·삭제·되살리기): 같은 스페이스 안에서 줄을 세운다. 가장 단순한 방법은 트랜잭션 시작에 그 스페이스의 `NodeSequence` 행(또는 Space 행)을 잠그는 것이다. 각 Node에는 `version`(낙관적 잠금)도 둔다.
+- **트리 쓰기**(만들기·옮기기·묶기·상태·기간·담당자·삭제·되살리기, `NodeTree`를 부르는 것 전부)만 트랜잭션 시작에 그 스페이스의 `NodeSequence` 행을 잠가(`lockSequence`) 줄을 세운다. 제목·설명·우선순위처럼 트리와 무관한 변경은 잠그지 않고 `Node`의 `version`(낙관적 잠금)만 쓴다. 잠그지 않은 변경과 트리 쓰기가 겹치면 낙관적 잠금 충돌(409)이 나고 다시 시도한다.
 
 **노드 삭제 (소프트 삭제)**
 
-`NodeTree.delete(space, nodes, id)`가 한 번에 처리한다. 결과는 `{ deleted, updated }` 모양이다.
+`NodeTree.delete(space, nodes, id, by, at)`가 한 번에 처리한다. 결과는 `TreeChange`(`deleted`, `updated`, `reopened`)다.
 
 | 대상 | 처리 |
 |---|---|
@@ -253,7 +260,7 @@ file ◀── messaging, work (FileId만 참조)
 - **권한**: 스페이스 멤버 누구나 지우고 되살릴 수 있다 (소프트 삭제라 되돌릴 수 있으므로). 활동에 `노드를 삭제했습니다` / `노드를 되살렸습니다`를 남긴다.
 - `NodeDeleted` 이벤트 → messaging(스레드 닫기). 하위가 올라간 노드는 `updated`로 돌려주고 `node.changed`로 보낸다.
 
-**노드 되살리기** — `NodeTree.restore(space, nodes, id)`, 결과 `{ restored, updated, reopened }`
+**노드 되살리기** — `NodeTree.restore(space, activeNodes, deleted)`, 결과 `TreeChange`(`restored`, `updated`, `reopened`)
 
 - `deletedAt`을 비운다. 원래 상위가 살아 있으면 그 아래 원래 `order` 자리에, 원래 상위도 삭제됐으면 루트 노드로 맨 뒤에 둔다.
 - 삭제 때 위로 올라간 하위는 **다시 데려오지 않는다** (그 사이 옮기거나 고쳤을 수 있다). 필요하면 사용자가 옮긴다.
@@ -515,6 +522,7 @@ nexus-canvas-server/             부모 pom (packaging = pom, <modules>)
 | 아바타 색 | 서버는 팔레트를 모르고 `#rrggbb` 형식만 검사. 없으면 웹앱이 `userId`로 계산 | 4.1 |
 | 노드 ID | API `id` = 내부 ID, 표시 키는 `key`로 따로 준다 (키 바꾸기는 나중에 만들지만 미리 나눈다) | 4.3 Node, 아래 "웹앱·API에 남은 일" |
 | 즐겨찾기 | 사람마다 따로, `Space` 밖의 `SpacePreference`에 둔다 (1.1 "자주 바뀐다") | 4.2 |
+| 노드 트리 경계 | 노드마다 애그리거트 + `NodeTree` 도메인 서비스. 트리와 얽힌 `Node` 메서드는 package-private이라 `NodeTree`만 부른다. 결과는 `TreeChange`, 이벤트는 서비스가 낸다. 담당자는 스페이스 멤버만, 깊이 제한 없음(순환만 막음), 삭제된 노드는 순서 다시 매기기에서 뺀다. 트리 쓰기만 `NodeSequence` 잠금 | 4.3 |
 | 컬렉션 저장 | `@ElementCollection`·`@CollectionTable`을 쓰지 않는다. 자식 `@Entity` + `@OneToMany`(cascade ALL, orphanRemoval) | 1.2 |
 | 서버 테스트 | 도메인 단위 테스트를 만들지 않는다. 기존 도메인 테스트는 모두 지웠다 | 1.3 |
 | 스페이스 권한 | 멤버에 `SpaceRole`(`MANAGER`/`MEMBER`). 키·멤버·스테이지 삭제·보관은 `MANAGER`, 그 밖의 편집은 멤버 전원. 전역 `ADMIN`은 멤버가 아니어도 관리. 스페이스는 누구나 만든다. 검사는 서비스가 한다 | 4.2 |
