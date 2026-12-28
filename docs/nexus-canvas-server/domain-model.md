@@ -8,7 +8,7 @@
 - **애그리거트끼리는 ID로만 참조한다.** 다른 애그리거트를 필드로 들고 있지 않는다.
 - **한 트랜잭션은 한 애그리거트가 원칙.** 예외는 노드 트리처럼 규칙이 여러 노드에 걸치는 곳이고, 아래에 따로 적는다.
 - **저장하지 않고 계산하는 값**은 도메인에 필드로 두지 않는다: 진행률(`progressOf`), 노드의 스프린트(`sprintOf`), 안 읽은 수, `readBy`, 노드 활동 중 대화 항목.
-- **규칙은 순수 함수에서 옮긴다.** `nodeRules.ts`·`todoRules.ts`의 함수가 Java 도메인 서비스·애그리거트 메서드의 기준이고, 같은 테스트 예시를 Java 테스트로 옮긴다.
+- **규칙은 순수 함수에서 옮긴다.** `nodeRules.ts`·`todoRules.ts`의 함수가 Java 도메인 서비스·애그리거트 메서드의 기준이다. 서버는 도메인 단위 테스트를 만들지 않는다(1.3).
 
 ### 1.1 루트 안에 둘지, 따로 둘지
 
@@ -29,6 +29,21 @@ DDD 패턴을 그대로 지키는 것보다 **성능에 영향이 없는가**를
 - **삭제**: 부모를 지울 때 자식은 자동으로 지워지지 않는다. 서비스에서 처리하거나 소프트 삭제, DB `ON DELETE CASCADE`로 맞춘다.
 - **규칙**: 부모가 검사하던 규칙(개수 제한, 중복 검사 등)은 애플리케이션 서비스나 도메인 서비스가 맡는다. 동시성 문제가 있으면 부모 행(또는 `NodeSequence` 같은 잠금용 행)을 잠근다.
 - **생성**: 부모가 없는 자식이 만들어지지 않도록, 만들기 전에 부모 존재와 멤버 권한을 확인한다.
+
+### 1.2 저장(JPA) 규칙
+
+- **`@ElementCollection`·`@CollectionTable`은 쓰지 않는다.** 애그리거트 안의 컬렉션(태그, 외부 계정, 멤버, 스테이지, 예전 키 등)은 자식을 `@Entity`로 만들고 루트에서 `@OneToMany`로 잇는다. 값 객체 컬렉션도 같다(예: `UserTags`는 값 객체이지만 저장은 `UserTag` 엔티티).
+  - 모양: `@OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)` + `@JoinColumn(name = "루트_id", nullable = false)`. 단방향이다(자식에 `@ManyToOne`을 두지 않는다). 순서가 의미 있으면 `@OrderColumn(name = "position")`.
+  - 자식 엔티티: 키는 내부 `Long`(`IDENTITY`)으로 충분하다. 다른 애그리거트가 ID로 가리키는 것(예: `Stage`의 `StageId`)만 도메인 ID를 둔다. 생성자는 package-private으로 두어 루트만 만들게 하고, 바꾸는 메서드도 package-private으로 둔다.
+  - 자식은 루트를 거쳐서만 읽고 쓴다. 자식 전용 저장소를 만들지 않는다.
+- `@Embeddable`은 값 하나(`Color`, `SpaceKey`, `DateRange` 등)를 담는 `@Embedded` 필드에만 쓴다.
+- 애그리거트 사이는 1.1대로 ID로만 잇고 연관관계 어노테이션을 쓰지 않는다. `@OneToMany`는 한 애그리거트 안에서만 쓴다.
+
+### 1.3 테스트 규칙
+
+- **도메인 단위 테스트(엔티티·값 객체·애그리거트 메서드)는 만들지 않는다.** 기존 것도 지웠다. 서버 테스트는 꼭 필요할 때만, 애플리케이션·API 수준에서 적게 쓴다.
+- 새 규칙을 옮길 때도 테스트를 같이 쓰지 않는다. 필요하면 개발자가 요청한다.
+- 웹(`nexus-canvas-web`)의 테스트 규칙은 그대로다.
 
 ## 2. 용어 (유비쿼터스 언어)
 
@@ -99,9 +114,9 @@ file ◀── messaging, work (FileId만 참조)
 | name | String | |
 | role | Role (`SYSTEM_ADMIN`/`ADMIN`/`USER`) | `SYSTEM_ADMIN`은 맨 처음 가입한 계정 하나. 역할 변경·비활성화 불가 |
 | color | Color? (VO) | 아바타 색 `#rrggbb`. 없으면(null) "고른 색 없음"이고 기본색은 웹앱이 `userId`로 계산한다. 서버는 팔레트를 모르고 `Color`가 형식만 검사한다 |
-| tags | UserTags (VO) | 순서 있는 목록. 첫 번째 = 대표 태그 |
+| tags | UserTags (VO) | 순서 있는 목록. 첫 번째 = 대표 태그. 저장은 `UserTag`(E) 목록(1.2) |
 | passwordHash | String? | bcrypt 해시. 없으면 외부 계정으로만 로그인하는 계정 |
-| identities | Set&lt;ExternalIdentity&gt; (VO) | (issuer, subject, linkedAt). OAuth2/OIDC 공급자(Keycloak 등)의 계정. 같은 (issuer, subject)는 한 사용자에게만 연결된다 (유일 제약) |
+| identities | List&lt;ExternalIdentity&gt; (E) | (issuer, subject, linkedAt). OAuth2/OIDC 공급자(Keycloak 등)의 계정. 같은 (issuer, subject)는 한 사용자에게만 연결된다 (유일 제약) |
 | deactivatedAt | Instant? | 값이 있으면 비활성(퇴사). 사용자를 지우지는 않는다 |
 | createdAt, lastLoginAt | Instant | 가입 시각, 마지막 로그인 시각 |
 
@@ -127,9 +142,9 @@ file ◀── messaging, work (FileId만 참조)
 |---|---|---|
 | id | SpaceId | |
 | key | SpaceKey (VO) | 영문 대문자 2~5자, 유일. **바꿀 수 있다.** 표시용일 뿐 노드·채널은 내부 ID로 연결된다 |
-| keyHistory | List&lt;SpaceKey&gt; (E) | 예전 키. 예전 표시 키(`OLD-104`)로 들어오는 주소·검색을 새 노드로 넘기는 데 쓴다. 다른 스페이스가 쓰던 키는 다시 못 쓴다 |
+| keyHistory | List&lt;SpaceKeyHistory&gt; (E) | 예전 키. 예전 표시 키(`OLD-104`)로 들어오는 주소·검색을 새 노드로 넘기는 데 쓴다. 다른 스페이스가 쓰던 키는 다시 못 쓴다 |
 | name, desc | String, Markdown | |
-| members | Set&lt;UserId&gt; | 스페이스 멤버. 즐겨찾기는 멤버 값이 아니라 `SpacePreference`가 가진다 |
+| members | List&lt;SpaceMember&gt; (E) | 스페이스 멤버(`userId`). 같은 사용자는 한 번만. 즐겨찾기는 멤버 값이 아니라 `SpacePreference`가 가진다 |
 | stages | List&lt;Stage&gt; (E) | 순서 = 스테이지 순서 |
 
 - **불변식**
@@ -446,7 +461,7 @@ nexus-canvas-server/             부모 pom (packaging = pom, <modules>)
 의존 방향: `was → application → domain → shared-kernel`, `infrastructure → application, domain`. `was`(와 `batch`)가 `infrastructure`를 런타임에 묶는다. 부모 pom의 `dependencyManagement`에 Spring Boot BOM을 두고 모듈 버전은 한 곳에서 관리한다.
 
 - **domain 모듈에 Spring·JPA를 넣을지**: 순수 Java로 두고 infrastructure에 JPA 엔티티를 따로 두면 깨끗하지만 매핑 코드가 두 배다. JPA 애노테이션만 domain에 허용하는 절충도 흔하다. 어느 쪽이든 domain이 Spring Bean·웹 타입을 모르게만 하면 된다.
-- **규칙 테스트**: `nodeRules.test.ts`, `todoRules.test.ts`의 예시를 domain 모듈 JUnit 테스트로 옮기면 프론트(낙관적 갱신)와 서버 결과가 같은지 확인된다. domain 테스트는 Spring 없이 돈다.
+- **테스트**: 도메인 단위 테스트는 만들지 않는다(1.3). 프론트 규칙(`nodeRules.ts`, `todoRules.ts`)과 서버 결과가 같은지 확인하는 테스트가 필요해지면 개발자가 정한다.
 - **경계 검사**: ArchUnit으로 "work 패키지는 messaging 패키지를 import하지 않는다(이벤트·ID만)" 같은 규칙을 테스트로 둔다.
 - **API DTO**: 응답 모양은 프론트 `types.ts`를 따른다. 애그리거트를 그대로 직렬화하지 말고 DTO로 바꾼다(`unread`, `readBy`, `linkedNodeIds`, `FileRef.url`처럼 조립하는 값이 있으므로).
 
@@ -478,6 +493,8 @@ nexus-canvas-server/             부모 pom (packaging = pom, <modules>)
 | 아바타 색 | 서버는 팔레트를 모르고 `#rrggbb` 형식만 검사. 없으면 웹앱이 `userId`로 계산 | 4.1 |
 | 노드 ID | API `id` = 내부 ID, 표시 키는 `key`로 따로 준다 (키 바꾸기는 나중에 만들지만 미리 나눈다) | 4.3 Node, 아래 "웹앱·API에 남은 일" |
 | 즐겨찾기 | 사람마다 따로, `Space` 밖의 `SpacePreference`에 둔다 (1.1 "자주 바뀐다") | 4.2 |
+| 컬렉션 저장 | `@ElementCollection`·`@CollectionTable`을 쓰지 않는다. 자식 `@Entity` + `@OneToMany`(cascade ALL, orphanRemoval) | 1.2 |
+| 서버 테스트 | 도메인 단위 테스트를 만들지 않는다. 기존 도메인 테스트는 모두 지웠다 | 1.3 |
 | 스페이스 편집 메서드 | 멤버·스테이지는 통째로 교체하지 않고 의도 단위 메서드로 나눈다 | 4.2 메서드 |
 | 관리자 역할 | 서버가 준다 (공급자 클레임을 쓰지 않는다). `SYSTEM_ADMIN`·`ADMIN`·`USER` | 4.1 User.role |
 | 휴지통 보관 | 삭제 뒤 1개월 지나면 영구 삭제. 그 노드의 스레드 채널과 메시지도 같이 지운다 | 4.3 "노드 되살리기" |

@@ -5,23 +5,21 @@ import com.nexus.canvas.domain.common.DomainEvent;
 import com.nexus.canvas.domain.common.DomainException;
 import com.nexus.canvas.domain.common.Guard;
 import jakarta.persistence.AttributeOverride;
-import jakarta.persistence.CollectionTable;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
-import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.EmbeddedId;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import org.springframework.data.domain.AbstractAggregateRoot;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -71,18 +69,17 @@ public class User extends AbstractAggregateRoot<User> {
 
     /** 순서 있는 태그. 첫 번째가 대표 태그. 밖으로는 UserTags 값 객체로 내보낸다 (tags()) */
     @Getter(AccessLevel.NONE)
-    @ElementCollection
-    @CollectionTable(name = "user_tags", joinColumns = @JoinColumn(name = "user_id"))
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "user_id", nullable = false)
     @OrderColumn(name = "position")
-    @Column(name = "tag", nullable = false, length = UserTags.MAX_LENGTH)
-    private final List<String> tags = new ArrayList<>();
+    private final List<UserTag> tags = new ArrayList<>();
 
     /** bcrypt 해시 (해시는 애플리케이션 층이 만든다). null = 외부 계정으로만 로그인 */
     private String passwordHash;
 
-    @ElementCollection
-    @CollectionTable(name = "user_identities", joinColumns = @JoinColumn(name = "user_id"))
-    private final Set<ExternalIdentity> identities = new HashSet<>();
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "user_id", nullable = false)
+    private final List<ExternalIdentity> identities = new ArrayList<>();
 
     /** 값이 있으면 비활성(퇴사). 로그인이 막힌다 */
     private Instant deactivatedAt;
@@ -140,11 +137,11 @@ public class User extends AbstractAggregateRoot<User> {
     public void changeTags(UserTags tags) {
         Guard.required(tags, "태그가 필요합니다");
         this.tags.clear();
-        this.tags.addAll(tags.values());
+        tags.values().forEach(value -> this.tags.add(new UserTag(value)));
     }
 
     public UserTags tags() {
-        return new UserTags(tags);
+        return new UserTags(tags.stream().map(UserTag::getValue).toList());
     }
 
     /** ADMIN ↔ USER만 바꾼다. SYSTEM_ADMIN은 바꿀 수도, 만들 수도 없다 (designateSystemAdmin). */

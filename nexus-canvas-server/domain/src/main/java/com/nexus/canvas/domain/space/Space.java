@@ -30,10 +30,9 @@ public class Space {
     /**
      * 예전 키. 예전 표시 키(OLD-104)로 들어오는 주소·검색을 넘기는 데 쓴다
      */
-    @ElementCollection
-    @CollectionTable(name = "space_key_history", joinColumns = @JoinColumn(name = "space_id"))
-    @AttributeOverride(name = "value", column = @Column(name = "old_key", nullable = false))
-    private List<SpaceKey> keyHistory = new ArrayList<>();
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "space_id", nullable = false)
+    private List<SpaceKeyHistory> keyHistory = new ArrayList<>();
 
     @Column(nullable = false)
     private String name;
@@ -44,16 +43,15 @@ public class Space {
     @Column(name = "description", columnDefinition = "text")
     private String desc;
 
-    @ElementCollection
-    @CollectionTable(name = "space_members", joinColumns = @JoinColumn(name = "space_id"))
-    @AttributeOverride(name = "value", column = @Column(name = "user_id", nullable = false))
-    private Set<UserId> members = new LinkedHashSet<>();
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "space_id", nullable = false)
+    private List<SpaceMember> members = new ArrayList<>();
 
     /**
      * 목록 순서가 곧 스테이지 순서
      */
-    @ElementCollection
-    @CollectionTable(name = "space_stages", joinColumns = @JoinColumn(name = "space_id"))
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "space_id", nullable = false)
     @OrderColumn(name = "position")
     private List<Stage> stages = new ArrayList<>();
 
@@ -69,8 +67,10 @@ public class Space {
         space.key = Guard.required(key, "스페이스 키가 필요합니다");
         space.name = Guard.text(name, "스페이스 이름이 필요합니다");
         space.desc = desc == null ? "" : desc;
-        space.members.add(Guard.required(creator, "만든 사람이 필요합니다"));
-        Arrays.stream(DefaultStage.values()).forEach(stage -> space.stages.add(Stage.of(stage.getName(), null, false)));
+        space.members.add(new SpaceMember(creator));
+        for (DefaultStage stage : DefaultStage.values()) {
+            space.stages.add(Stage.of(stage.getName(), null, stage == DefaultStage.DONE));
+        }
         return space;
     }
 
@@ -91,8 +91,8 @@ public class Space {
         if (newKey.equals(key)) {
             return;
         }
-        keyHistory.remove(newKey);
-        keyHistory.add(key);
+        keyHistory.removeIf(h -> h.getOldKey().equals(newKey));
+        keyHistory.add(new SpaceKeyHistory(key));
         this.key = newKey;
     }
 
@@ -100,22 +100,25 @@ public class Space {
      * 멤버를 추가한다. 이미 멤버면 아무것도 하지 않는다.
      */
     public void addMember(UserId userId) {
-        members.add(Guard.required(userId, "멤버 ID가 필요합니다"));
+        Guard.required(userId, "멤버 ID가 필요합니다");
+        if (!isMember(userId)) {
+            members.add(new SpaceMember(userId));
+        }
     }
 
     /**
      * 멤버를 뺀다. 멤버가 아니면 NotFound, 마지막 멤버면 거부한다.
      */
     public void removeMember(UserId userId) {
-        if (!members.contains(userId)) {
+        if (!isMember(userId)) {
             throw new DomainException.NotFound("스페이스 멤버가 아닙니다");
         }
         Guard.check(members.size() > 1, "멤버는 한 명 이상이어야 합니다");
-        members.remove(userId);
+        members.removeIf(m -> m.getUserId().equals(userId));
     }
 
     public boolean isMember(UserId userId) {
-        return members.contains(userId);
+        return members.stream().anyMatch(m -> m.getUserId().equals(userId));
     }
 
     /**
@@ -128,16 +131,14 @@ public class Space {
     }
 
     public void renameStage(StageId stageId, String name) {
-        int index = indexOfStage(stageId);
-        stages.set(index, stages.get(index).withName(name));
+        stageOf(stageId).rename(name);
     }
 
     /**
      * 스테이지 색을 바꾼다. null이거나 팔레트 밖이면 색을 지운다 (기본색 사용).
      */
     public void recolorStage(StageId stageId, String color) {
-        int index = indexOfStage(stageId);
-        stages.set(index, stages.get(index).withColor(color));
+        stageOf(stageId).recolor(color);
     }
 
     /**
@@ -145,7 +146,8 @@ public class Space {
      */
     public void moveStage(StageId stageId, int toIndex) {
         Guard.check(toIndex >= 0 && toIndex < stages.size(), "스테이지 위치가 범위를 벗어났습니다");
-        Stage stage = stages.remove(indexOfStage(stageId));
+        Stage stage = stageOf(stageId);
+        stages.remove(stage);
         stages.add(toIndex, stage);
     }
 
@@ -155,53 +157,48 @@ public class Space {
      * firstStage()로 옮겨야 한다.
      */
     public void removeStage(StageId stageId) {
-        int index = indexOfStage(stageId);
-        Guard.check(!stages.get(index).done(), "완료 스테이지는 지울 수 없습니다");
-        stages.remove(index);
+        Stage stage = stageOf(stageId);
+        Guard.check(!stage.isDone(), "완료 스테이지는 지울 수 없습니다");
+        stages.remove(stage);
     }
 
     /**
      * 이 스테이지를 완료 스테이지로 정한다. 지금의 완료 스테이지는 일반 스테이지가 된다.
      */
     public void markDoneStage(StageId stageId) {
-        int target = indexOfStage(stageId);
-        for (int i = 0; i < stages.size(); i++) {
-            stages.set(i, stages.get(i).withDone(i == target));
-        }
+        Stage target = stageOf(stageId);
+        stages.forEach(s -> s.changeDone(s == target));
     }
 
     public Stage firstStage() {
         return stages.get(0);
     }
 
-    private int indexOfStage(StageId stageId) {
-        for (int i = 0; i < stages.size(); i++) {
-            if (stages.get(i).id().equals(stageId)) {
-                return i;
-            }
-        }
-        throw new DomainException.NotFound("스테이지를 찾을 수 없습니다");
+    private Stage stageOf(StageId stageId) {
+        return findStage(stageId)
+                .orElseThrow(() -> new DomainException.NotFound("스테이지를 찾을 수 없습니다"));
     }
 
     /**
      * 완료된 노드를 다시 열 때 가는 스테이지: 첫 번째 다음의 미완료, 없으면 첫 스테이지
      */
     public Stage reopenStage() {
-        return stages.stream().skip(1).filter(s -> !s.done()).findFirst().orElse(firstStage());
+        return stages.stream().skip(1).filter(s -> !s.isDone()).findFirst().orElse(firstStage());
     }
 
     public Optional<Stage> findStage(StageId stageId) {
-        return stages.stream().filter(s -> s.id().equals(stageId)).findFirst();
+        return stages.stream().filter(s -> s.getId().equals(stageId)).findFirst();
     }
 
     public boolean isDoneStage(StageId stageId) {
-        return findStage(stageId).map(Stage::done).orElse(false);
+        return findStage(stageId).map(Stage::isDone).orElse(false);
     }
 
     /**
      * 이 키가 지금 키이거나 예전에 쓰던 키인가 (예전 표시 키 주소를 새 노드로 넘길 때)
      */
     public boolean hasUsedKey(SpaceKey candidate) {
-        return key.equals(candidate) || keyHistory.contains(candidate);
+        return key.equals(candidate)
+                || keyHistory.stream().anyMatch(h -> h.getOldKey().equals(candidate));
     }
 }

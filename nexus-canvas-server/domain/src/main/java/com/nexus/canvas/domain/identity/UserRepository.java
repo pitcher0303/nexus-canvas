@@ -16,7 +16,7 @@ public interface UserRepository {
     Optional<User> findByLoginId(LoginId loginId);
 
     /** OAuth2/OIDC 로그인 때 (issuer, subject)로 찾는다. */
-    Optional<User> findByIdentity(ExternalIdentity identity);
+    Optional<User> findByIdentity(String issuer, String subject);
 
     List<User> findAllByIds(Collection<UserId> ids);
 
