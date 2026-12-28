@@ -1,6 +1,7 @@
 package com.nexus.canvas.infrastructure.query.space;
 
 import com.nexus.canvas.application.space.query.SpaceQueryRepository;
+import com.nexus.canvas.application.space.query.SpaceMemberView;
 import com.nexus.canvas.application.space.query.SpaceView;
 import com.nexus.canvas.application.space.query.StageView;
 import com.nexus.canvas.domain.identity.UserId;
@@ -14,6 +15,7 @@ import com.querydsl.core.group.GroupBy;
 import com.querydsl.core.types.Projections;
 import com.querydsl.core.types.dsl.Expressions;
 import com.querydsl.core.types.dsl.NumberExpression;
+import com.querydsl.jpa.impl.JPAQuery;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -22,6 +24,7 @@ import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 @AllArgsConstructor
@@ -31,22 +34,35 @@ public class SpaceQueryRepositoryImpl implements SpaceQueryRepository {
 
     @Override
     public List<SpaceView> findMySpaces(UserId me) {
+        return load(me, true, null);
+    }
+
+    @Override
+    public Optional<SpaceView> findSpace(SpaceId id, UserId viewer) {
+        return load(viewer, false, id).stream().findFirst();
+    }
+
+    /// `memberOnly`면 me가 멤버인 스페이스만, `only`가 있으면 그 스페이스만 읽는다. pinned는 me의 값이다.
+    private List<SpaceView> load(UserId me, boolean memberOnly, SpaceId only) {
         QSpace space = QSpace.space;
         QSpaceMember member = QSpaceMember.spaceMember;
 
-        List<SpaceRow> spaces = queryFactory
+        JPAQuery<SpaceRow> query = queryFactory
                 .select(Projections.constructor(SpaceRow.class,
                         space.id, space.key, space.name, space.desc, space.archivedAt))
-                .from(space)
-                .join(space.members, member)
-                .where(member.userId.value.eq(me.value()))
-                .orderBy(space.name.asc())
-                .fetch();
+                .from(space);
+        if (memberOnly) {
+            query.join(space.members, member).where(member.userId.value.eq(me.value()));
+        }
+        if (only != null) {
+            query.where(space.id.value.eq(only.value()));
+        }
+        List<SpaceRow> spaces = query.orderBy(space.name.asc()).fetch();
         if (spaces.isEmpty()) {
             return List.of();
         }
         List<String> ids = spaces.stream().map(row -> row.id().value()).toList();
-        Map<SpaceId, List<UserId>> members = membersOf(ids);
+        Map<SpaceId, List<SpaceMemberView>> members = membersOf(ids);
         Map<SpaceId, List<StageView>> stages = stagesOf(ids);
         Set<String> pinned = pinnedAmong(me, ids);
 
@@ -63,13 +79,14 @@ public class SpaceQueryRepositoryImpl implements SpaceQueryRepository {
     public record SpaceRow(SpaceId id, SpaceKey key, String name, String desc, Instant archivedAt) {
     }
 
-    private Map<SpaceId, List<UserId>> membersOf(List<String> spaceIds) {
+    private Map<SpaceId, List<SpaceMemberView>> membersOf(List<String> spaceIds) {
         QSpace space = QSpace.space;
         QSpaceMember member = QSpaceMember.spaceMember;
         return queryFactory.from(space)
                 .join(space.members, member)
                 .where(space.id.value.in(spaceIds))
-                .transform(GroupBy.groupBy(space.id).as(GroupBy.list(member.userId)));
+                .transform(GroupBy.groupBy(space.id).as(GroupBy.list(
+                        Projections.constructor(SpaceMemberView.class, member.userId, member.role))));
     }
 
     /// 스테이지는 저장된 순서(position)대로 읽는다.
