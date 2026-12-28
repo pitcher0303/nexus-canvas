@@ -36,6 +36,7 @@ DDD 패턴을 그대로 지키는 것보다 **성능에 영향이 없는가**를
   - 모양: `@OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)` + `@JoinColumn(name = "루트_id", nullable = false)`. 단방향이다(자식에 `@ManyToOne`을 두지 않는다). 순서가 의미 있으면 `@OrderColumn(name = "position")`.
   - 자식 엔티티: 키는 내부 `Long`(`IDENTITY`)으로 충분하다. 다른 애그리거트가 ID로 가리키는 것(예: `Stage`의 `StageId`)만 도메인 ID를 둔다. 생성자는 package-private으로 두어 루트만 만들게 하고, 바꾸는 메서드도 package-private으로 둔다.
   - 자식은 루트를 거쳐서만 읽고 쓴다. 자식 전용 저장소를 만들지 않는다.
+- **컬렉션은 수정할 수 없는 뷰로만 내보낸다.** 루트의 컬렉션 필드는 Lombok `@Getter`가 만든 getter를 쓰지 않고, 직접 쓴 getter가 `Collections.unmodifiableList(...)`(비어 있으면 `Collections.emptyList()`)를 돌려준다(`Space.getMembers()`, `Space.getStages()`가 기준). 밖에서 `add`·`remove`로 불변식을 우회하지 못하게 하려는 것이다. 바꾸는 일은 루트의 의도 메서드로만 한다. 새 컬렉션 필드도 같은 방식으로 만든다.
 - `@Embeddable`은 값 하나(`Color`, `SpaceKey`, `DateRange` 등)를 담는 `@Embedded` 필드에만 쓴다.
 - 애그리거트 사이는 1.1대로 ID로만 잇고 연관관계 어노테이션을 쓰지 않는다. `@OneToMany`는 한 애그리거트 안에서만 쓴다.
 
