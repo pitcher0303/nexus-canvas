@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -44,11 +45,19 @@ public class Space {
     @JoinColumn(name = "space_id", nullable = false)
     private List<SpaceMember> members = new ArrayList<>();
 
+    public List<SpaceMember> getMembers() {
+        return members.isEmpty() ? Collections.emptyList() : Collections.unmodifiableList(members);
+    }
+
     /// 목록 순서가 곧 스테이지 순서
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "space_id", nullable = false)
     @OrderColumn(name = "position")
     private List<Stage> stages = new ArrayList<>();
+
+    public List<Stage> getStages() {
+        return stages.isEmpty() ? Collections.emptyList() : Collections.unmodifiableList(stages);
+    }
 
     /// 값이 있으면 보관된 스페이스. 지우지 않고 읽기 전용으로 남긴다 (키는 계속 쓰는 것으로 본다)
     private Instant archivedAt;
