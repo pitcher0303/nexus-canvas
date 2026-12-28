@@ -1,0 +1,215 @@
+package com.nexus.canvas.infrastructure.query.messaging;
+
+import com.nexus.canvas.application.file.FileView;
+import com.nexus.canvas.application.messaging.query.ChannelView;
+import com.nexus.canvas.application.messaging.query.ChatQueryRepository;
+import com.nexus.canvas.application.messaging.query.MessageCursor;
+import com.nexus.canvas.application.messaging.query.MessageView;
+import com.nexus.canvas.domain.file.FileId;
+import com.nexus.canvas.domain.file.QStoredFile;
+import com.nexus.canvas.domain.identity.UserId;
+import com.nexus.canvas.domain.messaging.ChannelId;
+import com.nexus.canvas.domain.messaging.ChannelType;
+import com.nexus.canvas.domain.messaging.MessageId;
+import com.nexus.canvas.domain.messaging.QChannel;
+import com.nexus.canvas.domain.messaging.QChannelMember;
+import com.nexus.canvas.domain.messaging.QMessage;
+import com.nexus.canvas.domain.messaging.QMessageFile;
+import com.nexus.canvas.domain.messaging.QMessageLink;
+import com.nexus.canvas.domain.messaging.SharedFrom;
+import com.nexus.canvas.domain.space.SpaceId;
+import com.nexus.canvas.domain.work.NodeId;
+import com.nexus.canvas.domain.work.QNode;
+import com.nexus.canvas.infrastructure.query.file.FileRow;
+import com.querydsl.core.BooleanBuilder;
+import com.querydsl.core.group.GroupBy;
+import com.querydsl.core.types.ConstructorExpression;
+import com.querydsl.core.types.Projections;
+import com.querydsl.core.types.dsl.Expressions;
+import com.querydsl.core.types.dsl.NumberExpression;
+import com.querydsl.jpa.JPAExpressions;
+import com.querydsl.jpa.impl.JPAQueryFactory;
+import lombok.AllArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Slice;
+import org.springframework.data.domain.SliceImpl;
+import org.springframework.stereotype.Repository;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
+
+@AllArgsConstructor
+@Repository
+public class ChatQueryRepositoryImpl implements ChatQueryRepository {
+    private static final QMessage message = QMessage.message;
+
+    private final JPAQueryFactory queryFactory;
+
+    @Override
+    public List<ChannelView> findChannels(UserId me) {
+        QChannel channel = QChannel.channel;
+        QChannelMember mine = QChannelMember.channelMember;
+        QNode node = QNode.node;
+
+        List<ChannelRow> rows = queryFactory
+                .select(Projections.constructor(ChannelRow.class,
+                        channel.id, channel.type, channel.spaceId, channel.name, channel.nodeId, channel.closed,
+                        node.title, mine.unreadCount, mine.muted, mine.hidden))
+                .from(mine)
+                .join(channel).on(channel.id.value.eq(mine.channelId.value))
+                .leftJoin(node).on(node.id.value.eq(channel.nodeId.value))
+                .where(mine.userId.value.eq(me.value()),
+                        channel.type.ne(ChannelType.THREAD).or(node.deletedAt.isNull()))
+                .fetch();
+        Map<ChannelId, List<UserId>> members = membersOf(rows.stream().map(row -> row.id().value()).toList());
+
+        return rows.stream()
+                .map(row -> new ChannelView(
+                        row.id(), row.type(), row.spaceId(),
+                        row.type() == ChannelType.THREAD ? row.nodeTitle() : row.name(),
+                        row.nodeId(),
+                        Boolean.TRUE.equals(row.closed()),
+                        members.getOrDefault(row.id(), List.of()),
+                        row.unread() == null ? 0 : row.unread(),
+                        Boolean.TRUE.equals(row.muted()),
+                        Boolean.TRUE.equals(row.hidden())))
+                .toList();
+    }
+
+    public record ChannelRow(ChannelId id, ChannelType type, SpaceId spaceId, String name, NodeId nodeId,
+                              Boolean closed, String nodeTitle, Integer unread, Boolean muted, Boolean hidden) {
+    }
+
+    @Override
+    public Slice<MessageView> findMessages(ChannelId channelId, MessageCursor before, int size) {
+        BooleanBuilder where = new BooleanBuilder(message.channelId.value.eq(channelId.value()));
+        if (before != null) {
+            where.and(message.at.lt(before.at())
+                    .or(message.at.eq(before.at()).and(message.id.value.lt(before.id().value()))));
+        }
+        List<MessageRow> rows = queryFactory.select(messageRow())
+                .from(message)
+                .where(where)
+                .orderBy(message.at.desc(), message.id.value.desc())
+                .limit(size + 1L)
+                .fetch();
+        boolean hasNext = rows.size() > size;
+        List<MessageView> views = new ArrayList<>(assemble(hasNext ? rows.subList(0, size) : rows));
+        Collections.reverse(views);
+        return new SliceImpl<>(views, PageRequest.of(0, size), hasNext);
+    }
+
+    @Override
+    public List<MessageView> searchMessages(UserId me, String keyword, int limit) {
+        QChannelMember mine = QChannelMember.channelMember;
+        List<MessageRow> rows = queryFactory.select(messageRow())
+                .from(message)
+                .where(message.channelId.value.in(JPAExpressions.select(mine.channelId.value).from(mine)
+                                .where(mine.userId.value.eq(me.value()))),
+                        message.deletedAt.isNull(),
+                        message.body.containsIgnoreCase(keyword))
+                .orderBy(message.at.desc(), message.id.value.desc())
+                .limit(limit)
+                .fetch();
+        return assemble(rows);
+    }
+
+    private Map<ChannelId, List<UserId>> membersOf(List<String> channelIds) {
+        if (channelIds.isEmpty()) {
+            return Map.of();
+        }
+        QChannelMember member = new QChannelMember("allMembers");
+        return queryFactory.from(member)
+                .where(member.channelId.value.in(channelIds))
+                .transform(GroupBy.groupBy(member.channelId).as(GroupBy.list(member.userId)));
+    }
+
+    public record MessageRow(MessageId id, ChannelId channelId, UserId authorId, Instant at, String body,
+                              MessageId replyTo, NodeId fromThreadNodeId, Instant deletedAt,
+                              SharedFrom sharedFrom) {
+    }
+
+    private ConstructorExpression<MessageRow> messageRow() {
+        return Projections.constructor(MessageRow.class,
+                message.id, message.channelId, message.authorId, message.at, message.body,
+                message.replyTo, message.fromThreadNodeId, message.deletedAt, message.sharedFrom);
+    }
+
+    /// 메시지 줄에 파일·연결·읽은 수를 붙여 View로 만든다. 같은 순서(rows 순서)로 돌려준다.
+    private List<MessageView> assemble(List<MessageRow> rows) {
+        if (rows.isEmpty()) {
+            return List.of();
+        }
+        List<String> ids = rows.stream().map(row -> row.id().value()).toList();
+        List<String> channelIds = rows.stream().map(row -> row.channelId().value()).distinct().toList();
+        Map<MessageId, List<FileId>> fileIdsByMessage = fileIdsOf(ids);
+        Map<FileId, FileView> files = filesOf(fileIdsByMessage);
+        Map<MessageId, List<NodeId>> links = linksOf(ids);
+        Map<ChannelId, List<Instant>> reads = lastReadsOf(channelIds);
+
+        return rows.stream().map(row -> {
+            boolean deleted = row.deletedAt() != null;
+            List<FileView> messageFiles = deleted ? List.of() : fileIdsByMessage
+                    .getOrDefault(row.id(), List.of()).stream()
+                    .map(files::get)
+                    .filter(Objects::nonNull)
+                    .toList();
+            int readBy = (int) reads.getOrDefault(row.channelId(), List.of()).stream()
+                    .filter(lastRead -> !lastRead.isBefore(row.at())).count();
+            return new MessageView(
+                    row.id(), row.channelId(), row.authorId(), row.at(),
+                    deleted ? "" : row.body(),
+                    messageFiles,
+                    row.replyTo(), row.fromThreadNodeId(), row.sharedFrom(),
+                    deleted ? List.of() : links.getOrDefault(row.id(), List.of()),
+                    readBy,
+                    deleted);
+        }).toList();
+    }
+
+    /// 메시지별 파일 ID (붙인 순서)
+    private Map<MessageId, List<FileId>> fileIdsOf(List<String> messageIds) {
+        QMessageFile messageFile = QMessageFile.messageFile;
+        NumberExpression<Integer> position = Expressions.numberTemplate(Integer.class, "index({0})", messageFile);
+        return queryFactory.from(message)
+                .join(message.files, messageFile)
+                .where(message.id.value.in(messageIds))
+                .orderBy(message.id.value.asc(), position.asc())
+                .transform(GroupBy.groupBy(message.id).as(GroupBy.list(messageFile.fileId)));
+    }
+
+    private Map<FileId, FileView> filesOf(Map<MessageId, List<FileId>> fileIdsByMessage) {
+        List<String> fileIds = fileIdsByMessage.values().stream()
+                .flatMap(List::stream).map(FileId::value).distinct().toList();
+        if (fileIds.isEmpty()) {
+            return Map.of();
+        }
+        QStoredFile file = QStoredFile.storedFile;
+        return queryFactory.select(FileRow.projection(file))
+                .from(file)
+                .where(file.id.value.in(fileIds))
+                .fetch().stream()
+                .collect(Collectors.toMap(FileRow::id, FileRow::toView));
+    }
+
+    private Map<MessageId, List<NodeId>> linksOf(List<String> messageIds) {
+        QMessageLink link = QMessageLink.messageLink;
+        return queryFactory.from(message)
+                .join(message.links, link)
+                .where(message.id.value.in(messageIds))
+                .transform(GroupBy.groupBy(message.id).as(GroupBy.list(link.nodeId)));
+    }
+
+    /// 방마다 멤버들의 마지막 읽은 시각 (읽은 적 없는 멤버는 뺀다). readBy 계산에 쓴다.
+    private Map<ChannelId, List<Instant>> lastReadsOf(List<String> channelIds) {
+        QChannelMember member = new QChannelMember("readers");
+        return queryFactory.from(member)
+                .where(member.channelId.value.in(channelIds), member.lastReadAt.isNotNull())
+                .transform(GroupBy.groupBy(member.channelId).as(GroupBy.list(member.lastReadAt)));
+    }
+}
