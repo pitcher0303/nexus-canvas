@@ -1,0 +1,59 @@
+package com.nexus.canvas.infrastructure.storage.s3;
+
+import com.nexus.canvas.application.file.FileStorage;
+import com.nexus.canvas.application.file.StoredContent;
+import com.nexus.canvas.domain.common.DomainException;
+import lombok.AllArgsConstructor;
+import software.amazon.awssdk.core.ResponseInputStream;
+import software.amazon.awssdk.core.sync.RequestBody;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+import software.amazon.awssdk.services.s3.model.GetObjectResponse;
+import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
+import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+
+import java.io.InputStream;
+
+/// S3 호환 저장소(Garage)에 파일 내용을 읽고 쓰는 [FileStorage] 구현.
+@AllArgsConstructor
+public class S3FileStorage implements FileStorage {
+    private final S3StorageProperties properties;
+    private final S3Client s3Client;
+
+    @Override
+    public void put(String key, InputStream content, long length, String contentType) {
+        PutObjectRequest request = PutObjectRequest.builder()
+                .bucket(this.properties.getBucket())
+                .key(key)
+                .contentType(contentType)
+                .contentLength(length)
+                .build();
+        this.s3Client.putObject(request, RequestBody.fromInputStream(content, length));
+    }
+
+    @Override
+    public StoredContent get(String key) {
+        GetObjectRequest request = GetObjectRequest.builder()
+                .bucket(this.properties.getBucket())
+                .key(key)
+                .build();
+        try {
+            ResponseInputStream<GetObjectResponse> response = this.s3Client.getObject(request);
+            GetObjectResponse head = response.response();
+            long length = head.contentLength() == null ? -1L : head.contentLength();
+            return new StoredContent(response, length, head.contentType());
+        } catch (NoSuchKeyException e) {
+            throw new DomainException.NotFound("파일을 찾을 수 없습니다");
+        }
+    }
+
+    /// 없는 키를 지워도 S3는 오류 없이 끝난다.
+    @Override
+    public void delete(String key) {
+        this.s3Client.deleteObject(DeleteObjectRequest.builder()
+                .bucket(this.properties.getBucket())
+                .key(key)
+                .build());
+    }
+}
