@@ -320,15 +320,18 @@ file ◀── messaging, work (FileId만 참조)
 | id | FocusId | |
 | ownerId | UserId | 본인만 읽고 쓴다 |
 | title | String | 앞뒤 공백 제거 |
-| period | FocusPeriod (VO) | date, end?. end ≤ date면 end = null (하루짜리). `end()` = end ?? date |
+| period | FocusPeriod (VO) | date, end?. end가 date보다 늦지 않으면 end = null (하루짜리). 마지막 날은 `lastDay()` = end ?? date |
 | done | boolean | |
-| nodeIds | Set&lt;NodeId&gt; | 중복 없음. 노드는 ID로만 참조 |
-| memo | Markdown? | |
+| nodes | List&lt;FocusNode&gt; (E) | 연결한 노드. 중복 없음, `getNodeIds()`로 읽는다. 노드는 ID로만 참조 |
+| memo | String? | 마크다운. 비어 있으면 null |
 | checklist | List&lt;ChecklistItem&gt; (E) | id, text, done. 통째로 교체, 빈 text는 뺀다 |
 
-- **메서드**: `moveTo(date)`(기간이면 길이 유지 = `moveTodo`), `isOverdue(today)`, `link(nodeIds)`.
-- **FocusFactory / 도메인 서비스** `addTodo`: 제목 속 노드 참조(`#[NX-12](id)`)도 연결로 넣는다(`referencedNodeIds`, 프론트의 `nodeIdsInText`가 하던 일). 같은 주인·같은 날·같은 제목의 미완료 Focus가 있으면 새로 만들지 않고 연결만 합친다(`duplicated`). 중복 확인이 필요하므로 Repository에서 후보를 찾아 넘긴다.
-- `overdueToToday`: 내 밀린 Focus 전부를 `moveTo(today)`. "오늘"은 서버 시간대(Asia/Seoul)로 정하고 `Clock`을 주입해 테스트한다.
+- **저장**: `focuses`, `focus_nodes`, `focus_checklist_items`(둘 다 `position`으로 순서 유지). `@Version`은 두지 않는다(한 사람이 쓰는 작은 묶음).
+- **메서드**: `rename`, `complete`/`reopen`, `moveTo(date)`(기간이면 길이 유지 = `moveTodo`), `changePeriod(date, end)`, `changeMemo`, `link(nodeIds)`(더하기), `replaceNodes(nodeIds)`(바꾸기), `replaceChecklist(drafts)`, `isOverdue(today)`, `requireOwner(actor)`(아니면 403).
+- **체크리스트 교체**: 이미 있는 id는 같은 항목으로 보고 내용만 고친다. 없거나 모르는 id는 새 항목이 되고 id는 서버가 새로 만든다(응답으로 돌려준다).
+- **FocusFactory (도메인 서비스)** `add`: 제목 속 노드 참조(`#[NX-12](id)`)도 연결로 넣는다(`Markdown.referencedNodeIds`, 프론트의 `nodeIdsInText`가 하던 일). 같은 주인·같은 날(시작일)·같은 제목의 미완료 Focus가 있으면 새로 만들지 않고 연결만 합친다(`AddResult.duplicated`). 중복 확인이 필요하므로 서비스가 `findOpenByOwnerAndDate`로 후보를 찾아 넘긴다.
+- **밀린 것 오늘로**: 서비스가 `findOverdueByOwner(owner, today)`로 찾아 각각 `moveTo(today)`한다. "오늘"은 서버 시간대(Asia/Seoul)로 정하고 `Clock`을 주입한다.
+- **권한**: 본인 것만 읽고 쓴다. 서비스가 `requireOwner`로 확인한다. 노드를 연결할 때 그 노드가 내가 멤버인 스페이스의 것인지도 서비스가 확인한다.
 
 ### 4.5 messaging
 
