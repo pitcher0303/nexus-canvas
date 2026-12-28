@@ -4,10 +4,8 @@ import com.nexus.canvas.domain.common.Color;
 import com.nexus.canvas.domain.common.DomainException;
 import java.util.List;
 
-/**
- * 스테이지 색 팔레트 (웹앱 domain/statusColors.ts와 같은 값).
- * 목록 밖의 값은 버린다. 색이 없으면 화면이 순서에 따라 기본색을 쓴다.
- */
+/// 스테이지 색 팔레트 (웹앱 domain/statusColors.ts와 같은 값).
+/// 목록 밖의 값은 버린다. 색이 없으면 화면이 순서에 따라 기본색을 쓴다.
 public final class StageColors {
 
     public static final List<Color> PALETTE = List.of(
@@ -25,12 +23,12 @@ public final class StageColors {
     private StageColors() {
     }
 
-    /** 팔레트에 있는 색이면 그대로, 아니면 null (기본색 사용) */
+    /// 팔레트에 있는 색이면 그대로, 아니면 null (기본색 사용)
     public static Color sanitize(Color color) {
         return color != null && PALETTE.contains(color) ? color : null;
     }
 
-    /** 글자로 받은 색을 팔레트에서 찾는다. 형식이 틀리거나 팔레트 밖이면 null */
+    /// 글자로 받은 색을 팔레트에서 찾는다. 형식이 틀리거나 팔레트 밖이면 null
     public static Color parse(String raw) {
         if (raw == null || raw.isBlank()) {
             return null;

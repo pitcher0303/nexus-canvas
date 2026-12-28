@@ -5,9 +5,7 @@ import com.nexus.canvas.domain.common.UuidV7Creator;
 import jakarta.persistence.Embeddable;
 import java.io.Serializable;
 
-/**
- * 스테이지(노드 보드 컬럼) ID. 스페이스 안에서 유일하다.
- */
+/// 스테이지(노드 보드 컬럼) ID. 스페이스 안에서 유일하다.
 @Embeddable
 public record StageId(String value) implements Serializable {
 

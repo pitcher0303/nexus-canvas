@@ -6,9 +6,7 @@ import jakarta.persistence.Embeddable;
 
 import java.io.Serializable;
 
-/**
- * 스페이스 내부 ID. 표시 키(SpaceKey)와 무관하다.
- */
+/// 스페이스 내부 ID. 표시 키(SpaceKey)와 무관하다.
 @Embeddable
 public record SpaceId(String value) implements Serializable {
 

@@ -14,10 +14,8 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/**
- * 스페이스 멤버. Space 안의 엔티티이고, 사용자는 ID로만 가리킨다.
- * 같은 사용자가 두 번 들어가지 않게 하는 것은 Space가 맡는다.
- */
+/// 스페이스 멤버. Space 안의 엔티티이고, 사용자는 ID로만 가리킨다.
+/// 같은 사용자가 두 번 들어가지 않게 하는 것은 Space가 맡는다.
 @Entity
 @Table(name = "space_members")
 @Getter

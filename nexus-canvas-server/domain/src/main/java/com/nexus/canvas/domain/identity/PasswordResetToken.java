@@ -15,11 +15,9 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/**
- * 비밀번호 재설정 토큰 (애그리거트 루트). 짧게 살고 자주 생기므로 User 밖에 둔다 (1.1).
- * 1회용이고 유효 시간은 1시간이다. 원문 토큰은 저장하지 않고 해시만 저장한다
- * (해시 계산은 애플리케이션 층이 한다).
- */
+/// 비밀번호 재설정 토큰 (애그리거트 루트). 짧게 살고 자주 생기므로 User 밖에 둔다 (1.1).
+/// 1회용이고 유효 시간은 1시간이다. 원문 토큰은 저장하지 않고 해시만 저장한다
+/// (해시 계산은 애플리케이션 층이 한다).
 @Entity
 @Table(name = "password_reset_tokens",
         uniqueConstraints = @UniqueConstraint(columnNames = "token_hash"))
@@ -43,7 +41,7 @@ public class PasswordResetToken {
     @Column(nullable = false)
     private Instant expiresAt;
 
-    /** 값이 있으면 이미 쓴 토큰 */
+    /// 값이 있으면 이미 쓴 토큰
     private Instant usedAt;
 
     public static PasswordResetToken issue(UserId userId, String tokenHash, Instant now) {
@@ -67,7 +65,7 @@ public class PasswordResetToken {
         return !isUsed() && !isExpired(now);
     }
 
-    /** 토큰을 쓴다. 이미 썼거나 만료됐으면 400. */
+    /// 토큰을 쓴다. 이미 썼거나 만료됐으면 400.
     public void use(Instant now) {
         if (isUsed()) {
             throw new DomainException.Invalid("이미 사용한 재설정 링크입니다");

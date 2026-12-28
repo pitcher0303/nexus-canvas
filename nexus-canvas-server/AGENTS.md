@@ -25,6 +25,7 @@ Spring Boot 4.2 + Java 25, Maven 멀티 모듈. 공통 규칙은 루트 `../AGEN
 
 - domain 모듈은 Spring Bean·웹 타입을 모른다.
 - **`@ElementCollection`·`@CollectionTable`은 쓰지 않는다.** 애그리거트 안의 컬렉션은 자식 `@Entity` + `@OneToMany(cascade = ALL, orphanRemoval = true)` + `@JoinColumn`으로 잇는다 (`domain-model.md` 1.2).
+- **문서 주석(javadoc)은 마크다운으로 쓴다.** `/** ... */` 대신 `///`로 시작하는 줄을 쓴다 (Java 23+ JEP 467). HTML 태그(`<p>`, `<ul>`, `<li>`, `<code>`)와 `{@link}`·`{@code}`는 쓰지 않고, 목록은 `- `, 코드는 백틱, 링크는 `[Space]`·`[#메서드]`로 쓴다 (`domain-model.md` 1.4).
 - **도메인 단위 테스트(엔티티·값 객체·애그리거트 메서드)는 만들지 않는다.** 새 규칙을 옮길 때도 테스트를 같이 쓰지 않는다. 필요하면 개발자가 요청한다 (`domain-model.md` 1.3).
 - 오류 응답은 `{ "message": "사람이 읽을 문장" }` + 상태 코드 (400, 401, 403, 404, 409).
 - 결정이 바뀌면 코드와 함께 `domain-model.md` 9장을 고친다. 정하지 않은 것은 임의로 정하지 말고 질문으로 남긴다.

@@ -4,9 +4,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import java.time.LocalDate;
 
-/**
- * 시작일 ≤ 종료일인 기간 (스프린트 등). 둘 다 필요하다.
- */
+/// 시작일 ≤ 종료일인 기간 (스프린트 등). 둘 다 필요하다.
 @Embeddable
 public record DateRange(
         @Column(name = "start_date", nullable = false) LocalDate start,

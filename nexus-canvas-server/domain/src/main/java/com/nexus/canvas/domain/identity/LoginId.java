@@ -5,10 +5,8 @@ import jakarta.persistence.Embeddable;
 import java.io.Serializable;
 import java.util.regex.Pattern;
 
-/**
- * 로그인 아이디. 대소문자를 구분하지 않으므로 소문자로 저장한다.
- * 영문 소문자·숫자·'.'·'_'·'-' 3~20자. 유일 검사는 저장소가 한다.
- */
+/// 로그인 아이디. 대소문자를 구분하지 않으므로 소문자로 저장한다.
+/// 영문 소문자·숫자·'.'·'_'·'-' 3~20자. 유일 검사는 저장소가 한다.
 @Embeddable
 public record LoginId(String value) implements Serializable {
 

@@ -13,10 +13,8 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/**
- * 스페이스가 예전에 쓰던 키 한 줄. 예전 표시 키(OLD-104)로 들어오는 주소·검색을
- * 새 노드로 넘기는 데 쓴다. Space 안의 엔티티다.
- */
+/// 스페이스가 예전에 쓰던 키 한 줄. 예전 표시 키(OLD-104)로 들어오는 주소·검색을
+/// 새 노드로 넘기는 데 쓴다. Space 안의 엔티티다.
 @Entity
 @Table(name = "space_key_history")
 @Getter

@@ -5,9 +5,7 @@ import com.nexus.canvas.domain.common.UuidV7Creator;
 import jakarta.persistence.Embeddable;
 import java.io.Serializable;
 
-/**
- * 비밀번호 재설정 토큰 ID.
- */
+/// 비밀번호 재설정 토큰 ID.
 @Embeddable
 public record PasswordResetTokenId(String value) implements Serializable {
 

@@ -12,10 +12,8 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/**
- * 스프린트 (애그리거트 루트). 기간은 시작 ≤ 종료.
- * 삭제할 때 노드를 어떻게 할지(keep / next / backlog)는 work 쪽 도메인 서비스가 정한다.
- */
+/// 스프린트 (애그리거트 루트). 기간은 시작 ≤ 종료.
+/// 삭제할 때 노드를 어떻게 할지(keep / next / backlog)는 work 쪽 도메인 서비스가 정한다.
 @Entity
 @Table(name = "sprints")
 @Getter

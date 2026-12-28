@@ -6,9 +6,7 @@ import jakarta.persistence.Embeddable;
 
 import java.io.Serializable;
 
-/**
- * 스페이스 개인 설정 ID.
- */
+/// 스페이스 개인 설정 ID.
 @Embeddable
 public record SpacePreferenceId(String value) implements Serializable {
 

@@ -13,12 +13,10 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/**
- * 스페이스에 대한 한 사람의 개인 설정 (애그리거트 루트). 지금은 즐겨찾기(pinned)뿐이다.
- * 사람마다 따로이고 자주 바뀌므로 Space 밖에 둔다 (Space의 버전 충돌을 피한다).
- * 행이 없으면 설정이 없는 것(즐겨찾기 아님)이다.
- * 멤버만 즐겨찾기할 수 있다는 규칙은 Space를 아는 애플리케이션 서비스가 확인한다.
- */
+/// 스페이스에 대한 한 사람의 개인 설정 (애그리거트 루트). 지금은 즐겨찾기(pinned)뿐이다.
+/// 사람마다 따로이고 자주 바뀌므로 Space 밖에 둔다 (Space의 버전 충돌을 피한다).
+/// 행이 없으면 설정이 없는 것(즐겨찾기 아님)이다.
+/// 멤버만 즐겨찾기할 수 있다는 규칙은 Space를 아는 애플리케이션 서비스가 확인한다.
 @Entity
 @Table(name = "space_preferences",
         uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "space_id"}))

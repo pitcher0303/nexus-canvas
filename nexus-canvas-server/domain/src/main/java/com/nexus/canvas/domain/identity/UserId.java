@@ -6,9 +6,7 @@ import jakarta.persistence.Embeddable;
 
 import java.io.Serializable;
 
-/**
- * 사용자 내부 ID. 아무 문자열이면 된다 (표시용 값이 아니다).
- */
+/// 사용자 내부 ID. 아무 문자열이면 된다 (표시용 값이 아니다).
 @Embeddable
 public record UserId(String value) implements Serializable {
 

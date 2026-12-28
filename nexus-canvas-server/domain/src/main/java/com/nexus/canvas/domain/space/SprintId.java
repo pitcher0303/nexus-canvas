@@ -6,9 +6,7 @@ import jakarta.persistence.Embeddable;
 
 import java.io.Serializable;
 
-/**
- * 스프린트 ID.
- */
+/// 스프린트 ID.
 @Embeddable
 public record SprintId(String value) implements Serializable {
 

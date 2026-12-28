@@ -5,9 +5,7 @@ import com.nexus.canvas.domain.messaging.MessageId;
 import com.nexus.canvas.domain.space.SpaceId;
 import com.nexus.canvas.domain.space.StageId;
 
-/**
- * 노드를 만들 때 받는 값. priority가 null이면 MID, period가 null이면 기간 없음.
- */
+/// 노드를 만들 때 받는 값. priority가 null이면 MID, period가 null이면 기간 없음.
 public record NodeDraft(
         SpaceId spaceId,
         NodeId parentId,
