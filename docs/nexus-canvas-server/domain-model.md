@@ -482,6 +482,7 @@ file ◀── messaging, work (FileId만 참조)
 - 첨부 이벤트(`NodeEvent`의 `FileAttached`, `FileDetached`, `FileHidden`)는 `NodeAttachment`·`NodeFileHidden`이 직접 기록하고 저장·삭제할 때 Spring Data가 발행한다. `NodeActivityListener`가 같은 방식(BEFORE_COMMIT)으로 받는다.
 - 응답에 결과가 들어가야 하는 것(StagesReplaced → `moved`, SprintRemoved → `changed`)은 이벤트로 미루지 말고 애플리케이션 서비스가 같은 트랜잭션에서 바로 부른다. 이벤트는 실시간 알림용으로만 낸다.
 - 웹소켓 발송은 커밋 뒤(`AFTER_COMMIT`)에 한다. 롤백된 변경이 화면에 가지 않게.
+- **나중에 비동기로 바꾼다면 (참고, 지금은 하지 않는다)**: 지금 리스너는 모두 같은 프로세스·같은 트랜잭션이다. 컨텍스트 사이를 맞춰야 하는 요구(예: 노드 완료에 스레드를 맞추기)가 다시 나오면 단계적으로 간다. 1) `@TransactionalEventListener(AFTER_COMMIT)` + 비동기 실행(결과적 일관성), 2) 유실이 문제면 이벤트를 DB에 남기는 아웃박스(재시도·재발행), 3) 서비스를 나누거나 소비자가 크게 늘면 Kafka(아웃박스를 읽어 발행). Kafka는 DB 커밋과 발행이 한 트랜잭션이 아니라 아웃박스가 사실상 필요하고, 소비자는 멱등이어야 하며(이벤트 ID), 같은 노드의 순서는 `nodeId`로 파티션을 잡아 지킨다. 활동 기록·색인처럼 같은 트랜잭션이어야 하는 것은 계속 `BEFORE_COMMIT`이다. 이벤트는 이미 불변 `record`이고 행동한 사람·시각을 담고 있어 내보내기 쉽다.
 
 ## 7. API → 애그리거트 대응 (요약)
 
