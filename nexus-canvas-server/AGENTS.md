@@ -1,0 +1,29 @@
+# nexus-canvas-server: AI 작업 안내
+
+Spring Boot 4.2 + Java 25, Maven 멀티 모듈. 공통 규칙은 루트 `../AGENTS.md`.
+도메인 모델·결정은 `../docs/nexus-canvas-server/domain-model.md`, API 경로·응답은 `../docs/nexus-canvas-server/backend-api.md`.
+
+## 현재 상태
+
+- 부모 pom(`packaging pom`, `${revision}`)에 모듈 `domain`, `infrastructure`가 있다. 쓰는 라이브러리: Lombok, MapStruct, QueryDSL(JPA), uuid-creator.
+- 실행 모듈(REST + WebSocket)과 예약 작업(마감 알림·메일) 모듈은 나중에 만든다.
+- **모듈과 폴더는 개발자가 직접 만든다.** 새 모듈이 필요하면 만들지 말고 제안한다. 모듈 나누기 예시는 `domain-model.md` 8장(참고용).
+- 기본 패키지 `com.nexus.canvas`.
+
+## 설계 원칙 (자세한 것은 domain-model.md)
+
+- DDD. 애그리거트끼리는 ID로만 참조한다. 컨텍스트: identity, space, work, focus, messaging, file, notification.
+- 노드는 내부 ID(`NodeId`)와 표시 키(`NX-104` = 스페이스 키 + 번호)를 나눈다. 스페이스 키는 바뀔 수 있다.
+- 노드 트리 규칙(상위 재오픈, 형제 순서, 하위 기간 이동)은 도메인 서비스 `NodeTree`. 웹 `nodeRules.ts`가 기준이다.
+- 삭제는 소프트 삭제. 노드는 되살리기가 있고 1개월 뒤 batch가 영구 삭제한다.
+- 메시지 본문의 멘션·노드 언급은 ID를 넣어 저장한다 (`@[이름](id)`, `#[NX-104](id)`).
+- 인증은 서버 세션 + OAuth2/OIDC(Keycloak 먼저). admin 역할은 서버가 준다.
+- 파일은 S3 호환(Garage)이고 포트 `FileStorage` 뒤에 둔다. 메일 서버 등 설정은 property로 받는다.
+- 응답 모양은 웹 `types.ts`를 따른다. 애그리거트를 그대로 직렬화하지 말고 DTO로 바꾼다.
+
+## 규칙
+
+- domain 모듈은 Spring Bean·웹 타입을 모른다. 규칙 테스트는 Spring 없이 돈다.
+- 웹의 `nodeRules.test.ts`·`todoRules.test.ts` 예시를 JUnit으로 옮겨 같은 결과를 확인한다.
+- 오류 응답은 `{ "message": "사람이 읽을 문장" }` + 상태 코드 (400, 401, 403, 404, 409).
+- 결정이 바뀌면 코드와 함께 `domain-model.md` 9장을 고친다. 정하지 않은 것은 임의로 정하지 말고 질문으로 남긴다.
