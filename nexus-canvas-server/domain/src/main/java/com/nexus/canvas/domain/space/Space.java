@@ -34,6 +34,10 @@ public class Space {
     @JoinColumn(name = "space_id", nullable = false)
     private List<SpaceKeyHistory> keyHistory = new ArrayList<>();
 
+    public List<SpaceKeyHistory> getKeyHistory() {
+        return keyHistory.isEmpty() ? Collections.emptyList() : Collections.unmodifiableList(keyHistory);
+    }
+
     @Column(nullable = false)
     private String name;
 
