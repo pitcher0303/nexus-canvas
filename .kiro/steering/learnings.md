@@ -13,6 +13,12 @@
 - PowerShell 스크립트(`.ps1`)는 실행 정책 때문에 막히고, 한글이 든 스크립트는 인코딩이 깨진다. 한글을 다루는 일괄 수정은 `node 스크립트.js`로 한다.
 - `node`에서 `git`을 파일마다 띄우면 `spawn EPERM`이 난다. `git ls-tree -r`처럼 한 번에 모아서 쓴다.
 
+- **`git log`·`git diff`를 앞 터미널에 그냥 보내지 않는다.** pager(less)가 입력을 기다리며 멈추고, 그 뒤 모든 명령이 안 실행된다. 스크립트에서 파일로 리다이렉트하거나 `git --no-pager`를 쓴다. 이미 멈췄으면 `control_pwsh_process`의 `stop`으로 그 터미널을 닫는다.
+
+## 서버(Maven) 빌드
+- 터미널 기본 JDK는 23이라 `release version 25 not supported`가 난다. 스크립트 맨 위에 `export JAVA_HOME=/c/Users/hchan0303/.jdks/openjdk-25.0.2`와 `export PATH="$JAVA_HOME/bin:$PATH"`를 둔다.
+- `./mvnw -q test-compile`은 7~12분 걸린다. 로그에 `exit=0`이 나올 때까지 로그 파일만 다시 읽는다 (예: `_kiro/compile.sh`, 로그 `_kiro/compile.log`).
+
 ## 공용 실행기
 - `_kiro/task.sh`에 할 일을 쓰고 `& 'C:\Program Files\Git\bin\bash.exe' /c/Users/hchan0303/kiro-workspace/_kiro/run.sh` (로그 `_kiro/run.log`). 저장소 밖(`kiro-workspace/_kiro`)에 있다. 실행 폴더는 `nexus-canvas/nexus-canvas-web`.
 - run.sh는 실행 후 task.sh를 task.done으로 바꾼다. 다시 돌릴 때는 task.sh를 새로 쓴다.
