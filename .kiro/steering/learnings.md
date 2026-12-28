@@ -14,9 +14,8 @@
 - `node`에서 `git`을 파일마다 띄우면 `spawn EPERM`이 난다. `git ls-tree -r`처럼 한 번에 모아서 쓴다.
 
 ## 공용 실행기
-- `_kiro/task.sh`에 할 일을 쓰고 `& 'C:\Program Files\Git\bin\bash.exe' /c/Users/hchan0303/kiro-workspace/_kiro/run.sh` (로그 `_kiro/run.log`). 저장소 밖(`kiro-workspace/_kiro`)에 있다.
+- `_kiro/task.sh`에 할 일을 쓰고 `& 'C:\Program Files\Git\bin\bash.exe' /c/Users/hchan0303/kiro-workspace/_kiro/run.sh` (로그 `_kiro/run.log`). 저장소 밖(`kiro-workspace/_kiro`)에 있다. 실행 폴더는 `nexus-canvas/nexus-canvas-web`.
 - run.sh는 실행 후 task.sh를 task.done으로 바꾼다. 다시 돌릴 때는 task.sh를 새로 쓴다.
-- run.sh 안의 폴더 경로는 `nexus-web`이 아니라 `nexus-canvas/nexus-canvas-web`으로 맞춰야 한다.
 - 폴더 이동·삭제는 IDE·node가 `node_modules`를 잡고 있으면 `Permission denied`로 실패한다.
 
 ## 이 PC

@@ -1,6 +1,6 @@
 # Nexus Canvas 백엔드 도메인 모델 (DDD 초안)
 
-웹앱(`mexus-canvas-web`)이 이미 쓰는 데이터(`src/domain/types.ts`), 규칙(`nodeRules.ts`, `todoRules.ts`), API(``)를 DDD 단위로 다시 나눈 것이다. 모듈·소스 구조는 마지막 장에 가이드만 둔다.
+웹앱(`nexus-canvas-web`)이 이미 쓰는 데이터(`src/domain/types.ts`), 규칙(`nodeRules.ts`, `todoRules.ts`), API(`docs/nexus-canvas-server/backend-api.md`)를 DDD 단위로 다시 나눈 것이다. 모듈·소스 구조는 마지막 장에 가이드만 둔다.
 
 ## 1. 원칙
 

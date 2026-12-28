@@ -1,10 +1,14 @@
-# nexus-server
+# nexus-canvas-server
 
-Spring 기반 Maven 멀티 모듈의 루트. 웹(`nexus-web`) 먼저 진행하고, 백엔드는 그다음에 시작한다.
+Nexus Canvas 백엔드. Spring Boot 4 + Java 25, Maven 멀티 모듈의 루트다. 웹(`../nexus-canvas-web`)이 가짜 API로 먼저 완성되었고, 백엔드는 이제 시작한다.
 
-| 모듈 (예정) | 설명 |
+| 모듈 | 설명 |
 |---|---|
-| `was/` | REST API + WebSocket (채팅·실시간 이벤트) |
-| 그 밖의 실행 모듈 | 알림 메일·마감 알림 같은 예약 작업 등. 백엔드 설계 때 확정 |
+| `domain/` | 도메인 모델(애그리거트·값 객체·도메인 서비스) |
+| `infrastructure/` | JPA 등 외부 연동 구현 |
+| (예정) 실행 모듈 | REST API + WebSocket (채팅·실시간 이벤트) |
+| (예정) 예약 작업 모듈 | 마감 알림, 알림 메일, 삭제된 노드의 영구 삭제(1개월) |
 
-화면이 쓰는 API 경로와 응답 형태는 `../nexus-canvas-web`(가짜 API)와 `docs/frontend/old/react-spec/01-domain-types.md`가 기준이다.
+- 도메인 모델과 결정: [`docs/nexus-canvas-server/domain-model.md`](../docs/nexus-canvas-server/domain-model.md)
+- API 경로와 응답 모양: [`docs/nexus-canvas-server/backend-api.md`](../docs/nexus-canvas-server/backend-api.md). 웹 가짜 API(`../nexus-canvas-web/src/mocks`)가 받는 그대로다.
+- AI 도구용 작업 규칙: `AGENTS.md`

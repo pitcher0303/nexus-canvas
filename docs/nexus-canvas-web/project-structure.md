@@ -1,7 +1,7 @@
 # Nexus Canvas 프로젝트 구조
 
 사내망에서 쓰는 협업 도구. 채팅과 노드(업무 단위, 티켓)를 중심으로 캔버스(칸반), 타임라인(간트·스프린트), 포커스(Todo 캘린더)를 하나로 잇는다.
-이 문서는 지금 코드가 어떻게 나뉘어 있고, 데이터가 어떻게 흐르는지 정리한다. 예전 설계 문서는 `docs/frontend/old/`에 있다.
+이 문서는 지금 코드가 어떻게 나뉘어 있고, 데이터가 어떻게 흐르는지 정리한다. 예전 설계 문서는 `docs/nexus-canvas-web/old/`에 있다.
 
 ## 1. 저장소
 
@@ -10,12 +10,12 @@
 | `../../nexus-canvas-web` | React 웹앱. 지금은 가짜 API(MSW)로 동작한다 |
 | `../../nexus-canvas-server` | Spring 백엔드 자리. Maven 멀티 모듈 루트 (6단계에서 만든다) |
 | `../mockup` | 초기 HTML 목업과 화면 캡처 도구 |
-| `docs/` | 문서. `docs/backend/`(API 명세 `backend-api.md`, 도메인 모델), `docs/frontend/`(이 문서, `old/` = 지난 화면 명세·요구사항 초안·부품 목록) |
+| `docs/` | 문서. `docs/nexus-canvas-server/`(API 명세 `backend-api.md`, 도메인 모델), `docs/nexus-canvas-web/`(이 문서, `old/` = 지난 화면 명세·요구사항 초안·부품 목록), `docs/mockup/`(초기 HTML 목업) |
 | `.kiro/steering/` | 작업 규칙과 진행 메모 (`learnings.md`) |
 
 `.gitignore`는 공통 항목은 최상위에, 도구별 산출물(`dist/`, `coverage/`, `test-results/`)은 각 프로젝트 폴더에 둔다.
 
-## 2. 기술 스택 (nexus-web)
+## 2. 기술 스택 (nexus-canvas-web)
 
 | 분류 | 사용 |
 |---|---|
@@ -104,7 +104,7 @@
 - 데이터는 메모리에만 있다. 새로고침하면 시드 데이터(`mocks/seed/`)로 돌아가고, 올린 파일도 사라진다.
 - 로그인 사용자는 `u1`(`probe`, 프로브, 관리자)로 고정이다.
 
-## 8. 명령 (nexus-web)
+## 8. 명령 (nexus-canvas-web)
 
 | 명령 | 언제 | 하는 일 |
 |---|---|---|

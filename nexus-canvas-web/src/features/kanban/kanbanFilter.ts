@@ -1,4 +1,4 @@
-// 칸반 필터 (docs/frontend/old/react-spec/07-kanban.md KanbanFilterBar). 순수 함수
+// 칸반 필터 (docs/nexus-canvas-web/old/react-spec/07-kanban.md KanbanFilterBar). 순수 함수
 import { addDays, format } from 'date-fns'
 import { rootOf, sprintOf } from '@/domain/nodeRules'
 import type { Node, Priority, Sprint } from '@/domain/types'
