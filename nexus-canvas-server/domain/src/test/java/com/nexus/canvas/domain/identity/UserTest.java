@@ -3,6 +3,7 @@ package com.nexus.canvas.domain.identity;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.nexus.canvas.domain.common.Color;
 import com.nexus.canvas.domain.common.DomainException;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
@@ -112,13 +113,11 @@ class UserTest {
     }
 
     @Test
-    void 색은_rrggbb만_받고_비우면_없음() {
+    void 색을_고르고_null이면_없음() {
         User user = passwordUser();
 
-        user.changeColor("#FF7A59");
-        assertThat(user.getColor()).isEqualTo("#ff7a59");
-
-        assertThatThrownBy(() -> user.changeColor("red")).isInstanceOf(DomainException.Invalid.class);
+        user.changeColor(new Color("#FF7A59"));
+        assertThat(user.getColor()).isEqualTo(new Color("#ff7a59"));
 
         user.changeColor(null);
         assertThat(user.getColor()).isNull();

@@ -1,5 +1,6 @@
 package com.nexus.canvas.domain.identity;
 
+import com.nexus.canvas.domain.common.Color;
 import com.nexus.canvas.domain.common.DomainEvent;
 import com.nexus.canvas.domain.common.DomainException;
 import com.nexus.canvas.domain.common.Guard;
@@ -21,7 +22,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.regex.Pattern;
 import org.springframework.data.domain.AbstractAggregateRoot;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -45,8 +45,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class User extends AbstractAggregateRoot<User> {
 
-    private static final Pattern COLOR = Pattern.compile("^#[0-9a-fA-F]{6}$");
-
     @EmbeddedId
     @AttributeOverride(name = "value", column = @Column(name = "id"))
     private UserId id;
@@ -66,8 +64,10 @@ public class User extends AbstractAggregateRoot<User> {
     @Column(nullable = false)
     private Role role;
 
-    /** 아바타 색 "#rrggbb". null = 고른 색 없음 (기본색은 웹앱이 userId로 계산) */
-    private String color;
+    /** 아바타 색. null = 고른 색 없음 (기본색은 웹앱이 userId로 계산) */
+    @Embedded
+    @AttributeOverride(name = "value", column = @Column(name = "color"))
+    private Color color;
 
     /** 순서 있는 태그. 첫 번째가 대표 태그. 밖으로는 UserTags 값 객체로 내보낸다 (tags()) */
     @Getter(AccessLevel.NONE)
@@ -75,14 +75,14 @@ public class User extends AbstractAggregateRoot<User> {
     @CollectionTable(name = "user_tags", joinColumns = @JoinColumn(name = "user_id"))
     @OrderColumn(name = "position")
     @Column(name = "tag", nullable = false, length = UserTags.MAX_LENGTH)
-    private List<String> tags = new ArrayList<>();
+    private final List<String> tags = new ArrayList<>();
 
     /** bcrypt 해시 (해시는 애플리케이션 층이 만든다). null = 외부 계정으로만 로그인 */
     private String passwordHash;
 
     @ElementCollection
     @CollectionTable(name = "user_identities", joinColumns = @JoinColumn(name = "user_id"))
-    private Set<ExternalIdentity> identities = new HashSet<>();
+    private final Set<ExternalIdentity> identities = new HashSet<>();
 
     /** 값이 있으면 비활성(퇴사). 로그인이 막힌다 */
     private Instant deactivatedAt;
@@ -132,15 +132,9 @@ public class User extends AbstractAggregateRoot<User> {
         this.loginId = Guard.required(loginId, "로그인 ID가 필요합니다");
     }
 
-    /** null이면 고른 색을 지운다. 값이 있으면 #rrggbb 형식만 검사한다 (팔레트는 웹앱이 안다). */
-    public void changeColor(String color) {
-        if (color == null || color.isBlank()) {
-            this.color = null;
-            return;
-        }
-        String trimmed = color.trim();
-        Guard.check(COLOR.matcher(trimmed).matches(), "아바타 색은 #rrggbb 형식입니다");
-        this.color = trimmed.toLowerCase();
+    /** null이면 고른 색을 지운다. 팔레트는 검사하지 않는다 (팔레트는 웹앱이 안다). */
+    public void changeColor(Color color) {
+        this.color = color;
     }
 
     public void changeTags(UserTags tags) {

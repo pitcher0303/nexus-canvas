@@ -98,7 +98,7 @@ file ◀── messaging, work (FileId만 참조)
 | email | String | 연락처이자 비밀번호 재설정 메일을 받는 곳. **검증하지 않는다.** 유일하지 않다. 소문자로 저장 |
 | name | String | |
 | role | Role (`SYSTEM_ADMIN`/`ADMIN`/`USER`) | `SYSTEM_ADMIN`은 맨 처음 가입한 계정 하나. 역할 변경·비활성화 불가 |
-| color | String? | 아바타 색 `#rrggbb`. 없으면 "고른 색 없음"이고 기본색은 웹앱이 `userId`로 계산한다. 서버는 팔레트를 모르고 형식만 검사한다 |
+| color | Color? (VO) | 아바타 색 `#rrggbb`. 없으면(null) "고른 색 없음"이고 기본색은 웹앱이 `userId`로 계산한다. 서버는 팔레트를 모르고 `Color`가 형식만 검사한다 |
 | tags | UserTags (VO) | 순서 있는 목록. 첫 번째 = 대표 태그 |
 | passwordHash | String? | bcrypt 해시. 없으면 외부 계정으로만 로그인하는 계정 |
 | identities | Set&lt;ExternalIdentity&gt; (VO) | (issuer, subject, linkedAt). OAuth2/OIDC 공급자(Keycloak 등)의 계정. 같은 (issuer, subject)는 한 사용자에게만 연결된다 (유일 제약) |
@@ -134,7 +134,7 @@ file ◀── messaging, work (FileId만 참조)
 
 - **불변식**
   - 멤버는 한 명 이상 (`PUT /members` 빈 배열 400).
-  - 스테이지: 한 개 이상, 이름 빈 값 없음, `done` 스테이지는 정확히 하나, color는 정해진 10가지 중 하나(밖이면 버림). 지금 코드는 서버가 `StageColors` 팔레트를 들고 거른다. 사용자 아바타 색처럼 서버는 `#rrggbb` 형식만 검사하고 팔레트는 웹앱만 아는 쪽이 단순하다는 의견이 있어 확정 전이다 (9장 "남은 질문").
+  - 스테이지: 한 개 이상, 이름 빈 값 없음, `done` 스테이지는 정확히 하나, color(`Color` VO)는 정해진 10가지 중 하나(밖이거나 형식이 틀리면 버림). 지금 코드는 서버가 `StageColors` 팔레트를 들고 거른다. 사용자 아바타 색처럼 서버는 `#rrggbb` 형식만 검사하고 팔레트는 웹앱만 아는 쪽이 단순하다는 의견이 있어 확정 전이다 (9장 "남은 질문").
   - 만들 때 기본 스테이지 `todo 할 일` / `doing 진행 중` / `done 완료`, 만든 사람을 멤버로.
 - **메서드**: `create`, `rename/describe`, `changeKey`(유일 검사, 이전 키를 keyHistory에 보관, 응답은 노드 표시 키가 모두 바뀌므로 `SpaceKeyChanged` 이벤트), `replaceMembers`, `replaceStages → removedStageIds`, `pin(userId, bool)`, `firstStage()`, `reopenStage()`(첫 번째 다음의 미완료, 없으면 첫 스테이지 = `reopenStatusId`), `isDoneStage(stageId)`.
 - 즐겨찾기는 사람마다 따로다(결정). pinned를 SpaceMember에 두는 이유: 사용자별 값이고 멤버가 아니면 즐겨찾기할 일도 없다. 즐겨찾기 때문에 Space 전체에 잠금이 걸리는 것이 싫으면 `SpacePreference(userId, spaceId, pinned)`로 따로 뺀다.
@@ -350,6 +350,7 @@ file ◀── messaging, work (FileId만 참조)
 | `UserId`, `SpaceId`, `StageId`, `SprintId`, `FocusId`, `ChannelId`, `MessageId`, `FileId`, `NotificationId` | 문자열 ID 래퍼 (Java `record`) |
 | `NodeId` | 내부 ID (UUID·ULID 등 아무 문자열). 표시 키와 무관 |
 | `NodeKey` | 표시용 `^[A-Z]{2,5}-\d+$` (`NX-104`). `spaceKey()`, `number()`. 저장하지 않고 Space.key + Node.number로 조립. 주소·검색에서 들어온 키를 NodeId로 바꿀 때만 쓴다(keyHistory도 확인) |
+| `Color` | `#rrggbb` 형식, 소문자로 맞춘다. User.color·Stage.color가 쓴다. 팔레트는 쓰는 쪽의 규칙(`StageColors`). "색 없음"은 null |
 | `DateRange` | start ≤ end |
 | `Markdown` | 원문 문자열. 본문 속 참조를 뽑는다: `mentionedUserIds()`, `referencedNodeIds()`. 참조는 표시 이름이 아니라 **ID를 본문에 넣는다** (아래) |
 | `Actor` | UserId 또는 SYSTEM (`userId: 'system'`을 대신함) |

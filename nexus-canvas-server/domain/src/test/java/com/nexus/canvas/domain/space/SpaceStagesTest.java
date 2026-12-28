@@ -3,6 +3,7 @@ package com.nexus.canvas.domain.space;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.nexus.canvas.domain.common.Color;
 import com.nexus.canvas.domain.common.DomainException;
 import com.nexus.canvas.domain.identity.UserId;
 import java.util.List;
@@ -44,6 +45,12 @@ class SpaceStagesTest {
     @Test
     void 팔레트_밖의_색은_버린다() {
         assertThat(Stage.of("a", "#123456", false).color()).isNull();
-        assertThat(Stage.of("a", "#5F7FC8", false).color()).isEqualTo("#5f7fc8");
+        assertThat(Stage.of("a", "#5F7FC8", false).color()).isEqualTo(new Color("#5f7fc8"));
+    }
+
+    @Test
+    void 형식이_틀린_색도_예외_없이_버린다() {
+        assertThat(Stage.of("a", "red", false).color()).isNull();
+        assertThat(Stage.of("a", " ", false).color()).isNull();
     }
 }
