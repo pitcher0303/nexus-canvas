@@ -394,9 +394,13 @@ file ◀── messaging, work (FileId만 참조)
 
 ### 4.6 file
 
-**StoredFile (AR)**: id, name, size, mime, uploaderId, at, storageKey, thumbnailKey?.
+**StoredFile (AR)**: id(`FileId`), name, size, mime, uploaderId, at, storageKey, thumbnailKey?.
 
-- **불변식**: 100MB 이하(넘으면 413). 썸네일은 PNG·JPG·GIF·WebP만(SVG 제외).
+- **불변식**: 크기는 1바이트 이상 100MB 이하(0이면 400, 넘으면 413 `PayloadTooLarge`). 썸네일은 PNG·JPEG·GIF·WebP만(SVG 제외, `isThumbnailable`). mime이 없으면 `application/octet-stream`, 있으면 소문자로 맞추고 `; charset` 같은 뒷부분은 뗀다.
+- **저장 키는 도메인이 정한다 (결정)**: `StoredFile.upload(...)`가 `files/{yyyy}/{MM}/{fileId}`(UTC)를 만들고, `attachThumbnail()`이 `thumbs/{fileId}`를 정한다. 이 규칙은 업무 정책이라 S3 어댑터는 받은 키로만 일한다.
+- **포트(`application/file`)**: `FileStorage`(`put`·`get`·`delete`, `get`은 닫아야 하는 `StoredContent`를 돌려준다), `ThumbnailMaker`(이미지를 줄여 바이트로. 구현은 나중에 `infrastructure/image`). 어떤 파일이 썸네일 대상인지는 도메인, 어떻게 줄이는지는 포트 구현이 정한다.
+- **업로드 흐름(서비스, 나중에)**: 검증 → `StoredFile.upload` → `FileStorage.put` → (이미지면 `ThumbnailMaker`로 만들어 `put`, `attachThumbnail`) → 저장. 저장이 실패하면 올린 객체를 지운다. 어디에도 안 붙은 채 남은 파일은 배치가 정리한다.
+- **보안**: 사용자가 올린 HTML·SVG를 그대로 보여 주면 XSS가 된다. 내려줄 때 `X-Content-Type-Options: nosniff`를 붙이고, `isThumbnailable()`인 이미지만 인라인으로 보이고 나머지는 `Content-Disposition: attachment`로 내려준다.
 - **저장소는 S3 호환 저장소**다. 서비스 전체를 컨테이너 이미지로 묶고, 그 안에 S3 호환 서버 **Garage**를 같이 띄운다. `application`이 포트(`FileStorage`: put·get·delete)만 알고, infrastructure의 `S3FileStorage`가 AWS SDK for Java v2로 Garage에 붙는다. endpoint·region·bucket·access key는 property로 받는다(Garage는 path-style 주소를 쓴다).
 - `storageKey`는 버킷 안 키(예: `files/{yyyy}/{MM}/{fileId}`), `thumbnailKey`는 `thumbs/{fileId}`. 파일 이름은 키에 넣지 않는다(이름 바꾸기·한글 문제 없음).
 - 내려받기는 서버를 거쳐 보낸다(`GET /files/:id`에서 권한 확인 후 스트리밍). Garage 포트를 밖에 열지 않아도 된다.
@@ -441,7 +445,7 @@ file ◀── messaging, work (FileId만 참조)
 | `Markdown` | 원문 문자열. 본문 속 참조를 뽑는다: `mentionedUserIds()`, `referencedNodeIds()`(ID를 문자열로 돌려준다. common이 다른 컨텍스트의 ID 타입을 모르게). 참조는 표시 이름이 아니라 **ID를 본문에 넣는다** (아래) |
 | `Actor` | UserId 또는 SYSTEM (`userId: 'system'`을 대신함) |
 | `DomainEvent` | 이벤트 공통 인터페이스 (occurredAt) |
-| `DomainException` | `NotFound`(404), `Invalid`(400), `Forbidden`(403), `Conflict`(409). API 층에서 `{ message }`로 바꾼다 |
+| `DomainException` | `NotFound`(404), `Invalid`(400), `Forbidden`(403), `Conflict`(409), `PayloadTooLarge`(413). API 층에서 `{ message }`로 바꾼다 |
 
 - ID는 UUID·ULID 등 아무 문자열이면 된다. 노드·스레드 ID에 표시 키를 넣지 않는다(`th-NX-104` 방식 폐기).
 
@@ -536,6 +540,7 @@ nexus-canvas-server/             부모 pom (packaging = pom, <modules>)
 - **조회는 포트 + 구현 방식 (결정).** `application/<컨텍스트>/`에 `XxxQueryRepository` 인터페이스와 DTO `record`를 두고, 조인·프로젝션은 `infrastructure`에서 QueryDSL로 구현한다. 인터페이스는 엔티티를 돌려주지 않는다. `application`은 QueryDSL·JPA 세부를 모른다. 쓰기는 `domain`의 저장소 인터페이스를 쓴다.
 - **QueryDSL**: `Q` 클래스는 엔티티가 있는 `domain`에서 생성되어야 하므로 `domain`이 컴파일할 때 `querydsl-apt`(jpa)가 돌아야 하고 `querydsl-jpa`가 필요하다(`optional`). `JPAQueryFactory` 빈과 사용은 `infrastructure`에 둔다.
 - **`application`의 의존**: `domain`, `spring-security-crypto`(`PasswordEncoder`)뿐이다. 웹·Jackson·Validation은 `was`, QueryDSL은 `domain`(생성)과 `infrastructure`(사용)에 둔다.
+- **`infrastructure` 패키지 (결정)**: `repository/{컨텍스트}`(JPA 저장소와 어댑터), `storage/s3`(`S3FileStorage`, `S3StorageProperties`, `S3StorageConfiguration`), `image`(`ThumbnailMakerImpl`, 나중), `mail`(나중), `converter`. `storage`가 역할이고 `s3`가 기술이라 개발용 로컬 디스크 구현(`storage/local`)을 더해도 구조가 안 깨진다. Garage에 붙일 때는 path-style, `endpointOverride`, 임의의 `region`을 쓰고, 체크섬은 `WHEN_REQUIRED`로 낮춘다(최신 SDK의 기본 CRC 체크섬을 S3 호환 저장소가 거부할 수 있다). 버킷은 앱이 만들지 않고 Garage에서 미리 만들어 둔다.
 - **이벤트 리스너**는 받는 쪽 컨텍스트 패키지에 둔다 (예: `application.work.NodeActivityListener`). 컨텍스트끼리는 서비스를 직접 부르지 않고 이벤트로 연결한다.
 
 - **domain 모듈에 Spring·JPA를 넣을지**: 순수 Java로 두고 infrastructure에 JPA 엔티티를 따로 두면 깨끗하지만 매핑 코드가 두 배다. JPA 애노테이션만 domain에 허용하는 절충도 흔하다. 어느 쪽이든 domain이 Spring Bean·웹 타입을 모르게만 하면 된다.
@@ -574,6 +579,7 @@ nexus-canvas-server/             부모 pom (packaging = pom, <modules>)
 | 노드 트리 경계 | 노드마다 애그리거트 + `NodeTree` 도메인 서비스. 트리와 얽힌 `Node` 메서드는 package-private이라 `NodeTree`만 부른다. 결과는 `TreeChange`, 이벤트는 서비스가 낸다. 담당자는 스페이스 멤버만, 깊이 제한 없음(순환만 막음), 삭제된 노드는 순서 다시 매기기에서 뺀다. 트리 쓰기만 `NodeSequence` 잠금 | 4.3 |
 | 대화방과 멤버 | `Channel`과 `ChannelMember`를 별도 애그리거트로 둔다 (안 읽은 수는 원자 갱신). `CHANNEL`은 항상 스페이스에 속하고, `#KEY-general`·스레드는 스페이스 멤버를 따라간다(직접 못 나감, 숨기기만). 수동 스레드 종료·열기는 방 멤버 누구나. 이름 변경은 그 방 멤버 | 4.5 |
 | 메시지 | `Message`는 파일·연결을 자식 엔티티(`MessageFile`, `MessageLink`)로 둔다. 색인(`MessageNodeRef`, `MessageMention`)은 `Posted`·`LinksReplaced`로 통째로 다시 만들고 `BEFORE_COMMIT`으로 같은 트랜잭션에서 갱신. 이벤트를 또 만들어 내는 리스너가 생기면 그것은 동기 `@EventListener`로 둔다 |
+| 파일 | `StoredFile`은 정보만 갖고 내용은 저장소에 둔다. 저장 키(`files/{yyyy}/{MM}/{fileId}`, `thumbs/{fileId}`)는 도메인이 정한다. 100MB 초과는 413. 포트 `FileStorage`·`ThumbnailMaker`는 `application`에 두고 구현은 `infrastructure`. 썸네일 이미지 처리는 나중 | 4.6 |
 | 스레드 상태 | 스레드의 `closed`는 스레드 자신의 상태다. 노드 완료·재오픈과 무관하게 열려 있고 방 멤버가 직접 닫고 연다. 삭제된 노드의 스레드는 목록에서 숨기고 쓰기를 막는다 (`ThreadListener`와 노드→스레드 동기화는 두지 않는다) | 4.5 | 4.5, 6 |
 | 노드 첨부 | `NodeAttachment`(직접 올린 파일)와 `NodeFileHidden`(숨긴 대화 파일)을 별도 애그리거트로 둔다. 이벤트는 애그리거트가 기록. 떼기·숨기기는 올린 사람·스페이스 `MANAGER`·전역 `ADMIN`. 숨김 되돌리기는 없다 | 4.3 |
 | 로그인 수단 분리 | `User`(프로필·역할·활성)와 `UserCredential`(비밀번호 해시, 외부 계정, 마지막 로그인)을 나눈다. 로그인 때마다 바뀌는 값과 해시를 사용자 목록 읽기에서 떼기 위해서 | 4.1 |

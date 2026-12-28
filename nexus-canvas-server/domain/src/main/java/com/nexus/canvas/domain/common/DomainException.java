@@ -34,4 +34,11 @@ public abstract class DomainException extends RuntimeException {
             super(message);
         }
     }
+
+    /// 413
+    public static class PayloadTooLarge extends DomainException {
+        public PayloadTooLarge(String message) {
+            super(message);
+        }
+    }
 }
