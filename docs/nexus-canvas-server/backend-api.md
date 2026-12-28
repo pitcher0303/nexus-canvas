@@ -64,6 +64,28 @@
 | PUT | `/projects/:pid/members` | `{ members: userId[] }` | Project | 빈 배열이면 400. 프로젝트 채널(스레드 포함) 멤버도 같이 맞춘다 |
 | PUT | `/projects/:pid/statuses` | `{ statuses: Status[] }` | `{ project, moved: Node[] }` | 스테이지 전체 교체. 이름 빈 값 400, 완료 스테이지는 정확히 하나. 없어진 스테이지에 있던 노드는 첫 스테이지로 옮기고 moved로 돌려준다 |
 
+### 4-1. 스페이스 API (서버가 실제로 제공하는 모양)
+
+위 표는 가짜 API(MSW) 기준이다. 서버는 `Project`를 `Space`로 바꾸고, 스테이지·멤버를 통째로 `PUT`하지 않고 의도 단위로 나눈다 (`domain-model.md` 4.2). 응답은 모두 바뀐 스페이스 하나다.
+
+`SpaceResponse` = `{ id, key, name, desc, members: [{ userId, role: MANAGER|MEMBER }], stages: [{ id, name, done, color }], pinned, archived }`. `pinned`는 나의 즐겨찾기다.
+
+| 메서드 | 경로 | 요청 | 누가 | 비고 |
+|---|---|---|---|---|
+| GET | `/api/spaces` | | 로그인 사용자 | 내가 멤버인 스페이스 (보관 포함) |
+| GET | `/api/spaces/:id` | | 멤버 또는 전역 관리자 | |
+| POST | `/api/spaces` | `{ key, name, desc?, memberIds? }` | 로그인 사용자 | 201. 키는 대문자로 바꿔 받는다. 중복·예전 키면 409. 나를 `MANAGER`로, 기본 스테이지 3개와 `{key}-general` 방을 같이 만든다 |
+| PATCH | `/api/spaces/:id` | `{ name?, desc?, key?, pinned? }` | 멤버 (`key`는 관리자) | 보낸 것만 바꾼다. 보관된 스페이스는 이름·설명·키를 바꿀 수 없다(400) |
+| PUT | `/api/spaces/:id/members` | `{ memberIds }` | 관리자 | 새 사람은 `MEMBER`, 스페이스 방에도 들어간다. 빠진 사람은 모든 방에서 나간다. 빈 배열·마지막 관리자 제거는 400 |
+| PATCH | `/api/spaces/:id/members/:userId` | `{ role }` | 관리자 | 마지막 관리자를 `MEMBER`로 바꾸면 400 |
+| POST | `/api/spaces/:id/stages` | `{ name, color? }` | 멤버 | 201. 맨 뒤에 추가 |
+| PATCH | `/api/spaces/:id/stages/:stageId` | `{ name?, color?, done?, position? }` | 멤버 | `color`가 `""`이면 색을 지운다. `done`은 `true`만(그 스테이지가 완료가 되고 이전 완료는 일반이 된다). `position`은 옮긴 뒤 자리(0부터) |
+| DELETE | `/api/spaces/:id/stages/:stageId` | | 관리자 | 완료 스테이지는 400. 그 스테이지의 노드는 남은 첫 스테이지로 옮긴다 |
+| PUT / DELETE | `/api/spaces/:id/archive` | | 관리자 | 보관 / 보관 해제 |
+
+- 인증: 아직 로그인이 없다. `local` 프로파일에서는 `X-User-Id: <사용자 ID>` 헤더로 로그인한 것으로 본다(시드 사용자 `u1`~`u3`). 헤더가 없으면 401.
+- 오류는 `{ "message": "..." }`와 400·403·404·409다 (`ApiExceptionHandler`).
+
 ## 5. 노드
 
 | 메서드 | 경로 | 요청 | 응답 | 규칙 |
