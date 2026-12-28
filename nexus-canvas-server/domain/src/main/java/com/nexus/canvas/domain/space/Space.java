@@ -8,6 +8,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.time.Instant;
 import java.util.*;
 
 /// 스페이스 (애그리거트 루트). 노드·채널·스프린트를 묶는다. 키는 바꿀 수 있다.
@@ -47,17 +48,20 @@ public class Space {
     @OrderColumn(name = "position")
     private List<Stage> stages = new ArrayList<>();
 
+    /// 값이 있으면 보관된 스페이스. 지우지 않고 읽기 전용으로 남긴다 (키는 계속 쓰는 것으로 본다)
+    private Instant archivedAt;
+
     @Version
     private long version;
 
-    /// 만든 사람을 멤버로 두고, 기본 스테이지(할 일·진행 중·완료)를 만든다.
+    /// 만든 사람을 관리자(MANAGER)로 두고, 기본 스테이지(할 일·진행 중·완료)를 만든다.
     public static Space create(SpaceKey key, String name, String desc, UserId creator) {
         Space space = new Space();
         space.id = SpaceId.generate();
         space.key = Guard.required(key, "스페이스 키가 필요합니다");
         space.name = Guard.text(name, "스페이스 이름이 필요합니다");
         space.desc = desc == null ? "" : desc;
-        space.members.add(new SpaceMember(creator));
+        space.members.add(new SpaceMember(creator, SpaceRole.MANAGER));
         for (DefaultStage stage : DefaultStage.values()) {
             space.stages.add(Stage.of(stage.getName(), null, stage == DefaultStage.DONE));
         }
@@ -65,16 +69,39 @@ public class Space {
     }
 
     public void rename(String name) {
+        requireActive();
         this.name = Guard.text(name, "스페이스 이름이 필요합니다");
     }
 
     public void describe(String desc) {
+        requireActive();
         this.desc = desc == null ? "" : desc;
+    }
+
+    /// 스페이스를 보관한다. 보관하면 바꿀 수 없고, 노드도 쓸 수 없다 (노드 쓰기는 서비스가
+    /// [#isArchived]로 막는다). 이미 보관됐으면 처음 시각을 유지한다.
+    public void archive(Instant now) {
+        if (archivedAt == null) {
+            this.archivedAt = Guard.required(now, "보관 시각이 필요합니다");
+        }
+    }
+
+    public void unarchive() {
+        this.archivedAt = null;
+    }
+
+    public boolean isArchived() {
+        return archivedAt != null;
+    }
+
+    private void requireActive() {
+        Guard.check(!isArchived(), "보관된 스페이스는 바꿀 수 없습니다");
     }
 
     /// 키를 바꾼다. 이전 키는 keyHistory에 보관한다.
     /// 다른 스페이스가 쓰는(또는 썼던) 키인지는 호출하는 쪽이 저장소로 확인한다.
     public void changeKey(SpaceKey newKey) {
+        requireActive();
         Guard.required(newKey, "스페이스 키가 필요합니다");
         if (newKey.equals(key)) {
             return;
@@ -84,45 +111,79 @@ public class Space {
         this.key = newKey;
     }
 
-    /// 멤버를 추가한다. 이미 멤버면 아무것도 하지 않는다.
-    public void addMember(UserId userId) {
+    /// 멤버를 추가한다. 이미 멤버면 아무것도 하지 않는다 (역할도 바꾸지 않는다).
+    public void addMember(UserId userId, SpaceRole role) {
+        requireActive();
         Guard.required(userId, "멤버 ID가 필요합니다");
-        if (isMember(userId)) {
-            members.add(new SpaceMember(userId));
+        if (!isMember(userId)) {
+            members.add(new SpaceMember(userId, role));
         }
     }
 
-    /// 멤버를 뺀다. 멤버가 아니면 NotFound, 마지막 멤버면 거부한다.
-    public void removeMember(UserId userId) {
-        if (isMember(userId)) {
-            throw new DomainException.NotFound("스페이스 멤버가 아닙니다");
+    /// 멤버의 역할을 바꾼다. 마지막 관리자는 MEMBER로 바꿀 수 없다.
+    public void changeMemberRole(UserId userId, SpaceRole role) {
+        requireActive();
+        Guard.required(role, "스페이스 역할이 필요합니다");
+        SpaceMember member = memberOf(userId);
+        if (member.isManager() && role != SpaceRole.MANAGER) {
+            requireAnotherManager(member);
         }
+        member.changeRole(role);
+    }
+
+    /// 멤버를 뺀다. 멤버가 아니면 NotFound, 마지막 멤버나 마지막 관리자면 거부한다.
+    public void removeMember(UserId userId) {
+        requireActive();
+        SpaceMember member = memberOf(userId);
         Guard.check(members.size() > 1, "멤버는 한 명 이상이어야 합니다");
-        members.removeIf(m -> m.getUserId().equals(userId));
+        if (member.isManager()) {
+            requireAnotherManager(member);
+        }
+        members.remove(member);
     }
 
     public boolean isMember(UserId userId) {
-        return members.stream().noneMatch(m -> m.getUserId().equals(userId));
+        return members.stream().anyMatch(m -> m.getUserId().equals(userId));
+    }
+
+    public boolean isManager(UserId userId) {
+        return members.stream().anyMatch(m -> m.getUserId().equals(userId) && m.isManager());
+    }
+
+    private SpaceMember memberOf(UserId userId) {
+        return members.stream()
+                .filter(m -> m.getUserId().equals(userId))
+                .findFirst()
+                .orElseThrow(() -> new DomainException.NotFound("스페이스 멤버가 아닙니다"));
+    }
+
+    private void requireAnotherManager(SpaceMember leaving) {
+        Guard.check(members.stream().anyMatch(m -> m != leaving && m.isManager()),
+                "관리자는 한 명 이상이어야 합니다");
     }
 
     /// 스테이지를 맨 뒤에 추가한다 (완료가 아닌 스테이지). 색은 팔레트 밖이면 버린다.
     public Stage addStage(String name, String color) {
+        requireActive();
         Stage stage = Stage.of(name, color, false);
         stages.add(stage);
         return stage;
     }
 
     public void renameStage(StageId stageId, String name) {
+        requireActive();
         stageOf(stageId).rename(name);
     }
 
     /// 스테이지 색을 바꾼다. null이거나 팔레트 밖이면 색을 지운다 (기본색 사용).
     public void recolorStage(StageId stageId, String color) {
+        requireActive();
         stageOf(stageId).recolor(color);
     }
 
     /// 스테이지를 다른 자리로 옮긴다. toIndex는 옮긴 뒤의 위치 (0부터).
     public void moveStage(StageId stageId, int toIndex) {
+        requireActive();
         Guard.check(toIndex >= 0 && toIndex < stages.size(), "스테이지 위치가 범위를 벗어났습니다");
         Stage stage = stageOf(stageId);
         stages.remove(stage);
@@ -133,6 +194,7 @@ public class Space {
     /// 그래서 스테이지는 항상 한 개 이상 남는다). 그 스테이지의 노드는 호출하는 쪽이
     /// firstStage()로 옮겨야 한다.
     public void removeStage(StageId stageId) {
+        requireActive();
         Stage stage = stageOf(stageId);
         Guard.check(!stage.isDone(), "완료 스테이지는 지울 수 없습니다");
         stages.remove(stage);
@@ -140,6 +202,7 @@ public class Space {
 
     /// 이 스테이지를 완료 스테이지로 정한다. 지금의 완료 스테이지는 일반 스테이지가 된다.
     public void markDoneStage(StageId stageId) {
+        requireActive();
         Stage target = stageOf(stageId);
         stages.forEach(s -> s.changeDone(s == target));
     }

@@ -151,16 +151,30 @@ file ◀── messaging, work (FileId만 참조)
 | key | SpaceKey (VO) | 영문 대문자 2~5자, 유일. **바꿀 수 있다.** 표시용일 뿐 노드·채널은 내부 ID로 연결된다 |
 | keyHistory | List&lt;SpaceKeyHistory&gt; (E) | 예전 키. 예전 표시 키(`OLD-104`)로 들어오는 주소·검색을 새 노드로 넘기는 데 쓴다. 다른 스페이스가 쓰던 키는 다시 못 쓴다 |
 | name, desc | String, Markdown | |
-| members | List&lt;SpaceMember&gt; (E) | 스페이스 멤버(`userId`). 같은 사용자는 한 번만. 즐겨찾기는 멤버 값이 아니라 `SpacePreference`가 가진다 |
+| members | List&lt;SpaceMember&gt; (E) | 스페이스 멤버(`userId`, `role`). 같은 사용자는 한 번만. 즐겨찾기는 멤버 값이 아니라 `SpacePreference`가 가진다 |
 | stages | List&lt;Stage&gt; (E) | 순서 = 스테이지 순서 |
+| archivedAt | Instant? | 값이 있으면 보관된 스페이스. 지우지 않고 읽기 전용으로 남긴다 |
 
+- **스페이스 역할 `SpaceRole`**: `MANAGER`(관리자), `MEMBER`. 전역 역할(`Role`)과 따로이고 멤버마다 하나를 가진다. 만든 사람이 `MANAGER`다.
+
+  | 동작 | 누가 |
+  |---|---|
+  | 스페이스 만들기 | 가입한 사용자 누구나 |
+  | 노드 읽기·쓰기, 즐겨찾기 | 멤버 전원 |
+  | 이름·설명 변경, 스테이지 추가·이름·색·순서·완료 지정 | 멤버 전원 |
+  | 키 변경, 스테이지 삭제, 멤버 추가·제거·역할 변경, 보관·보관 해제 | `MANAGER` |
+
+  전역 `ADMIN`·`SYSTEM_ADMIN`은 멤버가 아니어도 관리 동작을 할 수 있다(퇴사자의 스페이스를 정리하려고). `Space`는 전역 역할을 모르므로 거부(403)는 애플리케이션 서비스가 한다. `Space`는 `isManager(userId)`만 알려 준다.
+- **보관(archive)**: `archive(now)` / `unarchive()`. 보관하면 `Space`의 변경 메서드가 모두 거부된다(400). 노드·메시지 쓰기는 다른 컨텍스트이므로 서비스가 `isArchived()`로 막는다. 보관해도 키는 계속 쓰는 것으로 본다(`isKeyAvailable`). 스페이스 목록의 보관 스페이스 표시와 영구 삭제는 아직 정하지 않았다.
 - **불변식**
-  - 멤버는 한 명 이상 (`PUT /members` 빈 배열 400).
+  - 멤버는 한 명 이상, 그중 `MANAGER`도 한 명 이상. 마지막 멤버를 빼거나 마지막 관리자를 `MEMBER`로 바꾸거나 빼면 400 (`PUT /members` 빈 배열도 400).
   - 스테이지: 한 개 이상, 이름 빈 값 없음, `done` 스테이지는 정확히 하나, color(`Color` VO)는 정해진 10가지 중 하나(밖이거나 형식이 틀리면 버림). 지금 코드는 서버가 `StageColors` 팔레트를 들고 거른다. 사용자 아바타 색처럼 서버는 `#rrggbb` 형식만 검사하고 팔레트는 웹앱만 아는 쪽이 단순하다는 의견이 있어 확정 전이다 (9장 "남은 질문").
-  - 만들 때 기본 스테이지 `todo 할 일` / `doing 진행 중` / `done 완료`, 만든 사람을 멤버로.
+  - 만들 때 기본 스테이지 `todo 할 일` / `doing 진행 중` / `done 완료`, 만든 사람을 `MANAGER` 멤버로.
+  - 보관된 스페이스는 바꿀 수 없다.
 - **메서드**: 의도 단위로 나눈다. `PUT`으로 목록을 통째로 받는 API는 애플리케이션 서비스가 이전과 비교해 아래 메서드를 차례로 부른다.
   - 스페이스: `create`, `rename/describe`, `changeKey`(이전 키를 keyHistory에 보관, 응답은 노드 표시 키가 모두 바뀌므로 `SpaceKeyChanged` 이벤트. 유일 검사는 호출하는 쪽이 저장소로)
-  - 멤버: `addMember`(이미 멤버면 그대로), `removeMember`(멤버가 아니면 NotFound, 마지막 멤버면 400), `isMember`
+  - 멤버: `addMember(userId, role)`(이미 멤버면 그대로), `changeMemberRole`, `removeMember`(멤버가 아니면 NotFound, 마지막 멤버·마지막 관리자면 400), `isMember`, `isManager`
+  - 보관: `archive(now)`, `unarchive()`, `isArchived()`
   - 스테이지: `addStage`(맨 뒤, 완료 아님), `renameStage`, `recolorStage`, `moveStage(id, toIndex)`, `removeStage`(완료 스테이지는 못 지움), `markDoneStage`(지금 완료는 일반이 됨). 지운 스테이지의 노드는 서비스가 `firstStage()`로 옮긴다.
   - 조회: `firstStage()`, `reopenStage()`(첫 번째 다음의 미완료, 없으면 첫 스테이지 = `reopenStatusId`), `isDoneStage(stageId)`, `findStage`
 - **즐겨찾기는 사람마다 따로다(결정). `SpacePreference`(AR)**: id, userId, spaceId, pinned. (userId, spaceId) 유일. 행이 없으면 즐겨찾기가 아니다. 자주 바뀌고 사람마다 따로라서 `Space`에 두면 스테이지 편집과 `@Version` 충돌이 나므로 밖에 뒀다(1.1). 멤버만 즐겨찾기할 수 있다는 규칙은 `Space.isMember`를 아는 애플리케이션 서비스가 확인한다(403). 스페이스를 지울 때 같이 지운다.
@@ -425,7 +439,8 @@ file ◀── messaging, work (FileId만 참조)
 | API | 애플리케이션 서비스 | 바뀌는 애그리거트 |
 |---|---|---|
 | `POST /projects` | CreateSpace | Space, NodeSequence, Channel(general) |
-| `PUT /projects/:pid/statuses` | ReplaceStages | Space, Node(옮겨진 것) |
+| `PUT /projects/:pid/statuses` | ReplaceStages(이전과 비교해 add/rename/recolor/move/remove/markDone을 부름) | Space, Node(옮겨진 것) |
+| `POST /spaces/:sid/archive`, `/unarchive` (새로 필요) | ArchiveSpace | Space (`MANAGER` 또는 전역 ADMIN) |
 | `POST /nodes`, `/move`, `/wrap`, `PATCH /nodes/:id`, `PUT /period` | NodeCommands | Node 여러 개(같은 스페이스), NodeActivity, Channel(스레드 closed) |
 | `DELETE /sprints/:id` | RemoveSprint | Sprint, Node |
 | `DELETE /nodes/:id`, `POST /nodes/:id/restore` (새로 필요) | DeleteNode, RestoreNode | Node 여러 개(삭제·되살림 + 올라간 하위), NodeActivity, Channel(스레드 닫기·맞추기) |
@@ -502,6 +517,8 @@ nexus-canvas-server/             부모 pom (packaging = pom, <modules>)
 | 즐겨찾기 | 사람마다 따로, `Space` 밖의 `SpacePreference`에 둔다 (1.1 "자주 바뀐다") | 4.2 |
 | 컬렉션 저장 | `@ElementCollection`·`@CollectionTable`을 쓰지 않는다. 자식 `@Entity` + `@OneToMany`(cascade ALL, orphanRemoval) | 1.2 |
 | 서버 테스트 | 도메인 단위 테스트를 만들지 않는다. 기존 도메인 테스트는 모두 지웠다 | 1.3 |
+| 스페이스 권한 | 멤버에 `SpaceRole`(`MANAGER`/`MEMBER`). 키·멤버·스테이지 삭제·보관은 `MANAGER`, 그 밖의 편집은 멤버 전원. 전역 `ADMIN`은 멤버가 아니어도 관리. 스페이스는 누구나 만든다. 검사는 서비스가 한다 | 4.2 |
+| 스페이스 보관 | 지우지 않고 `archivedAt`으로 읽기 전용. 영구 삭제는 아직 없다 | 4.2 |
 | 스페이스 편집 메서드 | 멤버·스테이지는 통째로 교체하지 않고 의도 단위 메서드로 나눈다 | 4.2 메서드 |
 | 관리자 역할 | 서버가 준다 (공급자 클레임을 쓰지 않는다). `SYSTEM_ADMIN`·`ADMIN`·`USER` | 4.1 User.role |
 | 휴지통 보관 | 삭제 뒤 1개월 지나면 영구 삭제. 그 노드의 스레드 채널과 메시지도 같이 지운다 | 4.3 "노드 되살리기" |
@@ -511,6 +528,8 @@ nexus-canvas-server/             부모 pom (packaging = pom, <modules>)
 개발하면서 생기는 질문은 여기에 더한다.
 
 - **스테이지 색 검사(Space)**: 지금 코드는 서버가 `StageColors` 팔레트(10가지)로 거르고 밖의 값은 버린다. 사용자 아바타 색처럼 서버는 `#rrggbb` 형식만 검사하고 팔레트는 웹앱만 알게 하면 팔레트를 바꿀 때 서버 배포가 필요 없다. 어느 쪽으로 할지 `Space`를 정할 때 같이 정한다.
+
+- **보관 스페이스의 나머지**: 스페이스 목록과 사이드바에서 보관 스페이스를 어떻게 보여 줄지(숨김, 별도 목록), 보관된 스페이스의 채널·스레드·알림을 어떻게 할지, 영구 삭제를 둘지는 정하지 않았다. 필요해질 때 같이 정한다.
 
 ### 참고: 노드 전부 없이 그리기 (나중에 느려지면)
 
