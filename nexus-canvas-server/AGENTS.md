@@ -5,8 +5,9 @@ Spring Boot 4.2 + Java 25, Maven 멀티 모듈. 공통 규칙은 루트 `../AGEN
 
 ## 현재 상태
 
-- 부모 pom(`packaging pom`, `${revision}`)에 모듈 `domain`, `infrastructure`가 있다. 쓰는 라이브러리: Lombok, MapStruct, QueryDSL(JPA), uuid-creator.
-- 실행 모듈(REST + WebSocket)과 예약 작업(마감 알림·메일) 모듈은 나중에 만든다.
+- 부모 pom(`packaging pom`, `${revision}`)에 모듈 `domain`, `application`, `infrastructure`, `was`가 있다. 쓰는 라이브러리: Lombok, MapStruct, QueryDSL(JPA), uuid-creator.
+- 의존: `application → domain`, `infrastructure → application, domain`, `was → application, infrastructure`. `application`은 유스케이스·리스너·포트(인터페이스)를 두는 라이브러리이고 실행은 `was`가 한다. 조회는 `application`에 `XxxQueryRepository` 인터페이스, `infrastructure`에 QueryDSL 구현 (`domain-model.md` 8장).
+- 예약 작업(마감 알림·메일) 모듈은 나중에 만든다.
 - **모듈과 폴더는 개발자가 직접 만든다.** 새 모듈이 필요하면 만들지 말고 제안한다. 모듈 나누기 예시는 `domain-model.md` 8장(참고용).
 - 기본 패키지 `com.nexus.canvas`.
 

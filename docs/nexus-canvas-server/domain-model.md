@@ -379,7 +379,7 @@ file ◀── messaging, work (FileId만 참조)
 **StoredFile (AR)**: id, name, size, mime, uploaderId, at, storageKey, thumbnailKey?.
 
 - **불변식**: 100MB 이하(넘으면 413). 썸네일은 PNG·JPG·GIF·WebP만(SVG 제외).
-- **저장소는 S3 호환 저장소**다. 서비스 전체를 컨테이너 이미지로 묶고, 그 안에 S3 호환 서버 **Garage**를 같이 띄운다. 도메인은 포트(`FileStorage`: put·get·delete)만 알고, infrastructure의 `S3FileStorage`가 AWS SDK for Java v2로 Garage에 붙는다. endpoint·region·bucket·access key는 property로 받는다(Garage는 path-style 주소를 쓴다).
+- **저장소는 S3 호환 저장소**다. 서비스 전체를 컨테이너 이미지로 묶고, 그 안에 S3 호환 서버 **Garage**를 같이 띄운다. `application`이 포트(`FileStorage`: put·get·delete)만 알고, infrastructure의 `S3FileStorage`가 AWS SDK for Java v2로 Garage에 붙는다. endpoint·region·bucket·access key는 property로 받는다(Garage는 path-style 주소를 쓴다).
 - `storageKey`는 버킷 안 키(예: `files/{yyyy}/{MM}/{fileId}`), `thumbnailKey`는 `thumbs/{fileId}`. 파일 이름은 키에 넣지 않는다(이름 바꾸기·한글 문제 없음).
 - 내려받기는 서버를 거쳐 보낸다(`GET /files/:id`에서 권한 확인 후 스트리밍). Garage 포트를 밖에 열지 않아도 된다.
 - 컨테이너를 다시 만들어도 파일이 남도록 Garage 데이터·메타 디렉터리는 볼륨으로 뺀다 (이미지 안에만 두면 사라진다).
@@ -411,7 +411,7 @@ file ◀── messaging, work (FileId만 참조)
 
 ## 5. 값 객체와 공용 커널
 
-모든 컨텍스트가 같이 쓰는 작은 모듈(`shared-kernel`)에 둔다. 업무 규칙은 넣지 않는다.
+모든 컨텍스트가 같이 쓰는 `domain` 모듈의 `common` 패키지에 둔다 (별도 모듈은 두지 않는다). 업무 규칙은 넣지 않는다.
 
 | 값 객체 | 내용 |
 |---|---|
@@ -496,20 +496,26 @@ file ◀── messaging, work (FileId만 참조)
 
 혼자 시작하는 지금은 **층별 모듈 + 컨텍스트별 패키지**가 무난하다.
 
-지금 서버는 Maven(`pom.xml`), Java 25, Spring Boot 4.2.1, 기본 패키지 `com.nexus.canvas.server`, 모듈 없는 한 개짜리다. 서버 README는 `was/`(REST + WebSocket)와 배치용 실행 모듈(마감 알림·메일)을 예정으로 적었다. 이에 맞춘 예:
+지금 서버는 Maven(`pom.xml`), Java 25, Spring Boot 4.2.1, 기본 패키지 `com.nexus.canvas`의 멀티 모듈이다 (결정).
 
 ```
 nexus-canvas-server/             부모 pom (packaging = pom, <modules>)
-├── shared-kernel/               ID 값 객체, DomainEvent, DomainException (의존 없음)
-├── domain/                      애그리거트, 값 객체, 도메인 서비스(NodeTree), Repository 인터페이스
-│   └── com.nexus.canvas.domain.{identity,space,work,focus,messaging,file,notification}
-├── application/                 유스케이스 서비스, 트랜잭션, 이벤트 리스너, 포트(FileStorage, Clock, Notifier)
-├── infrastructure/              JPA 구현, Flyway, S3(Garage) 파일 저장소, 메일, 웹소켓(STOMP) 발송
-├── was/                         Spring Boot 실행 모듈. REST·WebSocket, Spring Security(세션 + OAuth2 로그인), DTO(웹앱 types.ts 모양), 예외 → { message }
-└── batch/                       (나중) 마감 알림·메일 같은 예약 작업. application·infrastructure를 같이 쓴다
+├── domain/                      애그리거트, 값 객체, 도메인 서비스(NodeTree), 이벤트(NodeEvent), Repository 인터페이스
+│   └── com.nexus.canvas.domain.{common,identity,space,work,focus,messaging,file,notification}
+├── application/                 유스케이스 서비스(@Transactional), 명령·결과 record, 이벤트 리스너, 포트 인터페이스 (실행하지 않는 라이브러리)
+│   └── com.nexus.canvas.application.{identity,space,work,...}
+├── infrastructure/              Repository 구현(JPA), 조회 포트 구현(QueryDSL), S3(Garage) 파일 저장소, 메일
+├── was/                         Spring Boot 실행 모듈. REST·WebSocket, Spring Security(세션 + OAuth2 로그인), DTO(웹앱 types.ts 모양), MapStruct, 예외 → { message }
+└── batch/                       (나중) 마감 알림·메일 같은 예약 작업. was와 같은 자리
 ```
 
-의존 방향: `was → application → domain → shared-kernel`, `infrastructure → application, domain`. `was`(와 `batch`)가 `infrastructure`를 런타임에 묶는다. 부모 pom의 `dependencyManagement`에 Spring Boot BOM을 두고 모듈 버전은 한 곳에서 관리한다.
+의존 방향: `application → domain`, `infrastructure → application, domain`, `was → application, infrastructure`. `was`(와 `batch`)가 `infrastructure`를 런타임에 묶는다. 순환이 없다. 부모 pom의 `dependencyManagement`에 Spring Boot BOM을 두고 모듈 버전은 한 곳에서 관리한다.
+
+- **포트는 `application`에 둔다 (결정).** 포트는 "유스케이스가 바깥에 요구하는 것"(파일 저장 `FileStorage`, 메일, 조회 등)이다. 요구하는 쪽이 인터페이스를 갖고 `infrastructure`가 구현한다(`infrastructure → application`). 규칙에 필요한 저장소 인터페이스(`SpaceRepository` 등)만 `domain`에 둔다.
+- **조회는 포트 + 구현 방식 (결정).** `application/<컨텍스트>/`에 `XxxQueryRepository` 인터페이스와 DTO `record`를 두고, 조인·프로젝션은 `infrastructure`에서 QueryDSL로 구현한다. 인터페이스는 엔티티를 돌려주지 않는다. `application`은 QueryDSL·JPA 세부를 모른다. 쓰기는 `domain`의 저장소 인터페이스를 쓴다.
+- **QueryDSL**: `Q` 클래스는 엔티티가 있는 `domain`에서 생성되어야 하므로 `domain`이 컴파일할 때 `querydsl-apt`(jpa)가 돌아야 하고 `querydsl-jpa`가 필요하다(`optional`). `JPAQueryFactory` 빈과 사용은 `infrastructure`에 둔다.
+- **`application`의 의존**: `domain`, `spring-security-crypto`(`PasswordEncoder`)뿐이다. 웹·Jackson·Validation은 `was`, QueryDSL은 `domain`(생성)과 `infrastructure`(사용)에 둔다.
+- **이벤트 리스너**는 받는 쪽 컨텍스트 패키지에 둔다 (예: `application.work.NodeActivityListener`). 컨텍스트끼리는 서비스를 직접 부르지 않고 이벤트로 연결한다.
 
 - **domain 모듈에 Spring·JPA를 넣을지**: 순수 Java로 두고 infrastructure에 JPA 엔티티를 따로 두면 깨끗하지만 매핑 코드가 두 배다. JPA 애노테이션만 domain에 허용하는 절충도 흔하다. 어느 쪽이든 domain이 Spring Bean·웹 타입을 모르게만 하면 된다.
 - **테스트**: 도메인 단위 테스트는 만들지 않는다(1.3). 프론트 규칙(`nodeRules.ts`, `todoRules.ts`)과 서버 결과가 같은지 확인하는 테스트가 필요해지면 개발자가 정한다.
