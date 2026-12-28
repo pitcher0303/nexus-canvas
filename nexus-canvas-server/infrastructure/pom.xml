@@ -16,13 +16,18 @@
     <dependencies>
         <dependency>
             <groupId>com.nexus.canvas</groupId>
-            <artifactId>domain</artifactId>
+            <artifactId>application</artifactId>
             <version>${revision}</version>
         </dependency>
 
         <dependency>
             <groupId>io.github.openfeign.querydsl</groupId>
             <artifactId>querydsl-jpa</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>s3</artifactId>
         </dependency>
     </dependencies>
 

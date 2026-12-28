@@ -17,7 +17,9 @@
 
     <modules>
         <module>domain</module>
+        <module>application</module>
         <module>infrastructure</module>
+        <module>was</module>
     </modules>
 
     <properties>
@@ -28,6 +30,7 @@
         <mapstruct.binding.version>0.2.0</mapstruct.binding.version>
         <openfeign.querydsl.version>7.9</openfeign.querydsl.version>
         <uuid-creator.version>6.1.1</uuid-creator.version>
+        <aws.sdk.version>2.61.7</aws.sdk.version>
     </properties>
     <dependencies>
         <dependency>
@@ -59,6 +62,11 @@
                 <groupId>com.github.f4b6a3</groupId>
                 <artifactId>uuid-creator</artifactId>
                 <version>${uuid-creator.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>software.amazon.awssdk</groupId>
+                <artifactId>s3</artifactId>
+                <version>${aws.sdk.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
@@ -93,38 +101,6 @@
                         </path>
                     </annotationProcessorPaths>
                 </configuration>
-                <executions>
-                    <execution>
-                        <id>default-compile</id>
-                        <phase>compile</phase>
-                        <goals>
-                            <goal>compile</goal>
-                        </goals>
-                        <configuration>
-                            <annotationProcessorPaths>
-                                <path>
-                                    <groupId>org.projectlombok</groupId>
-                                    <artifactId>lombok</artifactId>
-                                </path>
-                            </annotationProcessorPaths>
-                        </configuration>
-                    </execution>
-                    <execution>
-                        <id>default-testCompile</id>
-                        <phase>test-compile</phase>
-                        <goals>
-                            <goal>testCompile</goal>
-                        </goals>
-                        <configuration>
-                            <annotationProcessorPaths>
-                                <path>
-                                    <groupId>org.projectlombok</groupId>
-                                    <artifactId>lombok</artifactId>
-                                </path>
-                            </annotationProcessorPaths>
-                        </configuration>
-                    </execution>
-                </executions>
             </plugin>
         </plugins>
     </build>
