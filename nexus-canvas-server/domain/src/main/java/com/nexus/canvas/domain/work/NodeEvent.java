@@ -13,8 +13,8 @@ import java.time.Instant;
 ///
 /// - StageChanged: 스테이지가 바뀜 (노드 활동 기록)
 /// - Assigned: 담당자가 바뀜 (노드 활동 기록, 알림)
-/// - Completed, Reopened: 완료가 되었거나 완료에서 열린 상태로 돌아감 (채팅 스레드 맞추기)
-/// - Deleted, Restored: 삭제됨, 되살림 (노드 활동 기록, 채팅 스레드 닫기·맞추기)
+/// - Completed, Reopened: 완료가 되었거나 완료에서 열린 상태로 돌아감 (알림 등. 스레드는 노드 상태와 무관하다)
+/// - Deleted, Restored: 삭제됨, 되살림 (노드 활동 기록)
 /// - FileAttached, FileDetached, FileHidden: 노드 첨부가 바뀜 (노드 활동 기록)
 public sealed interface NodeEvent extends DomainEvent {
 

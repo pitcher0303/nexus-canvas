@@ -109,12 +109,12 @@ public class Channel extends AbstractAggregateRoot<Channel> {
         return channel;
     }
 
-    /// 노드의 스레드. 스페이스 멤버 전체를 따라가고, closed는 노드 완료 여부와 같게 만든다.
-    public static Channel thread(SpaceId spaceId, NodeId nodeId, boolean closed) {
+    /// 노드의 스레드. 스페이스 멤버 전체를 따라가고 열린 채로 시작한다.
+    /// 열고 닫는 것은 스레드 자신의 상태이고 노드 상태(완료 등)와 무관하다.
+    public static Channel thread(SpaceId spaceId, NodeId nodeId) {
         Channel channel = create(ChannelType.THREAD);
         channel.spaceId = Guard.required(spaceId, "스페이스가 필요합니다");
         channel.nodeId = Guard.required(nodeId, "노드가 필요합니다");
-        channel.closed = closed;
         channel.followsSpace = true;
         return channel;
     }

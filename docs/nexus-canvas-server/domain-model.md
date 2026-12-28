@@ -365,8 +365,8 @@ file ◀── messaging, work (FileId만 참조)
   - 닫힌 스레드에는 메시지를 쓸 수 없다(409, `requirePostable`).
 - **스페이스 채널의 멤버 (결정)**: `#KEY-general`과 스레드는 스페이스 멤버 전체를 따라간다(`followsSpace`). 그 밖의 채널은 스페이스 멤버 중 고른 사람이다. 스페이스에서 빠지면 그 스페이스의 모든 방(스레드, 채널)에서 빠진다(`findAllByUserInSpace`). `followsSpace` 방은 직접 나갈 수 없고 숨기기만 된다.
 - **이벤트(`ChannelEvent`)**: `MemberJoined`·`MemberLeft`(`ChannelMember`가 기록), `Closed`·`Reopened`(`Channel`이 기록). 저장·삭제할 때 발행되고 `ChannelSystemMessageListener`가 시스템 메시지(`들어왔습니다`, `나갔습니다`, `스레드가 종료되었습니다`, `스레드가 다시 열렸습니다`)를 남긴다. 스페이스를 따라 맞추는 입·퇴장은 이벤트를 기록하지 않는다(`announce = false`).
-- **스레드 닫기·열기**: `NodeEvent.Completed·Reopened·Deleted·Restored`를 받는 `ThreadListener`가 `Channel.close/reopen`을 부른다. 수동 종료·열기는 방 멤버 누구나 할 수 있고 마지막 쪽이 이긴다. 노드 이벤트가 오면 노드 상태에 맞춘다.
-- **스레드 만들기**는 `POST /threads/:nodeId`로만. 멤버 = 스페이스 멤버 전체, closed = 노드 완료 여부. 열기·언급만으로는 만들지 않는다. 스페이스를 만들 때 `#KEY-general`(CHANNEL, `followsSpace`)도 같이 만든다.
+- **스레드 닫기·열기 (결정)**: 스레드의 `closed`는 **스레드 자신의 상태**이고 노드 상태와 무관하다. 노드가 완료·재오픈되어도 스레드는 그대로 열려 있고, 방 멤버 누구나 `Channel.close/reopen`으로 직접 닫고 연다(마지막 쪽이 이긴다). 다른 컨텍스트의 사실을 복사해 두지 않으므로 동기화 리스너가 없다. 삭제된 노드의 스레드는 노드를 조회하는 조건(`deletedAt is null`)으로 목록에서 숨기고, 서비스가 쓰기를 막는다. 노드를 되살리면 그대로 다시 보인다.
+- **스레드 만들기**는 `POST /threads/:nodeId`로만. 멤버 = 스페이스 멤버 전체, 열린 채로 시작. 열기·언급만으로는 만들지 않는다. 스페이스를 만들 때 `#KEY-general`(CHANNEL, `followsSpace`)도 같이 만든다.
 - **이름 변경 권한 (결정)**: 그 방의 멤버. 스페이스 `MANAGER`까지 올리지 않는다.
 
 **Message (AR)** — 수가 많으므로 Channel과 다른 애그리거트다.
@@ -378,16 +378,19 @@ file ◀── messaging, work (FileId만 참조)
 | author | UserId 또는 SYSTEM | |
 | at | Instant | |
 | body | Markdown | 글과 파일이 둘 다 없으면 400 |
-| files | List&lt;FileId&gt; | 응답 때 FileRef로 바꾼다 |
+| files | List&lt;MessageFile&gt; (E) | 파일 ID(`FileId`) 한 줄씩, 순서 유지. 응답 때 FileRef로 바꾼다 |
 | replyTo | MessageId? | |
 | fromThreadNodeId | NodeId? | 스레드에서 채널로 같이 보낸 글(`alsoTo`) |
 | sharedFrom | SharedFrom (VO)? | channelId, messageId, userId, at. 공유한 것을 다시 공유하면 처음 원글 |
-| linkedNodeIds | Set&lt;NodeId&gt; | "기존 노드에 연결". 통째로 교체 |
+| links | List&lt;MessageLink&gt; (E) | "기존 노드에 연결"한 노드(`getLinkedNodeIds()`). 통째로 교체 |
 | deletedAt | Instant? | 소프트 삭제. 삭제된 메시지는 목록에 **"삭제된 메시지"**로 남고 본문·파일은 응답에서 뺀다. 이 메시지를 가리키는 답장(`replyTo`)·공유(`sharedFrom`)도 "삭제된 메시지"로 보인다. 삭제는 본인만(403) |
 
 - `readBy`는 저장하지 않는다. 방 멤버들의 `lastReadAt`으로 계산한다.
-- **메서드**: `post`(종료된 스레드 검사는 Channel이 먼저), `shareTo(channel, sharer)`(원글은 그대로, 새 Message), `replaceLinks(nodeIds)`, `delete(by)`(본인만, 403, 소프트 삭제). 메시지 되살리기는 없다.
+- **메서드**: `Message.post(channel, author, body, files, replyTo, fromThreadNodeId, at)`(글·파일이 둘 다 없으면 400, 닫힌 스레드면 `channel.requirePostable()`으로 409, `fromThreadNodeId`는 스레드 밖의 방만), `system(channel, text, at)`(작성자 없음, 닫힌 스레드에도 남김, 이벤트 없음), `shareTo(target, sharer, at)`(원글은 그대로, 새 Message. 시스템·삭제된 메시지는 400, 닫힌 스레드는 409), `replaceLinks(nodeIds, actor, at)`(같으면 아무것도 안 함), `delete(by, at)`(본인만, 403, 소프트 삭제, 이미 지웠으면 아무것도 안 함). 메시지 되살리기는 없다. 방 멤버인지는 서비스가 확인한다.
+- **이벤트(`MessageEvent`)**: `Posted`(본문에서 뽑은 멘션·노드 언급, 파일 여부), `Deleted`, `LinksReplaced`. 메시지가 기록하고 저장할 때 발행된다. 본문 파싱은 `Markdown`(common)이 한다.
 - **MessageNodeRef (읽기 모델)**: messageId, channelId, nodeId, how(`MENTION`/`THREAD`/`LINK`/`ATTACH`/`ORIGIN`, 활동의 how와 같다). 메시지를 쓰거나 연결을 바꿀 때 본문의 노드 참조(`#[NX-104](id)`), linkedNodeIds, 첨부 파일로 다시 만든다. 노드 활동의 대화 항목, 노드 첨부의 `source: 'chat'`, 알림이 이 표를 쓴다. **MessageMention**(messageId, userId)도 같은 방식으로 본문의 `@[이름](id)`에서 뽑는다. 메시지를 지우면 두 색인에서 뺀다.
+- **색인 리스너(`MessageIndexListener`, BEFORE_COMMIT) (결정)**: `Posted`·`LinksReplaced`를 받으면 메시지에서 색인을 **통째로 다시 만들고**(`MessageIndexRepository.replace…`), `Deleted`를 받으면 뺀다. 메시지와 같은 트랜잭션이라 노드 활동의 대화 항목이 바로 보인다. 연결 방식: 그 노드의 스레드 안에서 그 노드를 언급한 것은 뺀다. 다른 노드의 스레드에서 언급하면 `THREAD`, 일반 방에서 언급하면 `MENTION`, 연결한 노드는 `LINK`, 파일이 붙은 메시지는 언급·연결한 노드와 (스레드면) 그 스레드의 노드에 `ATTACH`를 더한다. `ORIGIN`은 아직 만들지 않는다.
+- **시스템 메시지 리스너**: `ChannelSystemMessageListener`(BEFORE_COMMIT)가 `ChannelEvent`(들어옴·나감, 스레드 종료·다시 열림)로 시스템 메시지를 남긴다. 이 이벤트는 사용자의 요청(방에 넣기·빼기, 스레드 닫기·열기)이 `save`할 때만 나가고, 이 리스너는 기록만 하고 끝나므로 이벤트 연쇄가 없다. (BEFORE_COMMIT 리스너 안에서 발행한 이벤트는 BEFORE_COMMIT 리스너가 받지 못하므로, 이벤트를 또 만들어 내는 리스너는 만들지 않는다. 필요하면 동기 `@EventListener`로 둔다.)
 
 ### 4.6 file
 
@@ -435,7 +438,7 @@ file ◀── messaging, work (FileId만 참조)
 | `NodeKey` | 표시용 `^[A-Z]{2,5}-\d+$` (`NX-104`). `spaceKey()`, `number()`. 저장하지 않고 Space.key + Node.number로 조립. 주소·검색에서 들어온 키를 NodeId로 바꿀 때만 쓴다(keyHistory도 확인) |
 | `Color` | `#rrggbb` 형식, 소문자로 맞춘다. User.color·Stage.color가 쓴다. 팔레트는 쓰는 쪽의 규칙(`StageColors`). "색 없음"은 null |
 | `DateRange` | start ≤ end |
-| `Markdown` | 원문 문자열. 본문 속 참조를 뽑는다: `mentionedUserIds()`, `referencedNodeIds()`. 참조는 표시 이름이 아니라 **ID를 본문에 넣는다** (아래) |
+| `Markdown` | 원문 문자열. 본문 속 참조를 뽑는다: `mentionedUserIds()`, `referencedNodeIds()`(ID를 문자열로 돌려준다. common이 다른 컨텍스트의 ID 타입을 모르게). 참조는 표시 이름이 아니라 **ID를 본문에 넣는다** (아래) |
 | `Actor` | UserId 또는 SYSTEM (`userId: 'system'`을 대신함) |
 | `DomainEvent` | 이벤트 공통 인터페이스 (occurredAt) |
 | `DomainException` | `NotFound`(404), `Invalid`(400), `Forbidden`(403), `Conflict`(409). API 층에서 `{ message }`로 바꾼다 |
@@ -466,8 +469,8 @@ file ◀── messaging, work (FileId만 참조)
 | SprintRemoved(mode) | Sprint | work(keep/next/backlog) | `node.changed` |
 | NodesChanged(nodes) | NodeTree 결과 | 실시간 | `node.changed` |
 | SpaceKeyChanged | Space | 실시간(표시 키가 바뀐 노드 다시 읽기) | `node.changed` |
-| NodeDeleted / NodeRestored | NodeTree (`NodeEvent`) | messaging(스레드 닫기 / 완료 여부에 맞추기), 활동 기록 | `node.changed`, `channel.updated` |
-| NodeCompleted / NodeReopened | NodeTree (`NodeEvent`) | messaging(스레드 closed + 시스템 메시지) | `channel.updated` |
+| NodeDeleted / NodeRestored | NodeTree (`NodeEvent`) | work(`NodeActivityListener`: 활동 기록) | `node.changed` |
+| NodeCompleted / NodeReopened | NodeTree (`NodeEvent`) | 지금은 받는 곳 없음 (알림 등을 위해 낸다. 스레드는 노드 상태와 무관) | |
 | NodeAssigned / NodeStageChanged | NodeTree (`NodeEvent`) | work(`NodeActivityListener`, BEFORE_COMMIT), notification | |
 | ChannelEvent (MemberJoined·MemberLeft·Closed·Reopened) | ChannelMember, Channel | messaging(`ChannelSystemMessageListener`: 시스템 메시지) | `channel.updated` |
 | MessagePosted | Message | messaging(MessageNodeRef·Mention 색인), notification | `message.created` |
@@ -569,6 +572,8 @@ nexus-canvas-server/             부모 pom (packaging = pom, <modules>)
 | 즐겨찾기 | 사람마다 따로, `Space` 밖의 `SpacePreference`에 둔다 (1.1 "자주 바뀐다") | 4.2 |
 | 노드 트리 경계 | 노드마다 애그리거트 + `NodeTree` 도메인 서비스. 트리와 얽힌 `Node` 메서드는 package-private이라 `NodeTree`만 부른다. 결과는 `TreeChange`, 이벤트는 서비스가 낸다. 담당자는 스페이스 멤버만, 깊이 제한 없음(순환만 막음), 삭제된 노드는 순서 다시 매기기에서 뺀다. 트리 쓰기만 `NodeSequence` 잠금 | 4.3 |
 | 대화방과 멤버 | `Channel`과 `ChannelMember`를 별도 애그리거트로 둔다 (안 읽은 수는 원자 갱신). `CHANNEL`은 항상 스페이스에 속하고, `#KEY-general`·스레드는 스페이스 멤버를 따라간다(직접 못 나감, 숨기기만). 수동 스레드 종료·열기는 방 멤버 누구나. 이름 변경은 그 방 멤버 | 4.5 |
+| 메시지 | `Message`는 파일·연결을 자식 엔티티(`MessageFile`, `MessageLink`)로 둔다. 색인(`MessageNodeRef`, `MessageMention`)은 `Posted`·`LinksReplaced`로 통째로 다시 만들고 `BEFORE_COMMIT`으로 같은 트랜잭션에서 갱신. 이벤트를 또 만들어 내는 리스너가 생기면 그것은 동기 `@EventListener`로 둔다 |
+| 스레드 상태 | 스레드의 `closed`는 스레드 자신의 상태다. 노드 완료·재오픈과 무관하게 열려 있고 방 멤버가 직접 닫고 연다. 삭제된 노드의 스레드는 목록에서 숨기고 쓰기를 막는다 (`ThreadListener`와 노드→스레드 동기화는 두지 않는다) | 4.5 | 4.5, 6 |
 | 노드 첨부 | `NodeAttachment`(직접 올린 파일)와 `NodeFileHidden`(숨긴 대화 파일)을 별도 애그리거트로 둔다. 이벤트는 애그리거트가 기록. 떼기·숨기기는 올린 사람·스페이스 `MANAGER`·전역 `ADMIN`. 숨김 되돌리기는 없다 | 4.3 |
 | 로그인 수단 분리 | `User`(프로필·역할·활성)와 `UserCredential`(비밀번호 해시, 외부 계정, 마지막 로그인)을 나눈다. 로그인 때마다 바뀌는 값과 해시를 사용자 목록 읽기에서 떼기 위해서 | 4.1 |
 | 노드 활동 기록 | 이벤트를 받는 리스너 하나(`NodeActivityListener`, BEFORE_COMMIT)가 남긴다. 이벤트는 `NodeTree`가 `TreeChange.events`로 만든다. 문장은 남길 때 만들어 저장한다. 규칙으로 다시 열린 상위도 남긴다 | 4.3 |
