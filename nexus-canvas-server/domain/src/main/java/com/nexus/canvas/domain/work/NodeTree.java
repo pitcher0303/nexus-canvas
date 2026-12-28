@@ -21,7 +21,8 @@ import java.util.OptionalDouble;
 /// 이 규칙과 얽힌 Node 메서드는 package-private이라 NodeTree 밖에서는 부를 수 없다.
 ///
 /// - nodes는 그 스페이스의 삭제되지 않은 노드 전부다 (NodeRepository.findAllActiveBySpace).
-/// - 입력으로 받은 Node 객체를 직접 바꾸고, 바뀐 노드를 TreeChange로 돌려준다. 저장은 서비스가 한다.
+/// - 입력으로 받은 Node 객체를 직접 바꾸고, 바뀐 노드와 일어난 일([NodeEvent])을 TreeChange로 돌려준다.
+///   저장과 이벤트 발행은 서비스가 한다. actor(누가)와 at(언제)은 이벤트에 붙는다.
 /// - 호출하기 전에 서비스가 스페이스의 NodeSequence 행을 잠가야 한다 (트리 쓰기를 줄 세운다).
 /// - 보관된 스페이스는 거부한다. 담당자가 활성 사용자인지는 identity 쪽이므로 서비스가 확인한다.
 public final class NodeTree {
@@ -36,7 +37,8 @@ public final class NodeTree {
     /// 노드를 만든다. draft의 spaceId는 쓰지 않고 space를 따른다. 담당자는 스페이스 멤버, 스테이지는
     /// 그 스페이스의 것이어야 한다. 기간이 없으면 기준 노드(near 또는 상위)의 기간을 물려받는다.
     /// 새 노드가 완료 상태가 아니면 완료된 상위 체인을 다시 연다. near가 없으면 맨 뒤에 둔다.
-    public static TreeChange create(Space space, List<Node> nodes, NodeDraft draft, int number, Near near) {
+    public static TreeChange create(Space space, List<Node> nodes, NodeDraft draft, int number, Near near,
+                                    UserId actor, Instant at) {
         requireWritable(space);
         NodeForest forest = new NodeForest(space.getId(), nodes);
         Node parent = draft.parentId() == null ? null : forest.require(draft.parentId());
@@ -46,7 +48,7 @@ public final class NodeTree {
         Node base = nearNode != null ? nearNode : parent;
         Node node = newNode(space, draft, draft.parentId(), base == null ? NodePeriod.none() : base.getPeriod(), number, 0);
         forest.add(node);
-        ChangeSet changes = new ChangeSet();
+        ChangeSet changes = new ChangeSet(actor, at);
         changes.created(node);
         placeAmong(forest, node, nearNode, near == null || near.after(), changes);
         if (!isDone(space, node)) {
@@ -57,7 +59,8 @@ public final class NodeTree {
 
     /// 스테이지를 바꾼다. 완료가 아닌 스테이지로 가면 완료된 상위 체인을 다시 연다.
     /// 같은 스테이지면 아무것도 바꾸지 않는다.
-    public static TreeChange changeStage(Space space, List<Node> nodes, NodeId id, StageId stageId) {
+    public static TreeChange changeStage(Space space, List<Node> nodes, NodeId id, StageId stageId,
+                                         UserId actor, Instant at) {
         requireWritable(space);
         NodeForest forest = new NodeForest(space.getId(), nodes);
         Node node = forest.require(id);
@@ -67,9 +70,10 @@ public final class NodeTree {
             return TreeChange.none();
         }
         boolean wasDone = isDone(space, node);
-        ChangeSet changes = new ChangeSet();
+        StageId from = node.getStageId();
+        ChangeSet changes = new ChangeSet(actor, at);
         node.changeStage(stageId);
-        changes.touch(node);
+        changes.stageChanged(node, from, stageId);
         if (nowDone && !wasDone) {
             changes.completed(node);
         }
@@ -82,13 +86,17 @@ public final class NodeTree {
         return changes.build();
     }
 
-    /// 담당자를 바꾼다. 스페이스 멤버만 담당자가 될 수 있다.
-    public static TreeChange assign(Space space, Node node, UserId assigneeId) {
+    /// 담당자를 바꾼다. 스페이스 멤버만 담당자가 될 수 있다. 같은 담당자면 아무것도 바꾸지 않는다.
+    public static TreeChange assign(Space space, Node node, UserId assigneeId, UserId actor, Instant at) {
         requireWritable(space);
         requireMember(space, assigneeId);
+        if (node.getAssigneeId().equals(assigneeId)) {
+            return TreeChange.none();
+        }
+        UserId from = node.getAssigneeId();
         node.assign(assigneeId);
-        ChangeSet changes = new ChangeSet();
-        changes.touch(node);
+        ChangeSet changes = new ChangeSet(actor, at);
+        changes.assigned(node, from, assigneeId);
         return changes.build();
     }
 
@@ -96,14 +104,15 @@ public final class NodeTree {
     /// withChildren이면 시작일이 움직인 날 수만큼 하위 전체도 옮긴다.
     /// 시작이 없었거나 없어지면 하위는 옮기지 않는다.
     public static TreeChange changePeriod(Space space, List<Node> nodes, NodeId id,
-                                          LocalDate start, LocalDate due, boolean withChildren) {
+                                          LocalDate start, LocalDate due, boolean withChildren,
+                                          UserId actor, Instant at) {
         requireWritable(space);
         NodeForest forest = new NodeForest(space.getId(), nodes);
         Node node = forest.require(id);
         LocalDate oldStart = node.getPeriod().start();
         NodePeriod next = new NodePeriod(start, due);
         node.changePeriod(next);
-        ChangeSet changes = new ChangeSet();
+        ChangeSet changes = new ChangeSet(actor, at);
         changes.touch(node);
         if (withChildren && oldStart != null && next.start() != null) {
             long days = ChronoUnit.DAYS.between(oldStart, next.start());
@@ -119,7 +128,8 @@ public final class NodeTree {
 
     /// 옮긴다: moved를 target 앞/뒤로. 상위가 다르면 target의 상위 아래로 간다.
     /// 자기 하위로는 옮길 수 없다(400). 상위가 바뀌고 옮긴 노드가 열려 있으면 새 상위 체인을 다시 연다.
-    public static TreeChange move(Space space, List<Node> nodes, NodeId movedId, NodeId targetId, boolean after) {
+    public static TreeChange move(Space space, List<Node> nodes, NodeId movedId, NodeId targetId, boolean after,
+                                  UserId actor, Instant at) {
         requireWritable(space);
         NodeForest forest = new NodeForest(space.getId(), nodes);
         Node moved = forest.require(movedId);
@@ -129,7 +139,7 @@ public final class NodeTree {
                 "자기 하위로는 옮길 수 없습니다");
         boolean reparent = !Objects.equals(moved.getParentId(), target.getParentId());
         moved.placeAt(target.getParentId(), moved.getOrder());
-        ChangeSet changes = new ChangeSet();
+        ChangeSet changes = new ChangeSet(actor, at);
         changes.touch(moved);
         placeAmong(forest, moved, target, after, changes);
         if (reparent && !isDone(space, moved)) {
@@ -141,13 +151,14 @@ public final class NodeTree {
     /// 새 상위로 묶는다: id 자리에 새 노드를 만들고 id를 그 아래로 옮긴다.
     /// 새 노드는 id의 기간을 물려받고(draft에 기간이 없으면), id가 있던 순서를 그대로 쓴다.
     /// draft의 spaceId·parentId는 쓰지 않는다.
-    public static TreeChange wrap(Space space, List<Node> nodes, NodeId id, NodeDraft draft, int number) {
+    public static TreeChange wrap(Space space, List<Node> nodes, NodeId id, NodeDraft draft, int number,
+                                  UserId actor, Instant at) {
         requireWritable(space);
         NodeForest forest = new NodeForest(space.getId(), nodes);
         Node node = forest.require(id);
         Node wrapper = newNode(space, draft, node.getParentId(), node.getPeriod(), number, node.getOrder());
         forest.add(wrapper);
-        ChangeSet changes = new ChangeSet();
+        ChangeSet changes = new ChangeSet(actor, at);
         changes.created(wrapper);
         node.placeAt(wrapper.getId(), 0);
         changes.touch(node);
@@ -160,7 +171,7 @@ public final class NodeTree {
     /// 소프트 삭제. 하위는 삭제된 노드의 바로 상위로 한 단계 올려 그 자리에 순서대로 끼운다
     /// (삭제한 노드가 루트 노드면 하위가 루트 노드가 된다). 열린 하위가 완료된 상위 밑으로
     /// 가면 상위 체인을 다시 연다. 삭제된 노드는 되살릴 때 쓰도록 상위와 순서를 그대로 둔다.
-    public static TreeChange delete(Space space, List<Node> nodes, NodeId id, UserId by, Instant at) {
+    public static TreeChange delete(Space space, List<Node> nodes, NodeId id, UserId actor, Instant at) {
         requireWritable(space);
         NodeForest forest = new NodeForest(space.getId(), nodes);
         Node node = forest.require(id);
@@ -170,8 +181,8 @@ public final class NodeTree {
         int position = siblings.indexOf(node);
         siblings.remove(position);
         siblings.addAll(position, children);
-        node.softDelete(by, at);
-        ChangeSet changes = new ChangeSet();
+        node.softDelete(actor, at);
+        ChangeSet changes = new ChangeSet(actor, at);
         changes.deleted(node);
         renumber(siblings, parentId, changes);
         for (Node child : children) {
@@ -186,7 +197,8 @@ public final class NodeTree {
     /// 삭제 때 위로 올라간 하위는 다시 데려오지 않는다. 열린 상태면 상위 체인을 다시 연다.
     /// 그 사이 없어진 스테이지에 있던 노드는 첫 스테이지로 보낸다.
     /// activeNodes는 삭제되지 않은 노드 전부이고, deleted는 되살릴 노드다.
-    public static TreeChange restore(Space space, List<Node> activeNodes, Node deleted) {
+    public static TreeChange restore(Space space, List<Node> activeNodes, Node deleted,
+                                     UserId actor, Instant at) {
         requireWritable(space);
         Guard.check(deleted.isDeleted(), "삭제된 노드가 아닙니다");
         Guard.check(deleted.getSpaceId().equals(space.getId()), "다른 스페이스의 노드입니다");
@@ -203,7 +215,7 @@ public final class NodeTree {
             deleted.changeStage(first);
         }
         siblings.add(position, deleted);
-        ChangeSet changes = new ChangeSet();
+        ChangeSet changes = new ChangeSet(actor, at);
         changes.restored(deleted);
         renumber(siblings, parentId, changes);
         forest.add(deleted);
@@ -266,7 +278,9 @@ public final class NodeTree {
         StageId to = space.reopenStage().getId();
         for (Node ancestor : forest.ancestors(node.getId())) {
             if (isDone(space, ancestor)) {
+                StageId from = ancestor.getStageId();
                 ancestor.changeStage(to);
+                changes.stageChanged(ancestor, from, to);
                 changes.reopened(ancestor);
             }
         }

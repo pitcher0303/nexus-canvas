@@ -2,7 +2,6 @@ package com.nexus.canvas.domain.identity;
 
 import com.nexus.canvas.domain.common.Color;
 import com.nexus.canvas.domain.common.DomainEvent;
-import com.nexus.canvas.domain.common.DomainException;
 import com.nexus.canvas.domain.common.Guard;
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.CascadeType;
@@ -25,10 +24,9 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/// 사용자 (애그리거트 루트). 우리 서비스의 계정 하나이고, 비밀번호와 외부 계정(OAuth2/OIDC)은
-/// 거기에 붙는 로그인 수단이다.
+/// 사용자 (애그리거트 루트). 우리 서비스의 계정 하나이고, 화면에 보이는 프로필·역할·활성 상태를 가진다.
+/// 로그인 수단(비밀번호, 외부 계정 OAuth2/OIDC)과 마지막 로그인 시각은 [UserCredential]이 가진다.
 ///
-/// - 불변식: 로그인 수단(비밀번호 또는 외부 계정)이 하나 이상. 마지막 수단은 해제할 수 없다.
 /// - 사용자는 지우지 않고 비활성(deactivatedAt) 처리한다.
 /// - online(접속 중)은 저장하지 않고 조회 때 붙인다.
 /// - 맨 처음 가입한 계정은 SYSTEM_ADMIN. 역할을 바꾸거나 비활성화할 수 없고 하나뿐이다.
@@ -72,20 +70,11 @@ public class User extends AbstractAggregateRoot<User> {
     @OrderColumn(name = "position")
     private final List<UserTag> tags = new ArrayList<>();
 
-    /// bcrypt 해시 (해시는 애플리케이션 층이 만든다). null = 외부 계정으로만 로그인
-    private String passwordHash;
-
-    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
-    @JoinColumn(name = "user_id", nullable = false)
-    private final List<ExternalIdentity> identities = new ArrayList<>();
-
     /// 값이 있으면 비활성(퇴사). 로그인이 막힌다
     private Instant deactivatedAt;
 
     @Column(nullable = false)
     private Instant createdAt;
-
-    private Instant lastLoginAt;
 
     private User(UserId id, LoginId loginId, String email, String name, Instant createdAt) {
         this.id = id;
@@ -96,20 +85,10 @@ public class User extends AbstractAggregateRoot<User> {
         this.createdAt = Guard.required(createdAt, "가입 시각이 필요합니다");
     }
 
-    /// 비밀번호로 가입한다. 역할은 USER (맨 처음 계정은 서비스가 designateSystemAdmin으로).
-    public static User registerWithPassword(LoginId loginId, String email, String name,
-                                            String passwordHash, Instant now) {
-        User user = new User(UserId.generate(), loginId, email, name, now);
-        user.passwordHash = Guard.text(passwordHash, "비밀번호 해시가 필요합니다");
-        return user;
-    }
-
-    /// 외부 계정으로 가입한다 (선택 화면에서 "새 계정 만들기"). 비밀번호는 없다.
-    public static User registerWithIdentity(LoginId loginId, String email, String name,
-                                            String issuer, String subject, Instant now) {
-        User user = new User(UserId.generate(), loginId, email, name, now);
-        user.identities.add(new ExternalIdentity(issuer, subject, now));
-        return user;
+    /// 가입한다. 역할은 USER (맨 처음 계정은 서비스가 designateSystemAdmin으로).
+    /// 로그인 수단은 서비스가 같은 트랜잭션에서 [UserCredential]로 함께 만든다.
+    public static User register(LoginId loginId, String email, String name, Instant now) {
+        return new User(UserId.generate(), loginId, email, name, now);
     }
 
     // ---- 프로필 ----
@@ -158,46 +137,6 @@ public class User extends AbstractAggregateRoot<User> {
         this.role = Role.SYSTEM_ADMIN;
     }
 
-    // ---- 로그인 수단 ----
-
-    public boolean hasPassword() {
-        return passwordHash != null;
-    }
-
-    /// 비밀번호를 정하거나 바꾼다.
-    public void setPassword(String passwordHash) {
-        this.passwordHash = Guard.text(passwordHash, "비밀번호 해시가 필요합니다");
-    }
-
-    /// 비밀번호 로그인을 끈다. 다른 로그인 수단이 없으면 거부한다.
-    public void removePassword() {
-        Guard.check(!identities.isEmpty(), "마지막 로그인 수단은 해제할 수 없습니다");
-        this.passwordHash = null;
-    }
-
-    /// 외부 계정을 연결한다. 이미 연결된 (issuer, subject)면 아무것도 하지 않는다.
-    public void linkIdentity(String issuer, String subject, Instant now) {
-        if (hasIdentity(issuer, subject)) {
-            return;
-        }
-        identities.add(new ExternalIdentity(issuer, subject, now));
-    }
-
-    /// 외부 계정 연결을 푼다. 마지막 로그인 수단이면 거부한다.
-    public void unlinkIdentity(String issuer, String subject) {
-        ExternalIdentity target = identities.stream()
-                .filter(i -> i.sameAccount(issuer, subject))
-                .findFirst()
-                .orElseThrow(() -> new DomainException.NotFound("연결된 외부 계정이 아닙니다"));
-        Guard.check(passwordHash != null || identities.size() > 1,
-                "마지막 로그인 수단은 해제할 수 없습니다");
-        identities.remove(target);
-    }
-
-    public boolean hasIdentity(String issuer, String subject) {
-        return identities.stream().anyMatch(i -> i.sameAccount(issuer, subject));
-    }
-
     // ---- 활성 상태 ----
 
     public boolean isActive() {
@@ -217,13 +156,9 @@ public class User extends AbstractAggregateRoot<User> {
         this.deactivatedAt = null;
     }
 
-    /// 비활성이면 비밀번호·외부 계정 로그인이 모두 막힌다.
+    /// 비활성이면 비밀번호·외부 계정 로그인이 모두 막힌다. 로그인 서비스가 [UserCredential]을 확인하기 전에 본다.
     public boolean canLogin() {
         return isActive();
-    }
-
-    public void recordLogin(Instant now) {
-        this.lastLoginAt = Guard.required(now, "로그인 시각이 필요합니다");
     }
 
     // ---- 이벤트 ----

@@ -75,7 +75,7 @@ DDD 패턴을 그대로 지키는 것보다 **성능에 영향이 없는가**를
 
 | 컨텍스트 | 애그리거트 | 하는 일 |
 |---|---|---|
-| **identity** (사용자) | User | 로그인, 내 정보, 사용자 태그 |
+| **identity** (사용자) | User, UserCredential, PasswordResetToken | 로그인, 내 정보, 사용자 태그 |
 | **workspace** (스페이스) | Space, SpacePreference, Sprint | 스페이스·멤버·스테이지(Stage), 사용자별 즐겨찾기, 스프린트 |
 | **work** (노드) | Node, NodeActivity, NodeAttachment | 노드 트리 규칙, 활동 기록, 노드 첨부 |
 | **focus** (포커스) | Focus | 내 할 일, 체크리스트, 노드 연결 |
@@ -123,13 +123,27 @@ file ◀── messaging, work (FileId만 참조)
 | role | Role (`SYSTEM_ADMIN`/`ADMIN`/`USER`) | `SYSTEM_ADMIN`은 맨 처음 가입한 계정 하나. 역할 변경·비활성화 불가 |
 | color | Color? (VO) | 아바타 색 `#rrggbb`. 없으면(null) "고른 색 없음"이고 기본색은 웹앱이 `userId`로 계산한다. 서버는 팔레트를 모르고 `Color`가 형식만 검사한다 |
 | tags | UserTags (VO) | 순서 있는 목록. 첫 번째 = 대표 태그. 저장은 `UserTag`(E) 목록(1.2) |
+| deactivatedAt | Instant? | 값이 있으면 비활성(퇴사). 사용자를 지우지는 않는다 |
+| createdAt | Instant | 가입 시각 |
+
+로그인 수단은 `User` 밖의 `UserCredential`이 가진다(아래). `User`는 화면에 보이는 프로필·역할·활성 상태만 가진다.
+
+**UserCredential (AR)** — 사용자마다 하나, `User`와 같은 ID(`userId`)
+
+| 필드 | 타입 | 비고 |
+|---|---|---|
+| userId | UserId | `User`의 ID와 같다 (기본 키) |
 | passwordHash | String? | bcrypt 해시. 없으면 외부 계정으로만 로그인하는 계정 |
 | identities | List&lt;ExternalIdentity&gt; (E) | (issuer, subject, linkedAt). OAuth2/OIDC 공급자(Keycloak 등)의 계정. 같은 (issuer, subject)는 한 사용자에게만 연결된다 (유일 제약) |
-| deactivatedAt | Instant? | 값이 있으면 비활성(퇴사). 사용자를 지우지는 않는다 |
-| createdAt, lastLoginAt | Instant | 가입 시각, 마지막 로그인 시각 |
+| lastLoginAt | Instant? | 마지막 로그인 시각 |
+| version | long | 낙관적 잠금 (로그인 수단 변경이 겹치지 않게) |
 
-- **계정과 로그인 수단**: `User`는 우리 서비스의 계정 하나이고, 비밀번호와 외부 계정(OAuth2/OIDC, Keycloak을 먼저)은 거기에 붙는 로그인 수단이다. 한 계정에 외부 계정을 여러 개 연결할 수 있다. 서버 세션(쿠키)을 쓴다.
-  - **불변식**: 로그인 수단(비밀번호 또는 외부 계정)이 하나 이상. 마지막 수단은 해제할 수 없다.
+- **나눈 이유(결정)**: 로그인마다 `lastLoginAt`이 바뀌어 프로필 편집과 덮어쓰기가 날 수 있고(1.1 "자주 바뀐다"), 사용자 목록을 읽을 때 `passwordHash`가 같이 올라오지 않게 하려는 것이다.
+- **가입**: 서비스가 한 트랜잭션에서 `User.register(...)`와 `UserCredential.withPassword(...)` 또는 `withIdentity(...)`를 같이 만든다.
+- **로그인**: 서비스가 `User.canLogin()`(비활성이면 거부)과 `UserCredential`(해시 확인, 외부 계정 조회, `recordLogin`)을 같이 쓴다. 외부 계정은 `UserCredentialRepository.findByIdentity(issuer, subject)`로 찾는다.
+
+- **계정과 로그인 수단**: `User`는 우리 서비스의 계정 하나이고, 비밀번호와 외부 계정(OAuth2/OIDC, Keycloak을 먼저)은 거기에 붙는 로그인 수단(`UserCredential`)이다. 한 계정에 외부 계정을 여러 개 연결할 수 있다. 서버 세션(쿠키)을 쓴다.
+  - **불변식(`UserCredential`)**: 로그인 수단(비밀번호 또는 외부 계정)이 하나 이상. 마지막 수단은 해제할 수 없다.
   - **비밀번호 로그인**: `loginId` + 비밀번호. 해시(bcrypt)는 애플리케이션 층의 `PasswordEncoder`가 만들고, 도메인은 해시 문자열만 저장한다. 실패 횟수 잠금은 두지 않는다.
   - **외부 계정으로 처음 온 경우**: 연결된 계정이 없으면 `User`를 바로 만들지 않는다. 외부 계정 정보는 세션에만 두고, 선택 화면으로 보낸다: **새 계정 만들기**(이름·이메일은 공급자 값을 채워 두고 `loginId`는 사용자가 정한다) 또는 **기존 계정에 연결**(비밀번호 등으로 로그인하며 연결).
   - **연결**: 이미 로그인한 상태에서 설정 화면의 "계정 연결"로 직접 한다. 이메일이 같다고 자동으로 합치지 않는다.
@@ -219,7 +233,7 @@ file ◀── messaging, work (FileId만 참조)
 
 **우회 방지(결정)**: 트리·스페이스 규칙과 얽힌 `Node` 메서드(`create`, `assign`, `changeStage`, `changePeriod`, `placeAt`, `softDelete`, `restore`)는 package-private이라 같은 패키지의 `NodeTree`만 부를 수 있다. public으로 남는 것은 트리와 무관한 `retitle`, `describe`, `prioritize`뿐이다.
 
-`NodeTree`(도메인 서비스, 상태 없음, 정적 메서드) — `nodeRules.ts`에서 옮겼다. 모든 메서드는 `nodes`(삭제되지 않은 그 스페이스의 노드 전부)를 받아 직접 바꾸고 `TreeChange`를 돌려준다. 저장은 서비스가 한다.
+`NodeTree`(도메인 서비스, 상태 없음, 정적 메서드) — `nodeRules.ts`에서 옮겼다. 모든 메서드는 `nodes`(삭제되지 않은 그 스페이스의 노드 전부)를 받아 직접 바꾸고 `TreeChange`를 돌려준다. 저장은 서비스가 한다. 쓰기 메서드는 마지막 인자로 `actor`(행동한 사용자)와 `at`(시각)을 받아 이벤트에 붙인다 (표에서는 생략했다).
 
 | 메서드 | 원본 | 하는 일 |
 |---|---|---|
@@ -233,7 +247,7 @@ file ◀── messaging, work (FileId만 참조)
 | `restore(space, activeNodes, deleted)` | (새로) | 원래 자리로, 없어진 스테이지면 첫 스테이지로 |
 | `progressOf(space, nodes, id)` / `sprintOf(sprints, node)` | `progressOf` / `sprintOf` | 조회용 계산 |
 
-- **결과 `TreeChange`**: `updated`(바뀐 노드 전부, 그대로 저장), `created`, `reopened`(완료에서 열린 노드. 변경한 노드 자신 포함. API 응답용은 서비스가 자신을 뺀다), `completed`, `deleted`, `restored`. `NodeCompleted`·`NodeReopened`·`NodeDeleted` 같은 이벤트는 `Node`에 기록하지 않고 서비스가 이 결과를 보고 낸다(완료 여부를 `Node`가 모르므로).
+- **결과 `TreeChange`**: `updated`(바뀐 노드 전부, 그대로 저장), `created`, `reopened`(완료에서 열린 노드. 변경한 노드 자신 포함. API 응답용은 서비스가 자신을 뺀다), `completed`, `deleted`, `restored`. `events`는 `NodeTree`가 만든 `NodeEvent` 목록이다. `Node`에 기록하지 않는다(완료 여부를 `Node`가 모르므로). 서비스가 저장한 뒤 그대로 발행한다.
 - **공통 검사**: 보관된 스페이스는 거부(400). 노드와 `nodes`는 같은 스페이스여야 하고, 담당자는 그 스페이스의 멤버여야 하며, 스테이지는 그 스페이스의 것이어야 한다. 담당자가 활성 사용자인지(`User.isActive`)는 identity 쪽이라 서비스가 확인한다.
 - **순서**: 같은 상위 아래 형제를 0부터 빈틈없이 매긴다. 삭제된 노드는 다시 매기기에서 뺀다. 트리 깊이는 제한하지 않고 순환만 막는다.
 - 노드 하나만 보면 되는 규칙(제목·설명·우선순위 바꾸기)은 Node 메서드로 둔다.
@@ -271,7 +285,13 @@ file ◀── messaging, work (FileId만 참조)
 
 **NodeActivity (AR)**: id, nodeId, actor(UserId 또는 SYSTEM), at, kind(`SYSTEM`/`COMMENT`), text.
 
-- 추가만 하고 고치지 않는다. 상태·담당자 변경, 파일 첨부·떼기·대화 첨부 빼기 때 work 안에서 같이 남긴다. 문구는 `backend-api.md` 5장 "활동 기록".
+- 추가만 하고 고치지 않는다. 작성자(`actorId`)가 null이면 시스템이 남긴 기록이다. 댓글은 `NodeActivity.comment(...)`로 직접 남기고, 시스템 기록은 아래 리스너가 남긴다. 문구는 `backend-api.md` 5장 "활동 기록".
+- **노드 활동 리스너 (결정)**: 활동 기록은 노드를 바꾸는 코드가 직접 하지 않고, 이벤트를 받는 리스너 **하나**(`NodeActivityListener`)가 남긴다.
+  - **이벤트**: `NodeTree`가 `NodeEvent`(`StageChanged`, `Assigned`, `Completed`, `Reopened`, `Deleted`, `Restored`)를 만들어 `TreeChange.events`에 담고, 애플리케이션 서비스가 저장한 뒤 그대로 발행한다. 각 이벤트에 행동한 사람(`actor`)과 시각이 붙는다.
+  - **받는 이벤트**: `StageChanged`(`상태를 {이전} → {다음}(으)로 바꿨습니다`), `Assigned`(`담당자를 {이름}님으로 바꿨습니다`), `Deleted`(`노드를 삭제했습니다`), `Restored`(`노드를 되살렸습니다`). `Completed`·`Reopened`는 채팅 스레드가 쓰므로 이 리스너는 받지 않는다. 규칙으로 다시 열린 상위 노드의 스테이지 변경도 행동한 사람의 이름으로 남긴다. 노드 첨부 활동(파일 첨부·떼기)은 `NodeAttachment`를 바꾸는 쪽이 같은 방식으로 이벤트를 낸다.
+  - **시점**: `@TransactionalEventListener(phase = BEFORE_COMMIT)`. 노드 변경과 활동이 한 트랜잭션으로 커밋되거나 함께 롤백된다 (다른 이벤트는 커밋 뒤).
+  - **문장은 남길 때 만든다**: 스테이지·사용자 이름을 `Space`·`User`에서 읽어 문장을 만들어 `text`에 저장한다. 이름이 나중에 바뀌어도 기록은 그때 그대로다.
+  - **위치**: 리스너는 Spring 빈이라 `domain`에 두지 않고 application 모듈에 둔다 (모듈은 개발자가 만든다). `domain`에는 `NodeActivity`, `NodeActivityRepository`, `NodeEvent`까지만 있다.
 - 화면의 `kind: 'chat'` 항목은 저장하지 않는다. 조회 때 messaging의 색인(아래 MessageNodeRef)으로 만들어 합친다. `how`는 프론트 타입의 다섯 가지를 모두 도메인에 둔다.
 
   | how (화면) | 코드 | 뜻 |
@@ -431,14 +451,15 @@ file ◀── messaging, work (FileId만 참조)
 | SprintRemoved(mode) | Sprint | work(keep/next/backlog) | `node.changed` |
 | NodesChanged(nodes) | NodeTree 결과 | 실시간 | `node.changed` |
 | SpaceKeyChanged | Space | 실시간(표시 키가 바뀐 노드 다시 읽기) | `node.changed` |
-| NodeDeleted / NodeRestored | NodeTree | messaging(스레드 닫기 / 완료 여부에 맞추기), 활동 기록 | `node.changed`, `channel.updated` |
-| NodeCompleted / NodeReopened | Node 상태 변경 | messaging(스레드 closed + 시스템 메시지) | `channel.updated` |
-| NodeAssigned / NodeStageChanged | Node | work(활동 기록), notification | |
+| NodeDeleted / NodeRestored | NodeTree (`NodeEvent`) | messaging(스레드 닫기 / 완료 여부에 맞추기), 활동 기록 | `node.changed`, `channel.updated` |
+| NodeCompleted / NodeReopened | NodeTree (`NodeEvent`) | messaging(스레드 closed + 시스템 메시지) | `channel.updated` |
+| NodeAssigned / NodeStageChanged | NodeTree (`NodeEvent`) | work(`NodeActivityListener`, BEFORE_COMMIT), notification | |
 | MessagePosted | Message | messaging(MessageNodeRef·Mention 색인), notification | `message.created` |
 | MessageDeleted | Message | 색인 정리 | `message.deleted` |
 | MessageLinksReplaced | Message | 색인 | `message.linked` |
 | NotificationCreated | Notification | 실시간 | `notification.created` |
 
+- `Node*` 이벤트(`NodeEvent`의 `StageChanged`, `Assigned`, `Completed`, `Reopened`, `Deleted`, `Restored`)는 애그리거트가 기록하지 않고 `NodeTree`가 만들어 `TreeChange.events`에 담는다. 서비스가 노드를 저장한 뒤 그대로 발행한다.
 - 응답에 결과가 들어가야 하는 것(StagesReplaced → `moved`, SprintRemoved → `changed`)은 이벤트로 미루지 말고 애플리케이션 서비스가 같은 트랜잭션에서 바로 부른다. 이벤트는 실시간 알림용으로만 낸다.
 - 웹소켓 발송은 커밋 뒤(`AFTER_COMMIT`)에 한다. 롤백된 변경이 화면에 가지 않게.
 
@@ -524,6 +545,9 @@ nexus-canvas-server/             부모 pom (packaging = pom, <modules>)
 | 노드 ID | API `id` = 내부 ID, 표시 키는 `key`로 따로 준다 (키 바꾸기는 나중에 만들지만 미리 나눈다) | 4.3 Node, 아래 "웹앱·API에 남은 일" |
 | 즐겨찾기 | 사람마다 따로, `Space` 밖의 `SpacePreference`에 둔다 (1.1 "자주 바뀐다") | 4.2 |
 | 노드 트리 경계 | 노드마다 애그리거트 + `NodeTree` 도메인 서비스. 트리와 얽힌 `Node` 메서드는 package-private이라 `NodeTree`만 부른다. 결과는 `TreeChange`, 이벤트는 서비스가 낸다. 담당자는 스페이스 멤버만, 깊이 제한 없음(순환만 막음), 삭제된 노드는 순서 다시 매기기에서 뺀다. 트리 쓰기만 `NodeSequence` 잠금 | 4.3 |
+| 로그인 수단 분리 | `User`(프로필·역할·활성)와 `UserCredential`(비밀번호 해시, 외부 계정, 마지막 로그인)을 나눈다. 로그인 때마다 바뀌는 값과 해시를 사용자 목록 읽기에서 떼기 위해서 | 4.1 |
+| 노드 활동 기록 | 이벤트를 받는 리스너 하나(`NodeActivityListener`, BEFORE_COMMIT)가 남긴다. 이벤트는 `NodeTree`가 `TreeChange.events`로 만든다. 문장은 남길 때 만들어 저장한다. 규칙으로 다시 열린 상위도 남긴다 | 4.3 |
+| 컬렉션 노출 | 컬렉션은 수정할 수 없는 뷰로만 내보낸다 | 1.2 |
 | 컬렉션 저장 | `@ElementCollection`·`@CollectionTable`을 쓰지 않는다. 자식 `@Entity` + `@OneToMany`(cascade ALL, orphanRemoval) | 1.2 |
 | 서버 테스트 | 도메인 단위 테스트를 만들지 않는다. 기존 도메인 테스트는 모두 지웠다 | 1.3 |
 | 스페이스 권한 | 멤버에 `SpaceRole`(`MANAGER`/`MEMBER`). 키·멤버·스테이지 삭제·보관은 `MANAGER`, 그 밖의 편집은 멤버 전원. 전역 `ADMIN`은 멤버가 아니어도 관리. 스페이스는 누구나 만든다. 검사는 서비스가 한다 | 4.2 |

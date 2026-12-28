@@ -13,7 +13,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/// OAuth2/OIDC 공급자의 사용자 (issuer, subject)와 연결한 시각. User 안의 엔티티다.
+/// OAuth2/OIDC 공급자의 사용자 (issuer, subject)와 연결한 시각. [UserCredential] 안의 엔티티다.
 /// 같은 (issuer, subject)는 한 사용자에게만 연결된다 (유일 제약).
 /// 같은 계정인지는 [#sameAccount]로 본다.
 @Entity

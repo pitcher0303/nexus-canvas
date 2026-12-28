@@ -11,18 +11,18 @@ import java.util.List;
 ///   (API 응답의 reopened는 서비스가 변경한 노드 자신을 빼고 만든다)
 /// - completed: 열린 상태에서 완료가 된 노드
 /// - deleted: 삭제한 노드, restored: 되살린 노드
-///
-/// 이벤트(NodeCompleted, NodeReopened, NodeDeleted 등)는 이 결과를 보고 애플리케이션 서비스가 낸다.
+/// - events: 일어난 일 ([NodeEvent]). 서비스가 저장한 뒤 이 목록을 그대로 발행한다 (노드 활동 기록 등)
 public record TreeChange(
         List<Node> updated,
         List<Node> created,
         List<Node> reopened,
         List<Node> completed,
         List<Node> deleted,
-        List<Node> restored) {
+        List<Node> restored,
+        List<NodeEvent> events) {
 
     public static TreeChange none() {
-        return new TreeChange(List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
+        return new TreeChange(List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
     }
 
     public boolean isEmpty() {
