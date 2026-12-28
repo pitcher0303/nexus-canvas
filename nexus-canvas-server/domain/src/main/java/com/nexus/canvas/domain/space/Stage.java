@@ -30,4 +30,17 @@ public record Stage(
     public static Stage of(String name, String color, boolean done) {
         return new Stage(StageId.generate(), name, StageColors.parse(color), done);
     }
+
+    public Stage withName(String newName) {
+        return new Stage(id, newName, color, done);
+    }
+
+    /** 형식이 틀리거나 팔레트 밖이면 색을 지운다 (of와 같다). */
+    public Stage withColor(String raw) {
+        return new Stage(id, name, StageColors.parse(raw), done);
+    }
+
+    public Stage withDone(boolean value) {
+        return new Stage(id, name, color, value);
+    }
 }

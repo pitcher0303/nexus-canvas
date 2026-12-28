@@ -3,7 +3,6 @@ package com.nexus.canvas.domain.space;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.nexus.canvas.domain.identity.UserId;
-import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class SpaceReopenStageTest {
@@ -19,9 +18,8 @@ class SpaceReopenStageTest {
 
     @Test
     void 첫_번째_다음이_모두_완료면_첫_스테이지() {
-        Stage first = Stage.of("처음", null, false);
-        Stage done = Stage.of("끝", null, true);
-        space.replaceStages(List.of(first, done));
+        Stage first = space.getStages().get(0);
+        space.removeStage(space.getStages().get(1).id());
 
         assertThat(space.reopenStage()).isEqualTo(first);
     }

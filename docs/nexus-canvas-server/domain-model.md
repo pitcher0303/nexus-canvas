@@ -53,7 +53,7 @@ DDD 패턴을 그대로 지키는 것보다 **성능에 영향이 없는가**를
 | 컨텍스트 | 애그리거트 | 하는 일 |
 |---|---|---|
 | **identity** (사용자) | User | 로그인, 내 정보, 사용자 태그 |
-| **workspace** (스페이스) | Space, Sprint | 스페이스·멤버·스테이지(Stage), 스프린트 |
+| **workspace** (스페이스) | Space, SpacePreference, Sprint | 스페이스·멤버·스테이지(Stage), 사용자별 즐겨찾기, 스프린트 |
 | **work** (노드) | Node, NodeActivity, NodeAttachment | 노드 트리 규칙, 활동 기록, 노드 첨부 |
 | **focus** (포커스) | Focus | 내 할 일, 체크리스트, 노드 연결 |
 | **messaging** (채팅) | Channel, Message | 대화방·스레드·멤버별 읽음/숨김, 메시지·공유·노드 연결 |
@@ -129,15 +129,19 @@ file ◀── messaging, work (FileId만 참조)
 | key | SpaceKey (VO) | 영문 대문자 2~5자, 유일. **바꿀 수 있다.** 표시용일 뿐 노드·채널은 내부 ID로 연결된다 |
 | keyHistory | List&lt;SpaceKey&gt; (E) | 예전 키. 예전 표시 키(`OLD-104`)로 들어오는 주소·검색을 새 노드로 넘기는 데 쓴다. 다른 스페이스가 쓰던 키는 다시 못 쓴다 |
 | name, desc | String, Markdown | |
-| members | Set&lt;SpaceMember&gt; (E) | userId, pinned(사용자별 즐겨찾기: 사이드바·스페이스 목록 위에 고정) |
+| members | Set&lt;UserId&gt; | 스페이스 멤버. 즐겨찾기는 멤버 값이 아니라 `SpacePreference`가 가진다 |
 | stages | List&lt;Stage&gt; (E) | 순서 = 스테이지 순서 |
 
 - **불변식**
   - 멤버는 한 명 이상 (`PUT /members` 빈 배열 400).
   - 스테이지: 한 개 이상, 이름 빈 값 없음, `done` 스테이지는 정확히 하나, color(`Color` VO)는 정해진 10가지 중 하나(밖이거나 형식이 틀리면 버림). 지금 코드는 서버가 `StageColors` 팔레트를 들고 거른다. 사용자 아바타 색처럼 서버는 `#rrggbb` 형식만 검사하고 팔레트는 웹앱만 아는 쪽이 단순하다는 의견이 있어 확정 전이다 (9장 "남은 질문").
   - 만들 때 기본 스테이지 `todo 할 일` / `doing 진행 중` / `done 완료`, 만든 사람을 멤버로.
-- **메서드**: `create`, `rename/describe`, `changeKey`(유일 검사, 이전 키를 keyHistory에 보관, 응답은 노드 표시 키가 모두 바뀌므로 `SpaceKeyChanged` 이벤트), `replaceMembers`, `replaceStages → removedStageIds`, `pin(userId, bool)`, `firstStage()`, `reopenStage()`(첫 번째 다음의 미완료, 없으면 첫 스테이지 = `reopenStatusId`), `isDoneStage(stageId)`.
-- 즐겨찾기는 사람마다 따로다(결정). pinned를 SpaceMember에 두는 이유: 사용자별 값이고 멤버가 아니면 즐겨찾기할 일도 없다. 즐겨찾기 때문에 Space 전체에 잠금이 걸리는 것이 싫으면 `SpacePreference(userId, spaceId, pinned)`로 따로 뺀다.
+- **메서드**: 의도 단위로 나눈다. `PUT`으로 목록을 통째로 받는 API는 애플리케이션 서비스가 이전과 비교해 아래 메서드를 차례로 부른다.
+  - 스페이스: `create`, `rename/describe`, `changeKey`(이전 키를 keyHistory에 보관, 응답은 노드 표시 키가 모두 바뀌므로 `SpaceKeyChanged` 이벤트. 유일 검사는 호출하는 쪽이 저장소로)
+  - 멤버: `addMember`(이미 멤버면 그대로), `removeMember`(멤버가 아니면 NotFound, 마지막 멤버면 400), `isMember`
+  - 스테이지: `addStage`(맨 뒤, 완료 아님), `renameStage`, `recolorStage`, `moveStage(id, toIndex)`, `removeStage`(완료 스테이지는 못 지움), `markDoneStage`(지금 완료는 일반이 됨). 지운 스테이지의 노드는 서비스가 `firstStage()`로 옮긴다.
+  - 조회: `firstStage()`, `reopenStage()`(첫 번째 다음의 미완료, 없으면 첫 스테이지 = `reopenStatusId`), `isDoneStage(stageId)`, `findStage`
+- **즐겨찾기는 사람마다 따로다(결정). `SpacePreference`(AR)**: id, userId, spaceId, pinned. (userId, spaceId) 유일. 행이 없으면 즐겨찾기가 아니다. 자주 바뀌고 사람마다 따로라서 `Space`에 두면 스테이지 편집과 `@Version` 충돌이 나므로 밖에 뒀다(1.1). 멤버만 즐겨찾기할 수 있다는 규칙은 `Space.isMember`를 아는 애플리케이션 서비스가 확인한다(403). 스페이스를 지울 때 같이 지운다.
 
 **Sprint (AR)**: id, spaceId, name, period(DateRange VO: start ≤ end). 이름 빈 값·start > end는 400.
 
@@ -473,7 +477,8 @@ nexus-canvas-server/             부모 pom (packaging = pom, <modules>)
 | 사용자 비활성 | 지우지 않고 `deactivatedAt`. `SYSTEM_ADMIN`은 비활성 불가 | 4.1 |
 | 아바타 색 | 서버는 팔레트를 모르고 `#rrggbb` 형식만 검사. 없으면 웹앱이 `userId`로 계산 | 4.1 |
 | 노드 ID | API `id` = 내부 ID, 표시 키는 `key`로 따로 준다 (키 바꾸기는 나중에 만들지만 미리 나눈다) | 4.3 Node, 아래 "웹앱·API에 남은 일" |
-| 즐겨찾기 | 사람마다 따로 (SpaceMember.pinned) | 4.2 |
+| 즐겨찾기 | 사람마다 따로, `Space` 밖의 `SpacePreference`에 둔다 (1.1 "자주 바뀐다") | 4.2 |
+| 스페이스 편집 메서드 | 멤버·스테이지는 통째로 교체하지 않고 의도 단위 메서드로 나눈다 | 4.2 메서드 |
 | 관리자 역할 | 서버가 준다 (공급자 클레임을 쓰지 않는다). `SYSTEM_ADMIN`·`ADMIN`·`USER` | 4.1 User.role |
 | 휴지통 보관 | 삭제 뒤 1개월 지나면 영구 삭제. 그 노드의 스레드 채널과 메시지도 같이 지운다 | 4.3 "노드 되살리기" |
 

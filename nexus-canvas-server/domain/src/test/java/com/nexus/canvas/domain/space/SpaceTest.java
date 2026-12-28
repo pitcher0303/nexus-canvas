@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.nexus.canvas.domain.common.DomainException;
 import com.nexus.canvas.domain.identity.UserId;
-import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class SpaceTest {
@@ -45,25 +44,35 @@ class SpaceTest {
     }
 
     @Test
-    void 멤버는_한_명_이상이어야_한다() {
-        assertThatThrownBy(() -> space().replaceMembers(List.of()))
+    void 멤버를_추가하고_이미_멤버면_그대로_둔다() {
+        Space space = space();
+
+        space.addMember(new UserId("u2"));
+        space.addMember(new UserId("u2"));
+
+        assertThat(space.getMembers()).containsExactlyInAnyOrder(creator, new UserId("u2"));
+    }
+
+    @Test
+    void 멤버를_뺀다() {
+        Space space = space();
+        space.addMember(new UserId("u2"));
+
+        space.removeMember(creator);
+
+        assertThat(space.isMember(creator)).isFalse();
+        assertThat(space.isMember(new UserId("u2"))).isTrue();
+    }
+
+    @Test
+    void 마지막_멤버는_뺄_수_없다() {
+        assertThatThrownBy(() -> space().removeMember(creator))
                 .isInstanceOf(DomainException.Invalid.class);
     }
 
     @Test
-    void 멤버를_바꿔도_남는_멤버의_즐겨찾기는_유지된다() {
-        Space space = space();
-        space.pin(creator, true);
-
-        space.replaceMembers(List.of(creator, new UserId("u2")));
-
-        assertThat(space.isPinnedBy(creator)).isTrue();
-        assertThat(space.isPinnedBy(new UserId("u2"))).isFalse();
-    }
-
-    @Test
-    void 멤버가_아니면_즐겨찾기할_수_없다() {
-        assertThatThrownBy(() -> space().pin(new UserId("outsider"), true))
-                .isInstanceOf(DomainException.Forbidden.class);
+    void 멤버가_아닌_사람을_빼면_NotFound() {
+        assertThatThrownBy(() -> space().removeMember(new UserId("outsider")))
+                .isInstanceOf(DomainException.NotFound.class);
     }
 }
