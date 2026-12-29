@@ -34,6 +34,16 @@ public class NodeRepositoryImpl implements NodeRepository {
     }
 
     @Override
+    public Optional<SpaceId> findSpaceId(NodeId id) {
+        return nodeJpaRepository.findSpaceId(id.value()).map(SpaceId::new);
+    }
+
+    @Override
+    public List<Node> findAllByIds(Collection<NodeId> ids) {
+        return nodeJpaRepository.findAllById(ids);
+    }
+
+    @Override
     public Optional<Node> findByNumber(SpaceId spaceId, int number) {
         return nodeJpaRepository.findByNumber(spaceId.value(), number);
     }

@@ -15,6 +15,13 @@ public interface NodeRepository {
 
     Optional<Node> findById(NodeId id);
 
+    /// 노드가 속한 스페이스만 읽는다 (노드 엔티티를 영속성 컨텍스트에 올리지 않는다).
+    /// 스페이스를 **잠근 뒤에** 노드를 읽어야 기다린 동안 다른 요청이 바꾼 최신 값을 보므로, 잠글 스페이스를 알아내는 데 쓴다.
+    Optional<SpaceId> findSpaceId(NodeId id);
+
+    /// 주어진 노드들 (삭제된 노드 포함). 없는 ID는 건너뛴다.
+    List<Node> findAllByIds(Collection<NodeId> ids);
+
     Optional<Node> findByNumber(SpaceId spaceId, int number);
 
     /// 삭제되지 않은 노드 전부 (캔버스·타임라인·NodeTree 입력)

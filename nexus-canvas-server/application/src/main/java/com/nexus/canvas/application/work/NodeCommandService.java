@@ -79,7 +79,7 @@ public class NodeCommandService {
         Near near = command.nearId() == null ? null : new Near(command.nearId(), command.nearAfter());
 
         TreeChange change = NodeTree.create(space, active, draft, sequence.next(), near, actor, now);
-        return commit(space, change, null);
+        return commit(actor, space, change, null);
     }
 
     public NodeChanges update(UserId actor, NodeId id, UpdateNode command) {
@@ -109,7 +109,7 @@ public class NodeCommandService {
         if (command.stageId() != null) {
             staged = NodeTree.changeStage(space, context.active(), id, command.stageId(), actor, now);
         }
-        return commit(space, combine(touched, assigned, staged), id);
+        return commit(actor, space, combine(touched, assigned, staged), id);
     }
 
     /// 기간을 바꾼다. `withChildren`이면 시작일이 움직인 날 수만큼 하위 전체도 옮긴다.
@@ -117,7 +117,7 @@ public class NodeCommandService {
         Context context = writable(actor, id, false);
         TreeChange change = NodeTree.changePeriod(context.space(), context.active(), id, start, due,
                 withChildren, actor, clock.instant());
-        return commit(context.space(), change, id);
+        return commit(actor, context.space(), change, id);
     }
 
     /// `targetId` 앞(`after` false)·뒤(true)로 옮긴다. 상위가 다르면 target의 상위 아래로 간다.
@@ -125,7 +125,7 @@ public class NodeCommandService {
         Context context = writable(actor, id, false);
         TreeChange change = NodeTree.move(context.space(), context.active(), id, targetId, after,
                 actor, clock.instant());
-        return commit(context.space(), change, id);
+        return commit(actor, context.space(), change, id);
     }
 
     /// `id` 자리에 새 상위 노드를 만들고 `id`를 그 아래로 옮긴다. 새 노드는 첫 스테이지에서 시작한다.
@@ -138,21 +138,21 @@ public class NodeCommandService {
         NodeSequence sequence = nodeRepository.lockSequence(space.getId());
         TreeChange change = NodeTree.wrap(space, context.active(), id, draft, sequence.next(),
                 actor, clock.instant());
-        return commit(space, change, null);
+        return commit(actor, space, change, null);
     }
 
     /// 소프트 삭제. 하위는 한 단계 위로 올라간다. 되살리기는 `restore`.
     public NodeChanges delete(UserId actor, NodeId id) {
         Context context = writable(actor, id, false);
         TreeChange change = NodeTree.delete(context.space(), context.active(), id, actor, clock.instant());
-        return commit(context.space(), change, id);
+        return commit(actor, context.space(), change, id);
     }
 
     public NodeChanges restore(UserId actor, NodeId id) {
         Context context = writable(actor, id, true);
         TreeChange change = NodeTree.restore(context.space(), context.active(), context.node(),
                 actor, clock.instant());
-        return commit(context.space(), change, id);
+        return commit(actor, context.space(), change, id);
     }
 
     /// 댓글. 빈 글은 400.
@@ -173,12 +173,18 @@ public class NodeCommandService {
 
     /// 노드를 찾아 쓰기 권한을 확인하고 트리 쓰기를 위해 스페이스를 잠근다.
     /// `deleted`가 true면 삭제된 노드를, false면 삭제되지 않은 노드를 기대한다 (아니면 404).
+    ///
+    /// 노드는 **잠근 뒤에** 읽는다. 잠금을 기다리는 동안 다른 요청이 커밋한 값을 보고 그 위에 자기 필드만 쓰므로,
+    /// 제목과 담당자를 동시에 바꾸면 둘 다 반영된다 (같은 필드는 마지막 요청이 이긴다). 잠그기 전에 읽으면
+    /// 낡은 노드로 `@Version` 검사에 걸려 409가 난다.
     private Context writable(UserId actor, NodeId id, boolean deleted) {
+        SpaceId spaceId = nodeRepository.findSpaceId(id)
+                .orElseThrow(() -> new DomainException.NotFound("노드를 찾을 수 없습니다"));
+        Space space = writableSpace(spaceId, actor);
+        nodeRepository.lockSequence(space.getId());
         Node node = nodeRepository.findById(id)
                 .filter(found -> found.isDeleted() == deleted)
                 .orElseThrow(() -> new DomainException.NotFound("노드를 찾을 수 없습니다"));
-        Space space = writableSpace(node.getSpaceId(), actor);
-        nodeRepository.lockSequence(space.getId());
         return new Context(space, nodeRepository.findAllActiveBySpace(space.getId()), node);
     }
 
@@ -198,9 +204,10 @@ public class NodeCommandService {
     }
 
     /// 바뀐 노드를 저장하고 이벤트를 발행한 뒤 응답용으로 정리한다. `self`는 요청한 노드(reopened에서 뺀다).
-    private NodeChanges commit(Space space, TreeChange change, NodeId self) {
+    private NodeChanges commit(UserId actor, Space space, TreeChange change, NodeId self) {
         nodeRepository.saveAll(change.updated());
         change.events().forEach(eventPublisher::publishEvent);
+        eventPublisher.publishEvent(NodesChanged.of(space.getId(), actor, change.updated()));
         return NodeChanges.of(space.getKey(), change, self);
     }
 

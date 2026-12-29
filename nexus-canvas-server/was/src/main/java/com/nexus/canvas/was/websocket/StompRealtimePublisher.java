@@ -6,6 +6,7 @@ import com.nexus.canvas.domain.identity.UserId;
 import com.nexus.canvas.domain.work.NodeId;
 import com.nexus.canvas.was.web.messaging.MessagingDtos.ChannelResponse;
 import com.nexus.canvas.was.web.messaging.MessagingDtos.MessageResponse;
+import com.nexus.canvas.was.web.work.NodeDtos.NodeResponse;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -21,6 +22,8 @@ import org.springframework.stereotype.Component;
 /// | `message.linked` | `{ messageId, channelId, linkedNodeIds }` |
 /// | `channel.updated` | 방 (받는 사람 기준) |
 /// | `channel.removed` | `{ channelId }` (내가 나가거나 내보내진 방) |
+/// | `node.changed` | `{ spaceId, actorId, nodes }` (바뀐 노드 전부, 삭제된 노드는 `deleted: true`) |
+/// | `node.presence` | `{ spaceId, nodeId, userId, mode, active }` (누가 노드를 옮기거나 편집하는 중) |
 @Component
 @RequiredArgsConstructor
 public class StompRealtimePublisher implements RealtimePublisher {
@@ -41,6 +44,12 @@ public class StompRealtimePublisher implements RealtimePublisher {
     public record ChannelRemovedPayload(String channelId) {
     }
 
+    public record NodeChangedPayload(String spaceId, String actorId, List<NodeResponse> nodes) {
+    }
+
+    public record NodePresencePayload(String spaceId, String nodeId, String userId, String mode, boolean active) {
+    }
+
     @Override
     public void sendToUser(UserId user, RealtimeEvent event) {
         template.convertAndSendToUser(user.value(), WebSocketConfiguration.USER_EVENTS, envelope(event));
@@ -59,6 +68,13 @@ public class StompRealtimePublisher implements RealtimePublisher {
                     ChannelResponse.from(updated.channel()));
             case RealtimeEvent.ChannelRemoved removed -> new Envelope("channel.removed",
                     new ChannelRemovedPayload(removed.channelId().value()));
+            case RealtimeEvent.NodeChanged changed -> new Envelope("node.changed",
+                    new NodeChangedPayload(changed.spaceId().value(),
+                            changed.actorId() == null ? null : changed.actorId().value(),
+                            NodeResponse.from(changed.nodes())));
+            case RealtimeEvent.NodePresence presence -> new Envelope("node.presence",
+                    new NodePresencePayload(presence.spaceId().value(), presence.nodeId().value(),
+                            presence.userId().value(), presence.mode().name(), presence.active()));
         };
     }
 }
