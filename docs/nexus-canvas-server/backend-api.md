@@ -127,6 +127,45 @@
 | DELETE | `/api/focuses/:id` | | 204 | 되돌리기는 프론트가 같은 내용으로 다시 POST한다 |
 | POST | `/api/focuses/overdue-to-today` | | FocusResponse[] (옮긴 것) | 끝난 날이 오늘보다 앞선 내 미완료 포커스를 오늘로. 기간이면 길이 유지. "오늘"은 서버 시간대(Asia/Seoul) |
 
+### 4-4. 채팅 API (서버가 실제로 제공하는 모양)
+
+방 멤버만 읽고 쓴다(아니면 403, 없는 방은 404). 쓰기는 보관된 스페이스(400)·삭제된 노드의 스레드(409)·닫힌 스레드(409)에서 막힌다. 응답은 "나" 기준이다.
+
+`ChannelResponse` = `{ id, type(SELF|DM|GROUP|CHANNEL|THREAD), spaceId, name, nodeId, closed, memberIds[], unread, muted, hidden }`
+`MessageResponse` = `{ id, channelId, userId(null이면 시스템), at, text, files[{id,name,size,mime,hasThumbnail}], replyTo, replyToDeleted, fromThreadNodeId, sharedFrom{channelId,messageId,userId,at}, sharedFromDeleted, linkedNodeIds[], readBy, deleted }`. 삭제된 메시지는 `text`·`files`가 비어 있다.
+
+| 메서드 | 경로 | 요청 | 응답 | 규칙 |
+|---|---|---|---|---|
+| GET | `/api/channels` | | ChannelResponse[] | 내가 멤버인 방 전부(숨긴 방은 `hidden:true`). 삭제된 노드의 스레드는 뺀다 |
+| POST | `/api/channels` | `{ type, name?, memberIds?, spaceId? }` | `{ channel, created }` (새로 만들면 201, 이미 있으면 200) | `SELF`(나와의 대화)·`DM`(`memberIds`에 상대 한 명)은 같은 방이 하나만 있어서 이미 있으면 그 방을 돌려주고 내 숨김을 푼다. `GROUP`은 `name`과 나 말고 한 명 이상. `CHANNEL`은 `spaceId`·`name`과 그 스페이스 멤버 중 고른 사람(아니면 400). 나는 항상 멤버로 들어가고 "들어왔습니다"는 남기지 않는다. `THREAD`는 400 |
+| PATCH | `/api/channels/:id` | `{ name?, muted?, hidden? }` | ChannelResponse | `name`은 GROUP·CHANNEL만(아니면 400, 빈 값이면 안 바꿈). `muted`·`hidden`은 나만의 값 |
+| PUT | `/api/channels/:id/members` | `{ memberIds }` | ChannelResponse, 나를 뺀 목록이면 **204** | SELF·DM·스페이스를 따라가는 방은 400. 들어온/나간 사람은 시스템 메시지로 남는다. 스페이스 채널은 스페이스 멤버만 |
+| POST | `/api/channels/:id/read` | | ChannelResponse | 내 unread = 0, 읽음 위치 = 지금 |
+| POST | `/api/channels/:id/closed` | `{ closed }` | ChannelResponse | 스레드만(아니면 400). 시스템 메시지가 남는다 |
+| POST | `/api/threads/:nodeId` | | `{ channel, created }` (새로 만들면 201) | 노드 스레드를 찾고 없으면 만든다. **스레드는 이 요청으로만 생긴다.** 멤버 = 스페이스 멤버 전체, 열린 채로 시작 |
+| GET | `/api/channels/:id/messages?before=&size=` | | `{ messages, hasNext }` | 최신부터 `size`개(기본 50, 최대 100), **오래된 순**. `before`는 메시지 ID이고 그보다 오래된 것만. `hasNext`가 true면 그 쪽 첫 메시지 ID를 `before`로 다음 쪽을 읽는다 |
+| POST | `/api/channels/:id/messages` | `{ text?, replyTo?, alsoTo?, fileIds? }` | MessageResponse (201) | 글과 파일이 둘 다 없으면 400. `replyTo`는 같은 방의 메시지. `alsoTo`(방 ID)는 스레드에서만: 그 방에도 같은 글을 `fromThreadNodeId`를 붙여 한 번 더 남긴다. `fileIds`는 내가 올린 파일만(남의 것은 403). 보낸 사람을 뺀 멤버의 unread가 오르고, 스레드에 쓰면 내 `participated`가 켜진다 |
+| DELETE | `/api/messages/:id` | | 204 | 내 메시지만(아니면 403). 목록에는 "삭제된 메시지"로 남는다 |
+| POST | `/api/messages/:id/share` | `{ to }` | MessageResponse (201) | 원글은 그대로 두고 `to` 방에 새 메시지. 원래 방과 `to` 방 모두 내가 멤버여야 한다. 시스템·삭제된 메시지는 400, 닫힌 스레드는 409 |
+| PUT | `/api/messages/:id/links` | `{ nodeIds }` | string[] (연결된 노드 ID) | 통째로 교체(빈 배열 = 모두 해제). 노드마다 내가 그 스페이스의 멤버여야 한다 |
+| GET | `/api/search/messages?q=&limit=` | | MessageResponse[] | 내가 속한 방에서 `q`가 들어간 메시지(대소문자 무시, 최신순, 기본 20·최대 50) |
+
+### 4-5. 실시간 (STOMP)
+
+서버는 **알려 주기만** 한다 (쓰기는 REST). 연결 `ws://호스트/ws/nexus`, 구독은 **`/user/queue/events` 하나**이고 모든 알림이 `{ type, payload }`로 온다.
+
+| type | payload | 프론트가 할 일 |
+|---|---|---|
+| `message.created` | `{ message: MessageResponse, unread }` | 그 방 목록에 붙이고 대화 목록 unread를 `unread`로 바꾼다 (`unread`는 **내** 값) |
+| `message.deleted` | `{ messageId, channelId }` | 목록에서 "삭제된 메시지"로 바꾼다 |
+| `message.linked` | `{ messageId, channelId, linkedNodeIds }` | 메시지 아래 노드 칩, 노드 활동 다시 읽기 |
+| `channel.updated` | ChannelResponse (내 기준) | 새 방·이름·멤버·종료·숨김 반영 |
+
+- 보낸 사람에게도 온다(다른 탭용). **내 탭에서 보낸 것은 REST 응답으로 이미 반영했으니 메시지 ID로 거른다.**
+- 알림은 **커밋된 뒤에만** 간다. 받는 쪽이 접속해 있지 않으면 버려지므로, 다시 접속하면 `GET /api/channels`·메시지 목록으로 맞춘다.
+- 인증: CONNECT 프레임에서 정한다. 로그인 세션이 있으면 그 사용자, `local` 프로파일에서는 CONNECT 헤더 `X-User-Id`. 없거나 비활성 사용자면 연결이 거부된다. `/user/queue/events` 말고 다른 목적지를 구독하면 거부된다.
+- 개발 서버(`:5173`)에서 직접 연결하려면 `nexus.websocket.allowed-origin-patterns`(기본 `http://localhost:*`)에 출처가 들어 있어야 한다.
+
 ## 5. 노드
 
 | 메서드 | 경로 | 요청 | 응답 | 규칙 |
