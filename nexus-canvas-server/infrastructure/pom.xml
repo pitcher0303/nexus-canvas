@@ -30,7 +30,6 @@
             <artifactId>s3</artifactId>
         </dependency>
 
-        <!-- 스키마는 Flyway 마이그레이션(src/main/resources/db/migration)으로 관리한다 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-flyway</artifactId>

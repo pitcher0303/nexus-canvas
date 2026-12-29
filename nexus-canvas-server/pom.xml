@@ -31,6 +31,8 @@
         <openfeign.querydsl.version>7.9</openfeign.querydsl.version>
         <uuid-creator.version>6.1.1</uuid-creator.version>
         <aws.sdk.version>2.61.7</aws.sdk.version>
+        <springdoc.version>3.2.1</springdoc.version>
+        <logbook.version>4.2.0</logbook.version>
     </properties>
     <dependencies>
         <dependency>
@@ -67,6 +69,16 @@
                 <groupId>software.amazon.awssdk</groupId>
                 <artifactId>s3</artifactId>
                 <version>${aws.sdk.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.springdoc</groupId>
+                <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+                <version>${springdoc.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.zalando</groupId>
+                <artifactId>logbook-spring-boot-starter</artifactId>
+                <version>${logbook.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

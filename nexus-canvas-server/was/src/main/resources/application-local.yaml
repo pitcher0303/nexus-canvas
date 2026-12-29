@@ -1,0 +1,41 @@
+# 로컬 개발: H2 메모리 DB, Redis 없음, 로그인 대신 X-User-Id 헤더 (LocalHeaderAuthenticationFilter)
+spring:
+  datasource:
+    # 파일 DB. AUTO_SERVER=TRUE라서 앱이 떠 있는 동안 IDE도 같은 URL로 붙을 수 있다.
+    # 스키마를 처음부터 다시 만들려면 앱을 끄고 .nexus-canvas/local 폴더를 지운다.
+    url: jdbc:h2:file:./database/nexus;AUTO_SERVER=TRUE;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+    username: sa
+    password:
+  flyway:
+    # db/local: 개발용 사용자 등 시드 데이터. 운영에는 두지 않는다.
+    locations: classpath:db/migration,classpath:db/local
+    # clean(전체 삭제)은 local 프로파일에서만 허용한다. 실제로 도는 것은 nexus.local.reset-db가 true일 때뿐이다.
+    clean-disabled: false
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.session.data.redis.autoconfigure.SessionDataRedisAutoConfiguration
+      - org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfiguration
+      - org.springframework.boot.data.redis.autoconfigure.DataRedisRepositoriesAutoConfiguration
+      - org.springframework.boot.data.redis.autoconfigure.health.DataRedisHealthContributorAutoConfiguration
+
+nexus:
+  local:
+    # true: 기동할 때마다 DB를 비우고 V1부터 다시 만든다(시드 포함). false: 데이터를 남긴다.
+    reset-db: true
+  canvas:
+    storage:
+      s3:
+        endpoint: http://localhost:3900
+        bucket: nexus-canvas
+        access-key-id: local
+        secret-access-key: local
+        region: garage
+
+logbook:
+  secure-filter:
+    enabled: true
+  strategy: default
+
+logging:
+  level:
+    org.zalando.logbook: trace

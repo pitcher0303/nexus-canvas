@@ -4,3 +4,6 @@ mockup/tools/*.txt
 node_modules/
 .idea/
 *.iml
+database/nexus.mv.db
+database/nexus.trace.db
+database/nexus.lock.db
