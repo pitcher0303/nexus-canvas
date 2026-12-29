@@ -47,7 +47,6 @@ public class SpaceCommandService {
     private final NodeRepository nodeRepository;
     private final SpaceQueryRepository spaceQueryRepository;
     private final SpaceAccess access;
-    private final SpaceChannels channels;
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
 
@@ -62,7 +61,8 @@ public class SpaceCommandService {
     public record UpdateStage(String name, String color, Boolean done, Integer position) {
     }
 
-    /// 만든 사람이 관리자가 되고, 기본 스테이지와 `#KEY-general` 방이 같이 만들어진다.
+    /// 만든 사람이 관리자가 되고 기본 스테이지가 생긴다. `#KEY-general` 방과 방 멤버는 `Space`가 기록한
+    /// [com.nexus.canvas.domain.space.SpaceEvent]를 받는 messaging의 리스너가 같은 트랜잭션에서 만든다.
     public SpaceView create(UserId actor, CreateSpace command) {
         Instant now = clock.instant();
         Space draft = Space.create(command.key(), command.name(), command.desc(), actor, now);
@@ -74,7 +74,6 @@ public class SpaceCommandService {
         others.forEach(user -> draft.addMember(user, SpaceRole.MEMBER, now));
 
         Space space = spaceRepository.save(draft);
-        channels.createGeneral(space, memberIdsOf(space), actor, now);
         return view(space.getId(), actor);
     }
 
@@ -99,8 +98,8 @@ public class SpaceCommandService {
         return view(id, actor);
     }
 
-    /// 멤버를 주어진 목록으로 바꾼다. 새로 들어온 사람은 `MEMBER`이고, 스페이스를 따라가는 방에도 들어간다.
-    /// 빠진 사람은 그 스페이스의 모든 방에서 나간다. 멤버나 관리자가 0명이 되면 400.
+    /// 멤버를 주어진 목록으로 바꾼다. 새로 들어온 사람은 `MEMBER`이다. 멤버나 관리자가 0명이 되면 400.
+    /// 스페이스를 따라가는 방에 넣고 빼는 일은 `SpaceEvent`를 받는 messaging의 리스너가 한다.
     public SpaceView setMembers(UserId actor, SpaceId id, Collection<UserId> memberIds) {
         Space space = access.requireManager(id, actor);
         Set<UserId> target = distinct(memberIds);
@@ -114,9 +113,6 @@ public class SpaceCommandService {
         added.forEach(user -> space.addMember(user, SpaceRole.MEMBER, now));
         removed.forEach(user -> space.removeMember(user, now));
         spaceRepository.save(space);
-
-        channels.join(id, added, actor, now);
-        channels.leave(id, removed, actor, now);
         return view(id, actor);
     }
 
