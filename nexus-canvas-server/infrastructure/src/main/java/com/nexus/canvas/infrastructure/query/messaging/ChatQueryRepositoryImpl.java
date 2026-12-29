@@ -44,6 +44,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -56,6 +57,25 @@ public class ChatQueryRepositoryImpl implements ChatQueryRepository {
 
     @Override
     public List<ChannelView> findChannels(UserId me) {
+        return loadChannels(me, null);
+    }
+
+    @Override
+    public Optional<ChannelView> findChannel(ChannelId id, UserId me) {
+        return loadChannels(me, id).stream().findFirst();
+    }
+
+    @Override
+    public Optional<MessageView> findMessage(MessageId id) {
+        List<MessageRow> rows = queryFactory.select(messageRow())
+                .from(message)
+                .where(message.id.value.eq(id.value()))
+                .fetch();
+        return assemble(rows).stream().findFirst();
+    }
+
+    /// `only`가 있으면 그 방만 읽는다. 내가 멤버가 아닌 방은 `only`로도 나오지 않는다.
+    private List<ChannelView> loadChannels(UserId me, ChannelId only) {
         QChannel channel = QChannel.channel;
         QChannelMember mine = QChannelMember.channelMember;
         QNode node = QNode.node;
@@ -68,6 +88,7 @@ public class ChatQueryRepositoryImpl implements ChatQueryRepository {
                 .join(channel).on(channel.id.value.eq(mine.channelId.value))
                 .leftJoin(node).on(node.id.value.eq(channel.nodeId.value))
                 .where(mine.userId.value.eq(me.value()),
+                        only == null ? null : channel.id.value.eq(only.value()),
                         channel.type.ne(ChannelType.THREAD)
                                 .or(node.id.value.isNotNull().and(node.deletedAt.isNull())))
                 .fetch();

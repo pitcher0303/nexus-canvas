@@ -2,7 +2,9 @@ package com.nexus.canvas.application.messaging.query;
 
 import com.nexus.canvas.domain.identity.UserId;
 import com.nexus.canvas.domain.messaging.ChannelId;
+import com.nexus.canvas.domain.messaging.MessageId;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.domain.Slice;
 
 /// 채팅 화면 조회 포트 (구현은 infrastructure, QueryDSL). 읽기 전용이고 엔티티가 아니라 View를 돌려준다.
@@ -18,4 +20,10 @@ public interface ChatQueryRepository {
 
     /// 내가 속한 방에서 본문에 keyword가 들어간 메시지 (대소문자 무시, 최신순, 최대 limit개).
     List<MessageView> searchMessages(UserId me, String keyword, int limit);
+
+    /// 방 하나. 내가 멤버가 아니면 비어 있다. unread·muted·hidden은 me의 값이다.
+    Optional<ChannelView> findChannel(ChannelId id, UserId me);
+
+    /// 메시지 하나 (방 멤버인지는 따지지 않는다. 권한은 서비스가 확인한다).
+    Optional<MessageView> findMessage(MessageId id);
 }
