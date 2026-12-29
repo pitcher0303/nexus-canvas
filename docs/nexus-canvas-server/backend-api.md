@@ -113,6 +113,20 @@
 | PUT | `/api/sprints/:id` | `{ name, start, end }` | SprintResponse | |
 | DELETE | `/api/sprints/:id?nodes=keep\|next\|backlog` | | `{ removed, changed: NodeResponse[] }` | 기본 `keep` |
 
+### 4-3. 포커스(내 할 일) API (서버가 실제로 제공하는 모양)
+
+가짜 API의 `/todos`(Todo)가 서버에서는 `/api/focuses`(Focus)다. 본인 것만 읽고 쓴다(남의 것이면 403).
+
+`FocusResponse` = `{ id, ownerId, title, date, end, done, nodeIds[], memo, checklist: [{ id, text, done }] }`. `end`가 null이면 하루짜리이고 끝은 `end ?? date`다.
+
+| 메서드 | 경로 | 요청 | 응답 | 규칙 |
+|---|---|---|---|---|
+| GET | `/api/focuses` | | FocusResponse[] | 내 포커스 전부 (날짜순) |
+| POST | `/api/focuses` | `{ title, date, end?, nodeIds? }` | `{ focus, duplicated }` (새로 만들면 201, 합치면 200) | 제목은 앞뒤 공백을 뗀다. 제목 속 `#[NX-12](id)`도 연결 노드에 넣는다. `end`가 `date`보다 늦지 않으면 하루짜리. 같은 날 같은 제목의 내 미완료 포커스가 있으면 새로 만들지 않고 연결만 합친다(`duplicated: true`). 연결할 노드가 없으면 400, 내가 멤버가 아닌 스페이스의 노드면 403 |
+| PATCH | `/api/focuses/:id` | `{ title?, done?, date?, end?, nodeIds?, memo?, checklist? }` | FocusResponse | 보낸 것만 바꾼다. **`date`만 보내면 기간 길이를 유지하며 옮긴다.** `date`·`end`를 같이 보내면 둘 다 바꾸고, `end`가 `date`보다 늦지 않으면 하루짜리. `nodeIds`는 연결을 통째로 바꾼다. `memo`가 `""`이면 메모를 지운다. `checklist`는 통째로 바꾸고 글이 빈 줄은 뺀다(이미 있는 `id`는 같은 항목, 없으면 새 항목이며 `id`는 서버가 만든다) |
+| DELETE | `/api/focuses/:id` | | 204 | 되돌리기는 프론트가 같은 내용으로 다시 POST한다 |
+| POST | `/api/focuses/overdue-to-today` | | FocusResponse[] (옮긴 것) | 끝난 날이 오늘보다 앞선 내 미완료 포커스를 오늘로. 기간이면 길이 유지. "오늘"은 서버 시간대(Asia/Seoul) |
+
 ## 5. 노드
 
 | 메서드 | 경로 | 요청 | 응답 | 규칙 |
