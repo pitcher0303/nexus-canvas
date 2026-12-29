@@ -43,8 +43,8 @@ class SpaceCommandServiceTest {
 
     @BeforeEach
     void setUp() {
-        space = Space.create(new SpaceKey("NX"), "넥서스", "", manager);
-        space.addMember(member, SpaceRole.MEMBER);
+        space = Space.create(new SpaceKey("NX"), "넥서스", "", manager, Instant.EPOCH);
+        space.addMember(member, SpaceRole.MEMBER, Instant.EPOCH);
         when(spaceRepository.findById(space.getId())).thenReturn(Optional.of(space));
         when(spaceRepository.save(any(Space.class))).thenAnswer(call -> call.getArgument(0));
         when(userRepository.findById(any())).thenReturn(Optional.of(

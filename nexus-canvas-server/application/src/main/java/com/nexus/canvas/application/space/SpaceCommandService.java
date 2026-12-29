@@ -64,16 +64,17 @@ public class SpaceCommandService {
 
     /// 만든 사람이 관리자가 되고, 기본 스테이지와 `#KEY-general` 방이 같이 만들어진다.
     public SpaceView create(UserId actor, CreateSpace command) {
-        Space draft = Space.create(command.key(), command.name(), command.desc(), actor);
-        if (!spaceRepository.isKeyAvailable(draft.getKey(), draft.getId())) {
+        Instant now = clock.instant();
+        Space draft = Space.create(command.key(), command.name(), command.desc(), actor, now);
+        if (!spaceRepository.isKeyAvailable(draft.getKey(), null)) {
             throw new DomainException.Conflict("이미 쓰고 있는 스페이스 키입니다");
         }
         List<UserId> others = distinct(command.memberIds()).stream().filter(user -> !user.equals(actor)).toList();
         requireActiveUsers(others);
-        others.forEach(user -> draft.addMember(user, SpaceRole.MEMBER));
+        others.forEach(user -> draft.addMember(user, SpaceRole.MEMBER, now));
 
         Space space = spaceRepository.save(draft);
-        channels.createGeneral(space, memberIdsOf(space), actor, clock.instant());
+        channels.createGeneral(space, memberIdsOf(space), actor, now);
         return view(space.getId(), actor);
     }
 
@@ -89,7 +90,7 @@ public class SpaceCommandService {
             if (!spaceRepository.isKeyAvailable(command.key(), id)) {
                 throw new DomainException.Conflict("이미 쓰고 있거나 쓰던 스페이스 키입니다");
             }
-            space.changeKey(command.key());
+            space.changeKey(command.key(), clock.instant());
         }
         spaceRepository.save(space);
         if (command.pinned() != null) {
@@ -108,12 +109,12 @@ public class SpaceCommandService {
         List<UserId> added = target.stream().filter(user -> !current.contains(user)).toList();
         List<UserId> removed = current.stream().filter(user -> !target.contains(user)).toList();
 
+        Instant now = clock.instant();
         requireActiveUsers(added);
-        added.forEach(user -> space.addMember(user, SpaceRole.MEMBER));
-        removed.forEach(space::removeMember);
+        added.forEach(user -> space.addMember(user, SpaceRole.MEMBER, now));
+        removed.forEach(user -> space.removeMember(user, now));
         spaceRepository.save(space);
 
-        Instant now = clock.instant();
         channels.join(id, added, actor, now);
         channels.leave(id, removed, actor, now);
         return view(id, actor);
