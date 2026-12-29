@@ -37,14 +37,13 @@ class SpaceCommandServiceTest {
     private final SpaceRepository spaceRepository = mock(SpaceRepository.class);
     private final UserRepository userRepository = mock(UserRepository.class);
     private final SpaceQueryRepository spaceQueryRepository = mock(SpaceQueryRepository.class);
-    private final SpaceChannels channels = mock(SpaceChannels.class);
     private SpaceCommandService service;
     private Space space;
 
     @BeforeEach
     void setUp() {
-        space = Space.create(new SpaceKey("NX"), "넥서스", "", manager);
-        space.addMember(member, SpaceRole.MEMBER);
+        space = Space.create(new SpaceKey("NX"), "넥서스", "", manager, Instant.EPOCH);
+        space.addMember(member, SpaceRole.MEMBER, Instant.EPOCH);
         when(spaceRepository.findById(space.getId())).thenReturn(Optional.of(space));
         when(spaceRepository.save(any(Space.class))).thenAnswer(call -> call.getArgument(0));
         when(userRepository.findById(any())).thenReturn(Optional.of(
@@ -52,7 +51,7 @@ class SpaceCommandServiceTest {
 
         service = new SpaceCommandService(spaceRepository, mock(SpacePreferenceRepository.class), userRepository,
                 mock(NodeRepository.class), spaceQueryRepository,
-                new SpaceAccess(spaceRepository, userRepository), channels,
+                new SpaceAccess(spaceRepository, userRepository),
                 mock(ApplicationEventPublisher.class), Clock.fixed(Instant.EPOCH, ZoneOffset.UTC));
     }
 

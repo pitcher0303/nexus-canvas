@@ -35,6 +35,14 @@ logbook:
   secure-filter:
     enabled: true
   strategy: default
+  predicate:
+    exclude:
+      - path: /v3/api-docs/**
+      - path: /**/*.css
+      - path: /**/*.woff
+      - path: /**/*.js
+      - path: /**/*.png
+      - path: /**/*.ico
 
 logging:
   level:

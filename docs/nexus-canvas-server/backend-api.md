@@ -86,6 +86,33 @@
 - 인증: 아직 로그인이 없다. `local` 프로파일에서는 `X-User-Id: <사용자 ID>` 헤더로 로그인한 것으로 본다(시드 사용자 `u1`~`u3`). 헤더가 없으면 401.
 - 오류는 `{ "message": "..." }`와 400·403·404·409다 (`ApiExceptionHandler`).
 
+### 4-2. 노드·스프린트 API (서버가 실제로 제공하는 모양)
+
+노드는 스페이스 멤버만 읽고 쓴다(아니면 403). 보관된 스페이스는 쓸 수 없다(400). 쓰기 응답은 `NodeChangesResponse` = `{ created, updated, reopened }`이고 모두 `NodeResponse[]`다. `updated`는 이번 요청으로 바뀐 노드 전부(만든 노드 포함)라서 프론트가 캐시에 그대로 합친다. `reopened`는 다시 열린 노드이고 요청한 노드 자신은 뺀다.
+
+`NodeResponse` = `{ id, spaceId, key(NX-104), number, parentId, order, title, desc, stageId, assigneeId, priority(HIGH|MID|LOW), start, due, deleted }`
+
+| 메서드 | 경로 | 요청 | 응답 | 비고 |
+|---|---|---|---|---|
+| GET | `/api/spaces/:sid/nodes` | | NodeResponse[] | 삭제되지 않은 노드 전부. 트리는 `parentId`·`order`로 만든다 |
+| GET | `/api/spaces/:sid/nodes/deleted` | | NodeResponse[] | 삭제된 노드(되살리기 화면) |
+| POST | `/api/spaces/:sid/nodes` | `{ parentId?, title, desc?, assigneeId, priority?, start?, due?, nearId?, nearAfter? }` | NodeChangesResponse (201) | 첫 스테이지에서 시작. `nearId`가 있으면 그 앞(`nearAfter:false`)·뒤(기본)에 넣는다. 기간을 안 주면 기준 노드(near 또는 상위) 것을 물려받는다 |
+| GET | `/api/nodes/:id` | | NodeResponse | |
+| PATCH | `/api/nodes/:id` | `{ title?, desc?, assigneeId?, priority?, stageId? }` | NodeChangesResponse | 보낸 것만 바꾼다. 담당자는 스페이스 멤버여야 한다(400) |
+| PUT | `/api/nodes/:id/period` | `{ start, due, withChildren? }` | NodeChangesResponse | `withChildren`이면 시작일이 움직인 날 수만큼 하위 전체도 옮긴다 |
+| POST | `/api/nodes/:id/move` | `{ targetId, after? }` | NodeChangesResponse | target 앞(`after:false`)·뒤(기본). 자기 하위로는 400 |
+| POST | `/api/nodes/:id/wrap` | `{ title, assigneeId }` | NodeChangesResponse (201) | 새 상위로 묶기 |
+| DELETE | `/api/nodes/:id` | | NodeChangesResponse | 소프트 삭제. 하위는 한 단계 위로 올라간다 |
+| POST | `/api/nodes/:id/restore` | | NodeChangesResponse | 되살리기 |
+| GET | `/api/nodes/:id/activities` | | ActivityResponse[] | 최신순. 대화 항목은 내가 멤버인 방의 것만 |
+| POST | `/api/nodes/:id/comments` | `{ text }` | ActivityResponse (201) | 빈 글은 400 |
+| GET | `/api/nodes/:id/files` | | NodeFileResponse[] | 직접 올린 파일 + 대화에서 온 파일(내가 멤버인 방) |
+| GET | `/api/spaces/:sid/file-counts` | | `[{ nodeId, count }]` | 파일이 없는 노드는 뺀다 |
+| GET | `/api/spaces/:sid/sprints` | | SprintResponse[] | 시작일순 |
+| POST | `/api/spaces/:sid/sprints` | `{ name, start, end }` | SprintResponse (201) | 이름 빈 값·start > end는 400 |
+| PUT | `/api/sprints/:id` | `{ name, start, end }` | SprintResponse | |
+| DELETE | `/api/sprints/:id?nodes=keep\|next\|backlog` | | `{ removed, changed: NodeResponse[] }` | 기본 `keep` |
+
 ## 5. 노드
 
 | 메서드 | 경로 | 요청 | 응답 | 규칙 |

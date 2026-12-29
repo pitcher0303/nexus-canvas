@@ -20,7 +20,7 @@
 - `./mvnw -q test-compile`은 7~12분 걸린다. 로그에 `exit=0`이 나올 때까지 로그 파일만 다시 읽는다 (예: `_kiro/compile.sh`, 로그 `_kiro/compile.log`).
 
 - 오래 걸리는 명령은 `control_pwsh_process`(start)로 스크립트를 띄우고 로그 파일을 `read_file`로 다시 읽는다. `execute_pwsh`로 `Start-Sleep`·`ping`·bash `sleep`을 보내 기다리면 출력이 비어서 돌아오고 기다려지지도 않는다.
-- 앱을 실제로 띄워 볼 때는 `_kiro/gen-ddl.sh`처럼 `java -jar was/target/was-*.jar ... &`로 백그라운드에 띄우고, 로그에 `Started`가 나오면 `kill`한다 (jar는 `./mvnw -q -DskipTests package -pl was -am`으로 만든다). jar에서만 나는 오류(의존성이 optional이라 빠짐 등)는 컴파일로는 안 잡힌다.
+- 서버를 띄워 확인하는 일은 하지 않는다 (개발자가 직접 한다, `AGENTS.md`). 기다리느라 도구를 반복 호출하면 토큰만 많이 든다. 컴파일은 로그를 한두 번만 읽는다. 참고로 jar에서만 나는 오류(의존성이 optional이라 빠짐 등)는 컴파일로는 안 잡히니, 의존성을 건드렸다면 확인 문서에 적어 둔다.
 
 ## 공용 실행기
 - `_kiro/task.sh`에 할 일을 쓰고 `& 'C:\Program Files\Git\bin\bash.exe' /c/Users/hchan0303/kiro-workspace/_kiro/run.sh` (로그 `_kiro/run.log`). 저장소 밖(`kiro-workspace/_kiro`)에 있다. 실행 폴더는 `nexus-canvas/nexus-canvas-web`.
