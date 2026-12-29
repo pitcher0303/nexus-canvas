@@ -24,7 +24,7 @@ public class SecurityConfiguration {
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) {
         http.authorizeHttpRequests(auth -> auth
-                .requestMatchers("/actuator/health/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
+                .requestMatchers("/actuator/health/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/scalar/**", "/favicon.svg")
                 .permitAll()
                 .anyRequest().authenticated());
         http.exceptionHandling(handling -> handling
@@ -37,7 +37,7 @@ public class SecurityConfiguration {
     @Bean
     SecurityFilterChain localSecurityFilterChain(HttpSecurity http, UserRepository userRepository) {
         http.authorizeHttpRequests(auth -> auth
-                .requestMatchers("/actuator/health/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
+                .requestMatchers("/actuator/health/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/scalar/**", "/favicon.svg")
                 .permitAll()
                 .anyRequest().authenticated());
         http.exceptionHandling(handling -> handling
