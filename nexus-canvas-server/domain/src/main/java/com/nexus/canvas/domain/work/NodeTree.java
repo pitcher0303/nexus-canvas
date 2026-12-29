@@ -5,7 +5,6 @@ import com.nexus.canvas.domain.common.Guard;
 import com.nexus.canvas.domain.identity.UserId;
 import com.nexus.canvas.domain.space.Space;
 import com.nexus.canvas.domain.space.Sprint;
-import com.nexus.canvas.domain.space.Stage;
 import com.nexus.canvas.domain.space.StageId;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -227,27 +226,6 @@ public final class NodeTree {
         forest.add(deleted);
         if (!isDone(space, deleted)) {
             reopenAncestors(space, forest, deleted, changes);
-        }
-        return changes.build();
-    }
-
-    /// 스페이스에서 없어진 스테이지에 있던 노드를 첫 스테이지로 옮긴다.
-    /// 스테이지를 교체·삭제한 뒤 서비스가 부른다.
-    public static TreeChange relocateRemovedStages(Space space, List<Node> nodes, UserId actor, Instant at) {
-        requireWritable(space);
-        new NodeForest(space.getId(), nodes);
-        Stage first = space.firstStage()
-                .orElseThrow(() -> new DomainException.NotFound("스테이지를 찾을 수 없습니다"));
-        ChangeSet changes = new ChangeSet(actor, at);
-        for (Node node : nodes) {
-            if (space.findStage(node.getStageId()).isEmpty()) {
-                StageId from = node.getStageId();
-                node.changeStage(first.getId());
-                changes.stageChanged(node, from, first.getId());
-                if (first.isDone()) {
-                    changes.completed(node);
-                }
-            }
         }
         return changes.build();
     }
