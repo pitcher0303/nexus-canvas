@@ -15,7 +15,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /// 한 스페이스의 (삭제되지 않은) 노드를 상위·하위로 훑는 도구. NodeTree가 한 번 쓰고 버린다.
-/// 노드의 상위·순서는 바뀔 수 있으므로 형제·하위는 부를 때마다 지금 상태로 계산한다.
+/// 노드의 상위·순서 키는 바뀔 수 있으므로 형제·하위는 부를 때마다 지금 상태로 계산한다 (키 순, 같으면 id 순).
 final class NodeForest {
 
     private final Map<NodeId, Node> byId = new HashMap<>();
@@ -44,7 +44,7 @@ final class NodeForest {
     List<Node> siblings(NodeId parentId) {
         return byId.values().stream()
                 .filter(n -> Objects.equals(n.getParentId(), parentId))
-                .sorted(Comparator.comparingInt(Node::getOrder))
+                .sorted(Comparator.comparing(Node::getRank).thenComparing(n -> n.getId().value()))
                 .toList();
     }
 
