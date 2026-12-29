@@ -10,6 +10,7 @@ import com.nexus.canvas.domain.messaging.Message;
 import com.nexus.canvas.domain.messaging.MessageRepository;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -25,6 +26,7 @@ class ChannelSystemMessageListener {
     private final ChannelRepository channels;
     private final MessageRepository messages;
     private final UserRepository users;
+    private final ApplicationEventPublisher eventPublisher;
 
     @TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
     void on(ChannelEvent event) {
@@ -38,7 +40,8 @@ class ChannelSystemMessageListener {
             case ChannelEvent.Closed e -> "스레드가 종료되었습니다";
             case ChannelEvent.Reopened e -> "스레드가 다시 열렸습니다";
         };
-        messages.save(Message.system(channel, text, event.occurredAt()));
+        Message saved = messages.save(Message.system(channel, text, event.occurredAt()));
+        eventPublisher.publishEvent(new SystemMessageAdded(saved.getId(), saved.getChannelId()));
     }
 
     private String joinedText(ChannelEvent.MemberJoined event) {

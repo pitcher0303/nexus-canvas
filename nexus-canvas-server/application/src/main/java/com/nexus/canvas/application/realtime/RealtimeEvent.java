@@ -15,6 +15,7 @@ import java.util.List;
 /// - MessageDeleted: 메시지가 삭제됨 (목록에서 뺀다)
 /// - MessageLinked: 메시지의 "기존 노드에 연결"이 바뀜
 /// - ChannelUpdated: 방의 이름·멤버·종료 상태가 바뀜, 또는 새로 생김 (받는 사람의 muted·hidden·unread 포함)
+/// - ChannelRemoved: 내가 방에서 나가거나 내보내짐 (목록에서 뺀다. 다른 탭도 알 수 있다)
 public sealed interface RealtimeEvent {
 
     record MessageCreated(MessageView message, int unread) implements RealtimeEvent {
@@ -28,5 +29,8 @@ public sealed interface RealtimeEvent {
     }
 
     record ChannelUpdated(ChannelView channel) implements RealtimeEvent {
+    }
+
+    record ChannelRemoved(ChannelId channelId) implements RealtimeEvent {
     }
 }

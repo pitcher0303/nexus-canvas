@@ -20,6 +20,7 @@ import org.springframework.stereotype.Component;
 /// | `message.deleted` | `{ messageId, channelId }` |
 /// | `message.linked` | `{ messageId, channelId, linkedNodeIds }` |
 /// | `channel.updated` | 방 (받는 사람 기준) |
+/// | `channel.removed` | `{ channelId }` (내가 나가거나 내보내진 방) |
 @Component
 @RequiredArgsConstructor
 public class StompRealtimePublisher implements RealtimePublisher {
@@ -35,6 +36,9 @@ public class StompRealtimePublisher implements RealtimePublisher {
     }
 
     public record MessageLinkedPayload(String messageId, String channelId, List<String> linkedNodeIds) {
+    }
+
+    public record ChannelRemovedPayload(String channelId) {
     }
 
     @Override
@@ -53,6 +57,8 @@ public class StompRealtimePublisher implements RealtimePublisher {
                             linked.linkedNodeIds().stream().map(NodeId::value).toList()));
             case RealtimeEvent.ChannelUpdated updated -> new Envelope("channel.updated",
                     ChannelResponse.from(updated.channel()));
+            case RealtimeEvent.ChannelRemoved removed -> new Envelope("channel.removed",
+                    new ChannelRemovedPayload(removed.channelId().value()));
         };
     }
 }

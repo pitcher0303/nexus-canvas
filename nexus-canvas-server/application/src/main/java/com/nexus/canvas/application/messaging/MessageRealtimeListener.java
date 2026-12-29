@@ -51,6 +51,18 @@ class MessageRealtimeListener {
         }
     }
 
+    /// 시스템 메시지(들어옴·나감 등)도 일반 메시지처럼 `message.created`로 알린다.
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @Transactional(propagation = Propagation.REQUIRES_NEW, readOnly = true)
+    void on(SystemMessageAdded event) {
+        try {
+            List<ChannelMember> members = channelMembers.findAllByChannel(event.channelId());
+            chatQuery.findMessage(event.messageId()).ifPresent(message -> sendCreated(members, message));
+        } catch (RuntimeException e) {
+            log.warn("시스템 메시지 실시간 알림을 보내지 못했습니다: {}", event, e);
+        }
+    }
+
     private void sendCreated(List<ChannelMember> members, MessageView message) {
         for (ChannelMember member : members) {
             publisher.sendToUser(member.getUserId(), new RealtimeEvent.MessageCreated(message, member.getUnreadCount()));

@@ -487,7 +487,7 @@ file ◀── messaging, work (FileId만 참조)
 | NodeDeleted / NodeRestored | NodeTree (`NodeEvent`) | work(`NodeActivityListener`: 활동 기록) | `node.changed` |
 | NodeCompleted / NodeReopened | NodeTree (`NodeEvent`) | 지금은 받는 곳 없음 (알림 등을 위해 낸다. 스레드는 노드 상태와 무관) | |
 | NodeAssigned / NodeStageChanged | NodeTree (`NodeEvent`) | work(`NodeActivityListener`, BEFORE_COMMIT), notification | |
-| ChannelEvent (MemberJoined·MemberLeft·Closed·Reopened) | ChannelMember, Channel | messaging(`ChannelSystemMessageListener`: 시스템 메시지) | `channel.updated` |
+| ChannelEvent (MemberJoined·MemberLeft·Closed·Reopened) | ChannelMember, Channel | messaging(`ChannelSystemMessageListener`: 시스템 메시지) | `channel.updated` (남은 멤버), `channel.removed` (나가거나 내보내진 사람), 시스템 메시지는 `message.created` |
 | MessagePosted | Message | messaging(MessageNodeRef·Mention 색인), notification | `message.created` |
 | MessageDeleted | Message | 색인 정리 | `message.deleted` |
 | MessageLinksReplaced | Message | 색인 | `message.linked` |

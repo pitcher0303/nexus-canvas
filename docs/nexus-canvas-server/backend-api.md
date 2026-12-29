@@ -160,8 +160,10 @@
 | `message.deleted` | `{ messageId, channelId }` | 목록에서 "삭제된 메시지"로 바꾼다 |
 | `message.linked` | `{ messageId, channelId, linkedNodeIds }` | 메시지 아래 노드 칩, 노드 활동 다시 읽기 |
 | `channel.updated` | ChannelResponse (내 기준) | 새 방·이름·멤버·종료·숨김 반영 |
+| `channel.removed` | `{ channelId }` | 내가 나가거나 내보내진 방. 대화 목록에서 빼고 열려 있으면 닫는다 (다른 탭 포함) |
 
 - 보낸 사람에게도 온다(다른 탭용). **내 탭에서 보낸 것은 REST 응답으로 이미 반영했으니 메시지 ID로 거른다.**
+- 시스템 메시지("…님이 나갔습니다", 스레드 종료 등)도 `message.created`로 온다 (`userId`가 null). 내보내진 사람은 이 메시지를 받지 못하고 `channel.removed`만 받는다.
 - 알림은 **커밋된 뒤에만** 간다. 받는 쪽이 접속해 있지 않으면 버려지므로, 다시 접속하면 `GET /api/channels`·메시지 목록으로 맞춘다.
 - 인증: CONNECT 프레임에서 정한다. 로그인 세션이 있으면 그 사용자, `local` 프로파일에서는 CONNECT 헤더 `X-User-Id`. 없거나 비활성 사용자면 연결이 거부된다. `/user/queue/events` 말고 다른 목적지를 구독하면 거부된다.
 - 개발 서버(`:5173`)에서 직접 연결하려면 `nexus.websocket.allowed-origin-patterns`(기본 `http://localhost:*`)에 출처가 들어 있어야 한다.
