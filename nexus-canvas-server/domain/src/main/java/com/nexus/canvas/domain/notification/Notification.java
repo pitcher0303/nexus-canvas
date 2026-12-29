@@ -17,6 +17,7 @@ import java.time.Instant;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.springframework.data.domain.AbstractAggregateRoot;
 
 /// 알림 한 건 (애그리거트 루트). 받는 사람의 알림함에 쌓인다.
 ///
@@ -25,13 +26,14 @@ import lombok.NoArgsConstructor;
 /// - 같은 일로 두 번 만들지 않게 `dedupKey`를 줄 수 있다 (받는 사람마다 유일). 마감 임박처럼 스케줄러가
 ///   되풀이해서 도는 알림에 쓴다. 없으면 null.
 /// - 같은 방 알림 묶기("이서연 외 2건")는 프론트가 한다. 서버는 하나씩 저장한다.
+/// - 만들 때 [NotificationCreated] 이벤트를 기록하고 저장할 때 Spring Data가 발행한다.
 @Entity
 @Table(name = "notifications",
         indexes = @Index(columnList = "recipient_id, created_at"),
         uniqueConstraints = @UniqueConstraint(columnNames = {"recipient_id", "dedup_key"}))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class Notification {
+public class Notification extends AbstractAggregateRoot<Notification> {
 
     @EmbeddedId
     @AttributeOverride(name = "value", column = @Column(name = "id"))
@@ -70,6 +72,8 @@ public class Notification {
         notification.target = Guard.required(target, "알림 대상이 필요합니다");
         notification.at = Guard.required(at, "시각이 필요합니다");
         notification.dedupKey = dedupKey == null || dedupKey.isBlank() ? null : dedupKey;
+        notification.registerEvent(new NotificationCreated(notification.id, notification.recipientId,
+                notification.type, notification.at));
         return notification;
     }
 

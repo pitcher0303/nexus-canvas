@@ -5,11 +5,13 @@ import com.nexus.canvas.domain.common.Guard;
 import com.nexus.canvas.domain.identity.UserId;
 import com.nexus.canvas.domain.space.Space;
 import com.nexus.canvas.domain.space.Sprint;
+import com.nexus.canvas.domain.space.Stage;
 import com.nexus.canvas.domain.space.StageId;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -17,7 +19,8 @@ import java.util.OptionalDouble;
 
 /// 노드 트리 규칙 (도메인 서비스, 상태 없음). 웹 nodeRules.ts의 규칙을 옮겼다.
 ///
-/// 여러 노드에 걸친 규칙(상위 재오픈, 형제 순서, 하위 기간 이동, 삭제·되살리기)을 여기서만 한다.
+/// 여러 노드에 걸친 규칙(상위 재오픈, 형제 순서, 하위 기간 이동, 삭제·되살리기,
+/// 스테이지 삭제·스프린트 삭제에 따른 노드 이동)을 여기서만 한다.
 /// 이 규칙과 얽힌 Node 메서드는 package-private이라 NodeTree 밖에서는 부를 수 없다.
 ///
 /// - nodes는 그 스페이스의 삭제되지 않은 노드 전부다 (NodeRepository.findAllActiveBySpace).
@@ -89,6 +92,9 @@ public final class NodeTree {
     /// 담당자를 바꾼다. 스페이스 멤버만 담당자가 될 수 있다. 같은 담당자면 아무것도 바꾸지 않는다.
     public static TreeChange assign(Space space, Node node, UserId assigneeId, UserId actor, Instant at) {
         requireWritable(space);
+        Guard.required(node, "노드가 필요합니다");
+        Guard.check(node.getSpaceId().equals(space.getId()), "다른 스페이스의 노드입니다");
+        Guard.check(!node.isDeleted(), "삭제된 노드는 바꿀 수 없습니다");
         requireMember(space, assigneeId);
         if (node.getAssigneeId().equals(assigneeId)) {
             return TreeChange.none();
@@ -221,6 +227,79 @@ public final class NodeTree {
         forest.add(deleted);
         if (!isDone(space, deleted)) {
             reopenAncestors(space, forest, deleted, changes);
+        }
+        return changes.build();
+    }
+
+    /// 스페이스에서 없어진 스테이지에 있던 노드를 첫 스테이지로 옮긴다.
+    /// 스테이지를 교체·삭제한 뒤 서비스가 부른다.
+    public static TreeChange relocateRemovedStages(Space space, List<Node> nodes, UserId actor, Instant at) {
+        requireWritable(space);
+        new NodeForest(space.getId(), nodes);
+        Stage first = space.firstStage()
+                .orElseThrow(() -> new DomainException.NotFound("스테이지를 찾을 수 없습니다"));
+        ChangeSet changes = new ChangeSet(actor, at);
+        for (Node node : nodes) {
+            if (space.findStage(node.getStageId()).isEmpty()) {
+                StageId from = node.getStageId();
+                node.changeStage(first.getId());
+                changes.stageChanged(node, from, first.getId());
+                if (first.isDone()) {
+                    changes.completed(node);
+                }
+            }
+        }
+        return changes.build();
+    }
+
+    /// 스프린트를 지울 때 그 스프린트에 속한 노드(시작일 기준)의 기간을 처리한다.
+    ///
+    /// - `KEEP`: 아무것도 바꾸지 않는다.
+    /// - `BACKLOG`: 기간(시작·마감)을 비운다.
+    /// - `NEXT`: 다음 스프린트(같은 스페이스에서 시작일이 더 늦은 것 중 가장 빠른 것) 시작일로
+    ///   길이를 유지하며 옮긴다 (하위는 따로 옮기지 않는다). 다음 스프린트가 없으면 그대로 둔다.
+    public static TreeChange applySprintRemoval(Space space, List<Node> nodes, Sprint removed,
+                                                List<Sprint> spaceSprints, SprintRemovalMode mode,
+                                                UserId actor, Instant at) {
+        requireWritable(space);
+        Guard.required(removed, "삭제할 스프린트가 필요합니다");
+        Guard.check(removed.getSpaceId().equals(space.getId()), "다른 스페이스의 스프린트입니다");
+        Guard.required(mode, "처리 방식이 필요합니다");
+        new NodeForest(space.getId(), nodes);
+        if (mode == SprintRemovalMode.KEEP) {
+            return TreeChange.none();
+        }
+        List<Node> affected = nodes.stream()
+                .filter(node -> sprintOf(List.of(removed), node).isPresent())
+                .toList();
+        if (affected.isEmpty()) {
+            return TreeChange.none();
+        }
+        ChangeSet changes = new ChangeSet(actor, at);
+        if (mode == SprintRemovalMode.BACKLOG) {
+            for (Node node : affected) {
+                node.changePeriod(NodePeriod.none());
+                changes.touch(node);
+            }
+            return changes.build();
+        }
+        LocalDate removedStart = removed.getPeriod().start();
+        Optional<Sprint> next = spaceSprints == null ? Optional.empty() : spaceSprints.stream()
+                .filter(s -> s.getSpaceId().equals(space.getId())
+                        && !s.getId().equals(removed.getId())
+                        && s.getPeriod().start().isAfter(removedStart))
+                .min(Comparator.comparing(s -> s.getPeriod().start()));
+        if (next.isEmpty()) {
+            return TreeChange.none();
+        }
+        LocalDate nextStart = next.get().getPeriod().start();
+        for (Node node : affected) {
+            NodePeriod current = node.getPeriod();
+            LocalDate nextDue = current.due() == null
+                    ? nextStart
+                    : nextStart.plusDays(ChronoUnit.DAYS.between(current.start(), current.due()));
+            node.changePeriod(new NodePeriod(nextStart, nextDue));
+            changes.touch(node);
         }
         return changes.build();
     }

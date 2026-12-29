@@ -37,6 +37,13 @@ public class NodeAttachmentRepositoryImpl implements NodeAttachmentRepository {
     }
 
     @Override
+    public List<NodeId> findNodeIdsByFile(FileId fileId) {
+        return nodeAttachmentJpaRepository.findNodeIdsByFile(fileId.value()).stream()
+                .map(NodeId::new)
+                .toList();
+    }
+
+    @Override
     public void delete(NodeAttachment attachment) {
         nodeAttachmentJpaRepository.delete(attachment);
     }

@@ -29,4 +29,9 @@ public class StoredFileRepositoryImpl implements StoredFileRepository {
     public List<StoredFile> findAllByIds(Collection<FileId> ids) {
         return storedFileJpaRepository.findAllById(ids);
     }
+
+    @Override
+    public void delete(StoredFile file) {
+        storedFileJpaRepository.delete(file);
+    }
 }
