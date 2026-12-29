@@ -25,10 +25,12 @@ public final class FocusDtos {
     }
 
     /// `id`가 있고 이미 있는 항목이면 같은 항목으로 본다. 없으면 새 항목이다 (id는 서버가 만든다).
-    public record ChecklistItemRequest(String id, String text, boolean done) {
+    /// `done`은 `Boolean`이다. 원시 `boolean`이면 본문에 `done`이 없을 때 Jackson 3이 400으로 거부한다.
+    public record ChecklistItemRequest(String id, String text, Boolean done) {
 
         ChecklistDraft toDraft() {
-            return new ChecklistDraft(id == null || id.isBlank() ? null : new ChecklistItemId(id), text, done);
+            return new ChecklistDraft(id == null || id.isBlank() ? null : new ChecklistItemId(id), text,
+                    Boolean.TRUE.equals(done));
         }
     }
 
