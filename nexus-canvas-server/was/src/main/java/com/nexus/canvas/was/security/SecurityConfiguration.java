@@ -39,6 +39,9 @@ public class SecurityConfiguration {
         http.authorizeHttpRequests(auth -> auth
                 .requestMatchers("/actuator/health/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/scalar/**", "/favicon.svg")
                 .permitAll()
+                // 브라우저의 WebSocket은 핸드셰이크에 헤더를 못 붙인다. local에서는 연결(STOMP CONNECT)의
+                // X-User-Id로 인증한다 (StompAuthenticationInterceptor). 운영 체인은 핸드셰이크도 로그인이 필요하다.
+                .requestMatchers("/ws/**").permitAll()
                 .anyRequest().authenticated());
         http.exceptionHandling(handling -> handling
                 .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)));
