@@ -37,6 +37,16 @@ public class UserRepositoryImpl implements UserRepository {
     }
 
     @Override
+    public List<User> findAll() {
+        return userJpaRepository.findAll();
+    }
+
+    @Override
+    public long count() {
+        return userJpaRepository.count();
+    }
+
+    @Override
     public boolean existsByLoginId(LoginId loginId) {
         return userJpaRepository.existsByLoginId(loginId.value());
     }

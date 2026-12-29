@@ -46,7 +46,7 @@ public class NodeDetailQueryRepositoryImpl implements NodeDetailQueryRepository 
                         row.getKind() == ActivityKind.COMMENT ? ActivityView.Type.COMMENT : ActivityView.Type.SYSTEM,
                         row.getText(), null, null, null)));
 
-        // 대화 항목: 내가 속한 방의 삭제되지 않은 메시지. 같은 메시지는 한 줄로 합치고 LINK > MENTION > THREAD.
+        // 대화 항목: 내가 속한 방의 삭제되지 않은 메시지. 같은 메시지는 한 줄로 합치고 ORIGIN > LINK > MENTION > THREAD.
         Map<MessageId, ChatRow> chat = new HashMap<>();
         queryFactory.select(Projections.constructor(ChatRow.class,
                         message.id, message.channelId, message.authorId, message.at, message.body, ref.kind))
@@ -55,10 +55,28 @@ public class NodeDetailQueryRepositoryImpl implements NodeDetailQueryRepository 
                 .join(viewerMember).on(viewerMember.channelId.value.eq(ref.channelId.value)
                         .and(viewerMember.userId.value.eq(viewer.value())))
                 .where(ref.nodeId.value.eq(nodeId.value()),
-                        ref.kind.in(NodeRefKind.LINK, NodeRefKind.MENTION, NodeRefKind.THREAD),
+                        ref.kind.in(NodeRefKind.ORIGIN, NodeRefKind.LINK, NodeRefKind.MENTION, NodeRefKind.THREAD),
                         message.deletedAt.isNull())
                 .fetch()
                 .forEach(row -> chat.merge(row.id(), row, (old, added) -> rank(added.how()) < rank(old.how()) ? added : old));
+
+        QNode node = QNode.node;
+        OriginRow origin = queryFactory.select(Projections.constructor(OriginRow.class,
+                        message.id, message.channelId, message.authorId, message.at, message.body))
+                .from(node)
+                .join(message).on(message.id.value.eq(node.originMessageId.value))
+                .join(viewerMember).on(viewerMember.channelId.value.eq(message.channelId.value)
+                        .and(viewerMember.userId.value.eq(viewer.value())))
+                .where(node.id.value.eq(nodeId.value()),
+                        node.originMessageId.value.isNotNull(),
+                        message.deletedAt.isNull())
+                .fetchOne();
+        if (origin != null) {
+            ChatRow originChat = new ChatRow(origin.id(), origin.channelId(), origin.authorId(),
+                    origin.at(), origin.body(), NodeRefKind.ORIGIN);
+            chat.merge(origin.id(), originChat, (old, added) -> rank(added.how()) < rank(old.how()) ? added : old);
+        }
+
         chat.values().forEach(row -> result.add(new ActivityView(row.id().value(), nodeId, row.authorId(),
                 row.at(), ActivityView.Type.CHAT, row.body(), row.id(), row.channelId(), row.how())));
         result.sort(Comparator.comparing(ActivityView::at).reversed());
@@ -69,12 +87,16 @@ public class NodeDetailQueryRepositoryImpl implements NodeDetailQueryRepository 
                            NodeRefKind how) {
     }
 
+    public record OriginRow(MessageId id, ChannelId channelId, UserId authorId, Instant at, String body) {
+    }
+
     private static int rank(NodeRefKind how) {
         return switch (how) {
-            case LINK -> 0;
-            case MENTION -> 1;
-            case THREAD -> 2;
-            default -> 3;
+            case ORIGIN -> 0;
+            case LINK -> 1;
+            case MENTION -> 2;
+            case THREAD -> 3;
+            default -> 4;
         };
     }
 

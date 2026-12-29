@@ -16,6 +16,9 @@ public interface NodeAttachmentRepository {
 
     List<NodeAttachment> findAllByNode(NodeId nodeId);
 
+    /// 이 파일이 직접 붙은 노드 목록. 파일 내려받기 권한 확인(`FileAccessPolicy`)에 쓴다.
+    List<NodeId> findNodeIdsByFile(FileId fileId);
+
     /// 지운다. 지울 때 [NodeAttachment#detach]가 기록한 이벤트가 발행된다.
     void delete(NodeAttachment attachment);
 }

@@ -245,6 +245,8 @@ file ◀── messaging, work (FileId만 참조)
 | `assign(space, node, userId)` | (새로) | 담당자는 스페이스 멤버만 |
 | `delete(space, nodes, id, by, at)` | (새로) | 하위를 한 단계 올림 |
 | `restore(space, activeNodes, deleted)` | (새로) | 원래 자리로, 없어진 스테이지면 첫 스테이지로 |
+| `relocateRemovedStages(space, nodes)` | `PUT /statuses` | 없어진 스테이지에 있던 노드를 첫 스테이지로 |
+| `applySprintRemoval(space, nodes, removed, sprints, mode)` | `DELETE /sprints` | 스프린트 삭제 시 노드 처리(`KEEP`/`NEXT`/`BACKLOG`) |
 | `progressOf(space, nodes, id)` / `sprintOf(sprints, node)` | `progressOf` / `sprintOf` | 조회용 계산 |
 
 - **결과 `TreeChange`**: `updated`(바뀐 노드 전부, 그대로 저장), `created`, `reopened`(완료에서 열린 노드. 변경한 노드 자신 포함. API 응답용은 서비스가 자신을 뺀다), `completed`, `deleted`, `restored`. `events`는 `NodeTree`가 만든 `NodeEvent` 목록이다. `Node`에 기록하지 않는다(완료 여부를 `Node`가 모르므로). 서비스가 저장한 뒤 그대로 발행한다.

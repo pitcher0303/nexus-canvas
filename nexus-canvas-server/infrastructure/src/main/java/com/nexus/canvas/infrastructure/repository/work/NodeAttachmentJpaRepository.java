@@ -15,4 +15,7 @@ interface NodeAttachmentJpaRepository extends JpaRepository<NodeAttachment, Node
 
     @Query("select a from NodeAttachment a where a.nodeId.value = :nodeId order by a.at")
     List<NodeAttachment> findAllByNode(@Param("nodeId") String nodeId);
+
+    @Query("select distinct a.nodeId.value from NodeAttachment a where a.fileId.value = :fileId")
+    List<String> findNodeIdsByFile(@Param("fileId") String fileId);
 }

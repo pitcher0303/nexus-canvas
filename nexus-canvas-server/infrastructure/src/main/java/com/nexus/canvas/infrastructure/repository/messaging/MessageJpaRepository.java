@@ -11,4 +11,8 @@ interface MessageJpaRepository extends JpaRepository<Message, MessageId> {
 
     @Query("select m from Message m where m.channelId.value = :channelId order by m.at")
     List<Message> findAllByChannel(@Param("channelId") String channelId);
+
+    @Query("select distinct m.channelId.value from Message m join m.files f "
+            + "where f.fileId.value = :fileId and m.deletedAt is null")
+    List<String> findChannelIdsByFile(@Param("fileId") String fileId);
 }

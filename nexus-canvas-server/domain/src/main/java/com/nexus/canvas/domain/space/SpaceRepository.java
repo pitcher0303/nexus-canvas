@@ -17,6 +17,6 @@ public interface SpaceRepository {
     List<Space> findAllByMember(UserId userId);
 
     /// 키를 쓸 수 있는가. 다른 스페이스가 지금 쓰거나 예전에 쓰던 키면 false.
-    /// 자기 스페이스의 예전 키는 다시 쓸 수 있다.
+    /// 자기 스페이스의 예전 키는 다시 쓸 수 있다. 새 스페이스를 만들 때는 `self`에 `null`을 넘긴다.
     boolean isKeyAvailable(SpaceKey key, SpaceId self);
 }

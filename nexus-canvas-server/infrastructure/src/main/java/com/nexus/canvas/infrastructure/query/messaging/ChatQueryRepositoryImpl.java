@@ -5,6 +5,7 @@ import com.nexus.canvas.application.messaging.query.ChannelView;
 import com.nexus.canvas.application.messaging.query.ChatQueryRepository;
 import com.nexus.canvas.application.messaging.query.MessageCursor;
 import com.nexus.canvas.application.messaging.query.MessageView;
+import com.nexus.canvas.domain.common.Guard;
 import com.nexus.canvas.domain.file.FileId;
 import com.nexus.canvas.domain.file.QStoredFile;
 import com.nexus.canvas.domain.identity.UserId;
@@ -38,9 +39,12 @@ import org.springframework.stereotype.Repository;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @AllArgsConstructor
@@ -64,7 +68,8 @@ public class ChatQueryRepositoryImpl implements ChatQueryRepository {
                 .join(channel).on(channel.id.value.eq(mine.channelId.value))
                 .leftJoin(node).on(node.id.value.eq(channel.nodeId.value))
                 .where(mine.userId.value.eq(me.value()),
-                        channel.type.ne(ChannelType.THREAD).or(node.deletedAt.isNull()))
+                        channel.type.ne(ChannelType.THREAD)
+                                .or(node.id.value.isNotNull().and(node.deletedAt.isNull())))
                 .fetch();
         Map<ChannelId, List<UserId>> members = membersOf(rows.stream().map(row -> row.id().value()).toList());
 
@@ -87,6 +92,7 @@ public class ChatQueryRepositoryImpl implements ChatQueryRepository {
 
     @Override
     public Slice<MessageView> findMessages(ChannelId channelId, MessageCursor before, int size) {
+        Guard.check(size > 0, "페이지 크기는 1 이상이어야 합니다");
         BooleanBuilder where = new BooleanBuilder(message.channelId.value.eq(channelId.value()));
         if (before != null) {
             where.and(message.at.lt(before.at())
@@ -106,17 +112,25 @@ public class ChatQueryRepositoryImpl implements ChatQueryRepository {
 
     @Override
     public List<MessageView> searchMessages(UserId me, String keyword, int limit) {
+        if (keyword == null || keyword.isBlank() || limit <= 0) {
+            return List.of();
+        }
         QChannelMember mine = QChannelMember.channelMember;
+        String pattern = "%" + escapeLike(keyword.trim().toLowerCase(Locale.ROOT)) + "%";
         List<MessageRow> rows = queryFactory.select(messageRow())
                 .from(message)
                 .where(message.channelId.value.in(JPAExpressions.select(mine.channelId.value).from(mine)
                                 .where(mine.userId.value.eq(me.value()))),
                         message.deletedAt.isNull(),
-                        message.body.containsIgnoreCase(keyword))
+                        message.body.lower().like(pattern, '\\'))
                 .orderBy(message.at.desc(), message.id.value.desc())
                 .limit(limit)
                 .fetch();
         return assemble(rows);
+    }
+
+    private static String escapeLike(String value) {
+        return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
     private Map<ChannelId, List<UserId>> membersOf(List<String> channelIds) {
@@ -140,7 +154,7 @@ public class ChatQueryRepositoryImpl implements ChatQueryRepository {
                 message.replyTo, message.fromThreadNodeId, message.deletedAt, message.sharedFrom);
     }
 
-    /// 메시지 줄에 파일·연결·읽은 수를 붙여 View로 만든다. 같은 순서(rows 순서)로 돌려준다.
+    /// 메시지 줄에 파일·연결·읽은 수·원글 삭제 여부를 붙여 View로 만든다. 같은 순서(rows 순서)로 돌려준다.
     private List<MessageView> assemble(List<MessageRow> rows) {
         if (rows.isEmpty()) {
             return List.of();
@@ -151,6 +165,7 @@ public class ChatQueryRepositoryImpl implements ChatQueryRepository {
         Map<FileId, FileView> files = filesOf(fileIdsByMessage);
         Map<MessageId, List<NodeId>> links = linksOf(ids);
         Map<ChannelId, List<Instant>> reads = lastReadsOf(channelIds);
+        Set<String> aliveReferences = aliveMessageIdsOf(referencedMessageIds(rows));
 
         return rows.stream().map(row -> {
             boolean deleted = row.deletedAt() != null;
@@ -161,15 +176,45 @@ public class ChatQueryRepositoryImpl implements ChatQueryRepository {
                     .toList();
             int readBy = (int) reads.getOrDefault(row.channelId(), List.of()).stream()
                     .filter(lastRead -> !lastRead.isBefore(row.at())).count();
+            boolean replyToDeleted = row.replyTo() != null && !aliveReferences.contains(row.replyTo().value());
+            boolean sharedFromDeleted = row.sharedFrom() != null
+                    && !aliveReferences.contains(row.sharedFrom().messageId().value());
             return new MessageView(
                     row.id(), row.channelId(), row.authorId(), row.at(),
                     deleted ? "" : row.body(),
                     messageFiles,
-                    row.replyTo(), row.fromThreadNodeId(), row.sharedFrom(),
+                    row.replyTo(), replyToDeleted,
+                    row.fromThreadNodeId(),
+                    row.sharedFrom(), sharedFromDeleted,
                     deleted ? List.of() : links.getOrDefault(row.id(), List.of()),
                     readBy,
                     deleted);
         }).toList();
+    }
+
+    private Set<String> referencedMessageIds(List<MessageRow> rows) {
+        Set<String> referenced = new HashSet<>();
+        for (MessageRow row : rows) {
+            if (row.replyTo() != null) {
+                referenced.add(row.replyTo().value());
+            }
+            if (row.sharedFrom() != null) {
+                referenced.add(row.sharedFrom().messageId().value());
+            }
+        }
+        return referenced;
+    }
+
+    /// 참조된 원글 중 삭제되지 않고 살아 있는 메시지 ID 집합. 여기 없으면 삭제된 원글로 본다.
+    private Set<String> aliveMessageIdsOf(Set<String> referencedIds) {
+        if (referencedIds.isEmpty()) {
+            return Set.of();
+        }
+        QMessage origin = new QMessage("originMessage");
+        return new HashSet<>(queryFactory.select(origin.id.value)
+                .from(origin)
+                .where(origin.id.value.in(referencedIds), origin.deletedAt.isNull())
+                .fetch());
     }
 
     /// 메시지별 파일 ID (붙인 순서)

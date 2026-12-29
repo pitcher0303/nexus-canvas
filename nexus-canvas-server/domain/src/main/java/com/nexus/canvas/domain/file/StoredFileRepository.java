@@ -13,4 +13,6 @@ public interface StoredFileRepository {
 
     /// 여러 파일을 한 번에 (응답의 FileRef를 조립할 때). 없는 ID는 건너뛴다.
     List<StoredFile> findAllByIds(Collection<FileId> ids);
+
+    void delete(StoredFile file);
 }

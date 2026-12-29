@@ -1,6 +1,7 @@
 package com.nexus.canvas.infrastructure.storage.s3;
 
 import lombok.AllArgsConstructor;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -13,6 +14,7 @@ import software.amazon.awssdk.services.s3.S3Client;
 
 import java.net.URI;
 
+@ConditionalOnProperty(prefix = "nexus.canvas.storage.s3", name = "endpoint")
 @EnableConfigurationProperties(S3StorageProperties.class)
 @AllArgsConstructor
 @Configuration

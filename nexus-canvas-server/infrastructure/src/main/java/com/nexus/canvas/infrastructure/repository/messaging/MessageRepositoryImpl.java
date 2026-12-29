@@ -1,5 +1,6 @@
 package com.nexus.canvas.infrastructure.repository.messaging;
 
+import com.nexus.canvas.domain.file.FileId;
 import com.nexus.canvas.domain.messaging.ChannelId;
 import com.nexus.canvas.domain.messaging.Message;
 import com.nexus.canvas.domain.messaging.MessageId;
@@ -28,5 +29,12 @@ public class MessageRepositoryImpl implements MessageRepository {
     @Override
     public List<Message> findAllByChannel(ChannelId channelId) {
         return messageJpaRepository.findAllByChannel(channelId.value());
+    }
+
+    @Override
+    public List<ChannelId> findChannelIdsByFile(FileId fileId) {
+        return messageJpaRepository.findChannelIdsByFile(fileId.value()).stream()
+                .map(ChannelId::new)
+                .toList();
     }
 }

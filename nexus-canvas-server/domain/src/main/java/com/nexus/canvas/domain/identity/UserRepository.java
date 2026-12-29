@@ -15,5 +15,11 @@ public interface UserRepository {
 
     List<User> findAllByIds(Collection<UserId> ids);
 
+    /// 전체 사용자 목록 (멘션·담당자·초대 목록, `GET /users`).
+    List<User> findAll();
+
+    /// 가입한 사용자 수. 맨 처음 가입한 계정을 `SYSTEM_ADMIN`으로 정할 때 쓴다.
+    long count();
+
     boolean existsByLoginId(LoginId loginId);
 }

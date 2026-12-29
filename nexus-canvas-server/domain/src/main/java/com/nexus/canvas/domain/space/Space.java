@@ -7,6 +7,7 @@ import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.springframework.data.domain.AbstractAggregateRoot;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -15,11 +16,12 @@ import java.util.List;
 import java.util.Optional;
 
 /// 스페이스 (애그리거트 루트). 노드·채널·스프린트를 묶는다. 키는 바꿀 수 있다.
+/// 스페이스 생성·키 변경·멤버 변경은 [SpaceEvent]로 기록하고 저장할 때 Spring Data가 발행한다.
 @Entity
 @Table(name = "spaces", uniqueConstraints = @UniqueConstraint(columnNames = "space_key"))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class Space {
+public class Space extends AbstractAggregateRoot<Space> {
 
     @EmbeddedId
     @AttributeOverride(name = "value", column = @Column(name = "id"))
@@ -70,16 +72,18 @@ public class Space {
     private long version;
 
     /// 만든 사람을 관리자(MANAGER)로 두고, 기본 스테이지(할 일·진행 중·완료)를 만든다.
-    public static Space create(SpaceKey key, String name, String desc, UserId creator) {
+    public static Space create(SpaceKey key, String name, String desc, UserId creator, Instant at) {
         Space space = new Space();
         space.id = SpaceId.generate();
         space.key = Guard.required(key, "스페이스 키가 필요합니다");
         space.name = Guard.text(name, "스페이스 이름이 필요합니다");
         space.desc = desc == null ? "" : desc;
+        Guard.required(at, "생성 시각이 필요합니다");
         space.members.add(new SpaceMember(creator, SpaceRole.MANAGER));
         for (DefaultStage stage : DefaultStage.values()) {
             space.stages.add(Stage.of(stage.getName(), null, stage == DefaultStage.DONE));
         }
+        space.registerEvent(new SpaceEvent.Created(space.id, space.key, creator, at));
         return space;
     }
 
@@ -115,23 +119,28 @@ public class Space {
 
     /// 키를 바꾼다. 이전 키는 keyHistory에 보관한다.
     /// 다른 스페이스가 쓰는(또는 썼던) 키인지는 호출하는 쪽이 저장소로 확인한다.
-    public void changeKey(SpaceKey newKey) {
+    public void changeKey(SpaceKey newKey, Instant at) {
         requireActive();
         Guard.required(newKey, "스페이스 키가 필요합니다");
+        Guard.required(at, "시각이 필요합니다");
         if (newKey.equals(key)) {
             return;
         }
+        SpaceKey previous = this.key;
         keyHistory.removeIf(h -> h.getOldKey().equals(newKey));
-        keyHistory.add(new SpaceKeyHistory(key));
+        keyHistory.add(new SpaceKeyHistory(previous));
         this.key = newKey;
+        registerEvent(new SpaceEvent.KeyChanged(id, previous, newKey, at));
     }
 
     /// 멤버를 추가한다. 이미 멤버면 아무것도 하지 않는다 (역할도 바꾸지 않는다).
-    public void addMember(UserId userId, SpaceRole role) {
+    public void addMember(UserId userId, SpaceRole role, Instant at) {
         requireActive();
         Guard.required(userId, "멤버 ID가 필요합니다");
+        Guard.required(at, "시각이 필요합니다");
         if (!isMember(userId)) {
             members.add(new SpaceMember(userId, role));
+            registerEvent(new SpaceEvent.MemberAdded(id, userId, at));
         }
     }
 
@@ -147,14 +156,16 @@ public class Space {
     }
 
     /// 멤버를 뺀다. 멤버가 아니면 NotFound, 마지막 멤버나 마지막 관리자면 거부한다.
-    public void removeMember(UserId userId) {
+    public void removeMember(UserId userId, Instant at) {
         requireActive();
+        Guard.required(at, "시각이 필요합니다");
         SpaceMember member = memberOf(userId);
         Guard.check(members.size() > 1, "멤버는 한 명 이상이어야 합니다");
         if (member.isManager()) {
             requireAnotherManager(member);
         }
         members.remove(member);
+        registerEvent(new SpaceEvent.MemberRemoved(id, userId, at));
     }
 
     public boolean isMember(UserId userId) {
