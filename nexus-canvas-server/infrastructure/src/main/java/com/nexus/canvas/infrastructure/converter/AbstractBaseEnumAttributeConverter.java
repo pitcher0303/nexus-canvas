@@ -22,7 +22,7 @@ public abstract class AbstractBaseEnumAttributeConverter<E extends Enum<E> & Bas
 
     @Override
     public C convertToDatabaseColumn(E attribute) {
-        return attribute.getCode();
+        return attribute == null ? null : attribute.getCode();
     }
 
     @Override

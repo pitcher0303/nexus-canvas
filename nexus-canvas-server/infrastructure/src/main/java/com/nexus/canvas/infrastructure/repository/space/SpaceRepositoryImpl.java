@@ -38,6 +38,9 @@ public class SpaceRepositoryImpl implements SpaceRepository {
 
     @Override
     public boolean isKeyAvailable(SpaceKey key, SpaceId self) {
+        if (self == null) {
+            return !spaceJpaRepository.existsKeyUsed(key.value());
+        }
         return !spaceJpaRepository.existsKeyUsedByOther(key.value(), self.value());
     }
 }

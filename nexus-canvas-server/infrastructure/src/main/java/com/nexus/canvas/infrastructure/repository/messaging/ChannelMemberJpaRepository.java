@@ -26,12 +26,12 @@ interface ChannelMemberJpaRepository extends JpaRepository<ChannelMember, Channe
     List<ChannelMember> findAllByUserInSpace(@Param("userId") String userId, @Param("spaceId") String spaceId);
 
     /// 보낸 사람을 뺀 멤버의 안 읽은 수를 1 올린다 (원자 갱신).
-    @Modifying(flushAutomatically = true)
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("update ChannelMember m set m.unreadCount = m.unreadCount + 1 "
             + "where m.channelId.value = :channelId and m.userId.value <> :sender")
     int incrementUnreadExcept(@Param("channelId") String channelId, @Param("sender") String sender);
 
-    @Modifying(flushAutomatically = true)
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("update ChannelMember m set m.unreadCount = 0, m.lastReadAt = :at "
             + "where m.channelId.value = :channelId and m.userId.value = :userId")
     int markRead(@Param("channelId") String channelId, @Param("userId") String userId, @Param("at") Instant at);
