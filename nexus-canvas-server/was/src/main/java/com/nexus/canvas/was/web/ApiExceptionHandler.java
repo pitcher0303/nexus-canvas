@@ -12,6 +12,8 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 /// 오류를 `{ "message": "사람이 읽을 문장" }`과 상태 코드로 바꾼다 (프론트가 message를 토스트로 보여 준다).
 @Slf4j
@@ -63,6 +65,17 @@ public class ApiExceptionHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     ResponseEntity<ErrorResponse> integrity() {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(new ErrorResponse("이미 있는 값과 겹칩니다"));
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    ResponseEntity<ErrorResponse> tooLarge() {
+        return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE)
+                .body(new ErrorResponse("파일은 100MB까지 올릴 수 있습니다"));
+    }
+
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    ResponseEntity<ErrorResponse> missingPart() {
+        return ResponseEntity.badRequest().body(new ErrorResponse("올릴 파일이 필요합니다"));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

@@ -9,6 +9,7 @@ import com.nexus.canvas.application.work.query.NodeFileCount;
 import com.nexus.canvas.application.work.query.NodeFileView;
 import com.nexus.canvas.domain.common.DomainException;
 import com.nexus.canvas.domain.work.Priority;
+import com.nexus.canvas.was.web.file.FileRef;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -84,16 +85,11 @@ public final class NodeDtos {
         }
     }
 
-    public record FileResponse(String id, String name, long size, String mime, boolean hasThumbnail) {
-    }
-
-    public record NodeFileResponse(FileResponse file, String userId, Instant at, String source, String messageId,
+    public record NodeFileResponse(FileRef file, String userId, Instant at, String source, String messageId,
                                    String channelId) {
 
         static NodeFileResponse from(NodeFileView view) {
-            return new NodeFileResponse(
-                    new FileResponse(view.file().id().value(), view.file().name(), view.file().size(),
-                            view.file().mime(), view.file().hasThumbnail()),
+            return new NodeFileResponse(FileRef.from(view.file()),
                     view.userId().value(), view.at(), view.source().name(),
                     view.messageId() == null ? null : view.messageId().value(),
                     view.channelId() == null ? null : view.channelId().value());

@@ -1,11 +1,11 @@
 package com.nexus.canvas.was.web.messaging;
 
-import com.nexus.canvas.application.file.FileView;
 import com.nexus.canvas.application.messaging.query.ChannelView;
 import com.nexus.canvas.application.messaging.query.MessageView;
 import com.nexus.canvas.domain.identity.UserId;
 import com.nexus.canvas.domain.messaging.SharedFrom;
 import com.nexus.canvas.domain.work.NodeId;
+import com.nexus.canvas.was.web.file.FileRef;
 import java.time.Instant;
 import java.util.List;
 import org.springframework.data.domain.Slice;
@@ -59,14 +59,6 @@ public final class MessagingDtos {
     public record OpenedResponse(ChannelResponse channel, boolean created) {
     }
 
-    public record FileRefResponse(String id, String name, long size, String mime, boolean hasThumbnail) {
-
-        static FileRefResponse from(FileView view) {
-            return new FileRefResponse(view.id().value(), view.name(), view.size(), view.mime(),
-                    view.hasThumbnail());
-        }
-    }
-
     public record SharedFromResponse(String channelId, String messageId, String userId, Instant at) {
 
         static SharedFromResponse from(SharedFrom from) {
@@ -78,7 +70,7 @@ public final class MessagingDtos {
     /// `userId`가 null이면 시스템 메시지다. 삭제된 메시지(`deleted`)는 `text`·`files`가 비어 있다.
     /// `replyToDeleted`·`sharedFromDeleted`는 원글이 삭제되었는지다. `readBy`는 읽은 사람 수.
     public record MessageResponse(String id, String channelId, String userId, Instant at, String text,
-                                  List<FileRefResponse> files, String replyTo, boolean replyToDeleted,
+                                  List<FileRef> files, String replyTo, boolean replyToDeleted,
                                   String fromThreadNodeId, SharedFromResponse sharedFrom,
                                   boolean sharedFromDeleted, List<String> linkedNodeIds, int readBy,
                                   boolean deleted) {
@@ -86,7 +78,7 @@ public final class MessagingDtos {
         public static MessageResponse from(MessageView view) {
             return new MessageResponse(view.id().value(), view.channelId().value(),
                     view.authorId() == null ? null : view.authorId().value(), view.at(), view.body(),
-                    view.files().stream().map(FileRefResponse::from).toList(),
+                    view.files().stream().map(FileRef::from).toList(),
                     view.replyTo() == null ? null : view.replyTo().value(), view.replyToDeleted(),
                     view.fromThreadNodeId() == null ? null : view.fromThreadNodeId().value(),
                     SharedFromResponse.from(view.sharedFrom()), view.sharedFromDeleted(),
