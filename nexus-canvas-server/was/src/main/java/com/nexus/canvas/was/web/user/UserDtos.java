@@ -2,6 +2,7 @@ package com.nexus.canvas.was.web.user;
 
 import com.nexus.canvas.application.identity.UserView;
 import com.nexus.canvas.domain.identity.Role;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.List;
 
@@ -11,7 +12,15 @@ public final class UserDtos {
     }
 
     /// role: 웹은 `admin`/`user` 둘만 안다. SYSTEM_ADMIN과 ADMIN은 `admin`이다.
-    public record UserResponse(String id, String loginId, String name, String role, String color, List<String> tags) {
+    @Schema(description = "사용자 정보")
+    public record UserResponse(
+            String id,
+            String loginId,
+            String name,
+            @Schema(description = "권한 (admin 또는 user)") String role,
+            String color,
+            List<String> tags
+    ) {
         public static UserResponse from(UserView user) {
             return new UserResponse(
                     user.id().value(),
