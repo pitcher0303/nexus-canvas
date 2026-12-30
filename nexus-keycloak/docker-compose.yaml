@@ -1,0 +1,48 @@
+services:
+  #  nexus-keycloak-init:
+  #    image: quay.io/keycloak/keycloak:26.8
+  #    container_name: nexus-keycloak
+  #    command: start-dev
+  #    environment:
+  #      # 관리자 콘솔 초기 계정 (최신 버전 기준)
+  #      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+  #      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+  #    ports:
+  #      - "8090:8080"
+  #    volumes:
+  #      - ./kc-data:/opt/keycloak/data
+  #      - ./kc-export:/opt/keycloak/data/export
+  #  nexus-keycloak-change-config:
+  #    image: quay.io/keycloak/keycloak:26.8
+  #    container_name: nexus-keycloak
+  #    command:
+  #      - start-dev
+  #      - --import-realm
+  #    environment:
+  #      # 관리자 콘솔 초기 계정 (최신 버전 기준)
+  #      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+  #      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+  #    ports:
+  #      - "8090:8080"
+  #    volumes:
+  #      - ./kc-data:/opt/keycloak/data
+  #      - ./kc-export:/opt/keycloak/data/export
+  nexus-keycloak:
+    image: quay.io/keycloak/keycloak:26.8
+    container_name: nexus-keycloak
+    command:
+      - start-dev
+      - --import-realm
+    environment:
+      # 관리자 콘솔 초기 계정 (최신 버전 기준)
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      JAVA_OPTS_APPEND: "-Xms256m -Xmx256m"
+    ports:
+      - "8090:8080"
+    volumes:
+      - ./kc-export:/opt/keycloak/data/import:ro
+    deploy:
+      resources:
+        limits:
+          memory: 512M

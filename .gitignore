@@ -7,3 +7,4 @@ node_modules/
 database/nexus.mv.db
 database/nexus.trace.db
 database/nexus.lock.db
+nexus-keycloak/kc-data/*
