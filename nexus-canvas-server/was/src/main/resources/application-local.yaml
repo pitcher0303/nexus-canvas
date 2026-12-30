@@ -55,12 +55,14 @@ nexus:
     storage:
       s3:
         endpoint: http://localhost:3900
-        bucket: nexus-canvas
-        access-key-id: local
-        secret-access-key: local
+        bucket: nexus-canvas-files
+        access-key-id: ${NEXUS_S3_ACCESS_KEY_ID:local}
+        secret-access-key: ${NEXUS_S3_SECRET_ACCESS_KEY:local}
         region: garage
 
 logbook:
+  format:
+    style: http
   secure-filter:
     enabled: true
   strategy: default
