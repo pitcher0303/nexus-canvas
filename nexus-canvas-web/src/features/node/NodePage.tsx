@@ -9,6 +9,7 @@ import { NodePeek } from './NodePeek'
 import { useNodeActions } from './useNodeActions'
 import { useNodeInfo } from './useNodeInfo'
 import s from './NodePage.module.css'
+import { useNodeKey } from './useNodeKey'
 
 const BACK: Record<string, string> = { '/': '허브', '/canvas': '캔버스', '/timeline': '타임라인', '/focus': '포커스', '/chat': '채팅', '/spaces': '스페이스', '/notifications': '알림' }
 
@@ -18,6 +19,7 @@ export function NodePage() {
   const navigate = useNavigate()
   const info = useNodeInfo(nodeId)
   const actions = useNodeActions()
+  const key = useNodeKey(nodeId)
   const focuses = (useFocuses().data ?? []).filter((t) => t.nodeIds.includes(nodeId))
   const backKey = from ? Object.keys(BACK).find((k) => (k === '/' ? from === '/' : from.startsWith(k))) : undefined
   return (
@@ -29,16 +31,16 @@ export function NodePage() {
         <nav className={s.crumbs} aria-label="위치">
           {info.space && <Link to="/spaces">{info.space.key} · {info.space.name}</Link>}
           {(info.node ? info.ancestors : []).map((a) => <span key={a.id}>› <Link to={`/nodes/${a.id}`} state={{ from }}>{a.key}</Link></span>)}
-          <span>› <b>{nodeId}</b></span>
+          <span>› <b>{key}</b></span>
         </nav>
       </div>
-      {!info.node && !info.loading ? <EmptyState text={`${nodeId} 노드를 찾을 수 없어요`} /> : (
+      {!info.node && !info.loading ? <EmptyState text="노드를 찾을 수 없어요" /> : (
         <div className={s.cols}>
           <section className={s.main}><NodePeek nodeId={nodeId} full /></section>
           <aside className={s.side} aria-label="연결된 Todo">
             <h3>연결된 Todo <span>{focuses.length}</span></h3>
             {focuses.length ? focuses.map((t) => <TodoRow key={t.id} todo={t} />) : <p className={s.none}>연결된 Todo가 없어요</p>}
-            {info.node && <Button size="sm" icon={ListPlus} onClick={() => actions.addTodo(nodeId, info.node?.title ?? nodeId)}>Todo로 추가…</Button>}
+            {info.node && <Button size="sm" icon={ListPlus} onClick={() => actions.addTodo(nodeId, info.node?.title ?? key)}>Todo로 추가…</Button>}
           </aside>
         </div>
       )}

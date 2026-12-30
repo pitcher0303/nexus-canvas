@@ -12,6 +12,7 @@ import { mdPlain } from '@/shared/renderMarkdown'
 import { filesLabel } from '@/features/files/upload'
 import { openRoom } from '@/shared/openRoom'
 import s from './chatPage.module.css'
+import { useNodeKey } from '@/features/node/useNodeKey'
 
 type F = 'all' | 'unread' | 'mine' | 'open'
 
@@ -46,6 +47,7 @@ export function ThreadsInbox({ spaceId, current, onOpen }: { spaceId?: string; c
 
 function ThreadCard({ ch, filter, on, onOpen }: { ch: Channel; filter: F; on: boolean; onOpen: (id: string) => void }) {
   const info = useNodeInfo(ch.nodeId)
+  const key = useNodeKey(ch.nodeId)
   const me = useMe().data
   const users = useUsers().data ?? []
   const msgs = (useMessages(ch.id).data ?? []).filter((m) => m.userId !== 'system')
@@ -56,7 +58,7 @@ function ThreadCard({ ch, filter, on, onOpen }: { ch: Channel; filter: F; on: bo
   if ((filter === 'unread' && !ch.unread) || (filter === 'mine' && !mine) || (filter === 'open' && ch.closed)) return null
   return (
     <div role="button" tabIndex={0} className={cx(s.threadCard, on && s.on)} onClick={() => ch.nodeId && onOpen(ch.nodeId)} onKeyDown={(e) => { if (e.key === 'Enter' && ch.nodeId) onOpen(ch.nodeId) }}>
-      <div className={s.ntTop}><b>{ch.nodeId}</b>{info.node && <StatusBadge name={info.status?.name ?? ''} color={info.statusColor} />}{!!ch.unread && <i>{ch.unread}</i>}</div>
+      <div className={s.ntTop}><b>{key}</b>{info.node && <StatusBadge name={info.status?.name ?? ''} color={info.statusColor} />}{!!ch.unread && <i>{ch.unread}</i>}</div>
       <div className={s.ntTitle}>{info.node?.title}</div>
       {last && <div className={s.preview}>{users.find((u) => u.id === last.userId)?.name}: {mdPlain(last.text, 60) || filesLabel(last.files)}</div>}
       <div className={s.ntMeta}>

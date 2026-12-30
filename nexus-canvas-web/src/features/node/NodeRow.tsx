@@ -13,7 +13,7 @@ export function NodeRow({ nodeId, showOwner = true }: { nodeId: string; showOwne
   if (!info.node) return null
   return (
     <NodeTarget nodeId={nodeId} context="list" className={cx(s.link, info.done && s.linkDone)} style={{ '--c': info.statusColor } as CSSProperties}>
-      <b className={s.linkId}>{nodeId}</b>
+      <b className={s.linkId}>{info.node.key}</b>
       <span className={s.linkTitle}>{info.node.title}</span>
       <ThreadMark nodeId={nodeId} />
       <FileMark nodeId={nodeId} spaceId={info.space?.id} />

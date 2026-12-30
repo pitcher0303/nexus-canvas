@@ -1,5 +1,5 @@
 // ThreadPanel: 노드 스레드. 채팅 옆 패널(side)과 작은 창(window)이 같은 컴포넌트 (docs/nexus-canvas-web/old/react-spec/06-chat.md)
-import { Check, ExternalLink, Megaphone, Minus, MessageSquareShare, MessagesSquare, X } from 'lucide-react'
+import { Check, FileText, Megaphone, MessageCircle, Minus, MessagesSquare, X } from 'lucide-react'
 import { useState, type PointerEventHandler } from 'react'
 import { Button, IconButton } from '@/design/Button'
 import { cx } from '@/design/cx'
@@ -17,6 +17,7 @@ import { MessageList } from './MessageList'
 import { ThreadFamily } from './ThreadFamily'
 import { SimpleComposer } from './SimpleComposer'
 import s from './chat.module.css'
+import { useNodeKey } from '@/features/node/useNodeKey'
 
 export interface ThreadPanelProps { nodeId: string; variant: 'side' | 'window'; onClose?: () => void; onMinimize?: () => void; onHeadPointerDown?: PointerEventHandler; onHeadDoubleClick?: () => void }
 
@@ -25,6 +26,7 @@ export function ThreadPanel({ nodeId, variant, onClose, onMinimize, onHeadPointe
   const nodeActions = useNodeActions()
   const info = useNodeInfo(nodeId)
   const channelsQ = useChannels()
+  const nodeKey = useNodeKey(nodeId)
   const channels = channelsQ.data ?? []
   // 스레드는 열기만으로 만들지 않는다. 없으면 [스레드 시작하기]를 눌러야 서버에 생긴다
   const channel = channels.find((c) => c.type === 'thread' && c.nodeId === nodeId)
@@ -48,7 +50,7 @@ export function ThreadPanel({ nodeId, variant, onClose, onMinimize, onHeadPointe
   /** 노드를 처음 언급한 채널(없으면 프로젝트 첫 채널)로 가서 원글 강조, 스레드는 옆에 유지 */
   const showInRoom = async () => {
     // 서버는 노드 언급을 #[번호](노드 ID)로 저장하므로 그 꼴로 찾는다. 손으로 친 #번호(저장 전 글·가짜 API)도 같이 찾는다
-    const key = info.node?.key ?? nodeId
+    const key = nodeKey
     const found = await Promise.all([`#[${key}](${nodeId})`, `#${key}`].map((q) => searchMessages(q).catch(() => [])))
     const hits = [...new Map(found.flat().map((m) => [m.id, m])).values()]
     const first = hits.filter((m) => channels.find((c) => c.id === m.channelId)?.type !== 'thread').sort((a, b) => a.at.localeCompare(b.at))[0]
@@ -58,14 +60,14 @@ export function ThreadPanel({ nodeId, variant, onClose, onMinimize, onHeadPointe
     navigate(`/chat/${cid}?thread=${nodeId}${first ? `&m=${first.id}` : ''}`)
   }
   return (
-    <section className={s.thread} aria-label={`${info.node?.key ?? nodeId} 스레드`}>
+    <section className={s.thread} aria-label={`${nodeKey} 스레드`} data-thread={nodeId}>
       <header className={s.thHead} onPointerDown={onHeadPointerDown} onDoubleClick={onHeadDoubleClick}>
         <div className={s.thTitle}>
           <small>노드 스레드{closed && ' · 종료됨'}</small>
-          <span>{info.node?.key ?? nodeId} {info.node?.title}</span>
+          <span>{nodeKey} {info.node?.title}</span>
         </div>
-        <IconButton icon={MessageSquareShare} label="채팅방에서 보기" onClick={() => void showInRoom()} />
-        <IconButton icon={ExternalLink} label="노드 상세" onClick={() => nodeActions.open(nodeId)} />
+        <IconButton icon={MessageCircle} label="채팅방에서 보기" onClick={() => void showInRoom()} />
+        <IconButton icon={FileText} label="노드 상세" onClick={() => nodeActions.open(nodeId)} />
         {variant === 'window' && onMinimize && <IconButton icon={Minus} label="최소화" onClick={onMinimize} />}
         {onClose && <IconButton icon={X} label="닫기" onClick={onClose} />}
       </header>
@@ -82,12 +84,12 @@ export function ThreadPanel({ nodeId, variant, onClose, onMinimize, onHeadPointe
       {!channel && scope === 'self' ? (
         <div className={s.thStart}>
           <MessagesSquare size={28} />
-          <p>{channelsQ.isPending ? '불러오는 중…' : `${nodeId} 스레드가 아직 없어요`}</p>
+          <p>{channelsQ.isPending ? '불러오는 중…' : `${nodeKey} 스레드가 아직 없어요`}</p>
           {!channelsQ.isPending && <Button variant="primary" icon={MessagesSquare} disabled={starting || !info.node} onClick={() => void start()}>스레드 시작하기</Button>}
         </div>
       ) : <MessageList messages={scope === 'family' ? familyMessages : messages} compact={variant === 'window'} />}
       {!channel ? (scope === 'family' && !channelsQ.isPending && (
-        <div className={s.closedBar}>{nodeId} 스레드가 아직 없어요.<Button size="sm" variant="primary" disabled={starting || !info.node} onClick={() => void start()}>스레드 시작하기</Button></div>
+        <div className={s.closedBar}>{nodeKey} 스레드가 아직 없어요.<Button size="sm" variant="primary" disabled={starting || !info.node} onClick={() => void start()}>스레드 시작하기</Button></div>
       )) : closed ? (
         <div className={s.closedBar}>노드가 완료되어 스레드가 종료되었어요.{channel && <Button size="sm" onClick={() => void chat.setThreadClosed(channel.id, false)}>다시 열기</Button>}</div>
       ) : (

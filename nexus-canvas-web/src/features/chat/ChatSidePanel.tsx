@@ -10,6 +10,7 @@ import { useNodeActions } from '@/features/node/useNodeActions'
 import { useNodeInfo } from '@/features/node/useNodeInfo'
 import { useContextMenuStore } from '@/shared/contextMenu'
 import s from './chatPage.module.css'
+import { useNodeKey } from '@/features/node/useNodeKey'
 
 export function ChatSidePanel({ channelId }: { channelId: string }) {
   const messages = useMessages(channelId).data ?? []
@@ -31,18 +32,19 @@ export function ChatSidePanel({ channelId }: { channelId: string }) {
 function NodeThreadCard({ nodeId }: { nodeId: string }) {
   const info = useNodeInfo(nodeId)
   const actions = useNodeActions()
+  const key = useNodeKey(nodeId)
   const users = useUsers().data ?? []
   const th = (useChannels().data ?? []).find((c) => c.type === 'thread' && c.nodeId === nodeId)
   const replies = (useMessages(th?.id ?? '').data ?? []).filter((m) => m.userId !== 'system').length
   const assignee = info.node && users.find((u) => u.id === info.node.assigneeId)
   // 카드 클릭 = 스레드 열기 / 노드 상세 중 고르는 메뉴, 우클릭 = 노드 메뉴(NodeTarget)
   const pick = (e: MouseEvent) => useContextMenuStore.getState().show({
-    x: e.clientX, y: e.clientY + 6, title: nodeId,
+    x: e.clientX, y: e.clientY + 6, title: key,
     items: [{ icon: MessagesSquare, label: '스레드 열기', run: () => actions.openThread(nodeId) }, { icon: ExternalLink, label: '노드 상세', run: () => actions.open(nodeId) }],
   })
   return (
     <NodeTarget nodeId={nodeId} context="list" className={s.ntCard} onPrimary={() => undefined} extra={{ onClick: pick }}>
-      <div className={s.ntTop}><b>{nodeId}</b>{info.node && <StatusBadge name={info.status?.name ?? ''} color={info.statusColor} />}</div>
+      <div className={s.ntTop}><b>{key}</b>{info.node && <StatusBadge name={info.status?.name ?? ''} color={info.statusColor} />}</div>
       <div className={s.ntTitle}>{info.node?.title ?? '없는 노드'}</div>
       <div className={s.ntMeta}>
         {assignee && <Avatar user={assignee} size={18} />}

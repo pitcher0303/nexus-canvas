@@ -6,6 +6,7 @@ import { Checkbox } from '@/design/inputs'
 import { useFocuses } from '@/domain/api'
 import { isOverdue } from '@/domain/todoRules'
 import type { Focus } from '@/domain/types'
+import { useNodeKeyOf } from '../node/useNodeKey'
 import { todoDateText } from './todoMenu'
 import { TodoTarget } from './TodoTarget'
 import { todayIso, useTodoActions } from './useTodoActions'
@@ -13,6 +14,7 @@ import s from './todo.module.css'
 
 export function TodoRow({ todo }: { todo: Focus }) {
   const actions = useTodoActions()
+  const keyOf = useNodeKeyOf()
   const late = isOverdue(todo, todayIso())
   const shown = todo.nodeIds.slice(0, 3), more = todo.nodeIds.length - shown.length
   const cl = todo.checklist ?? [], clDone = cl.filter((c) => c.done).length
@@ -27,7 +29,7 @@ export function TodoRow({ todo }: { todo: Focus }) {
           <span className={cx(late && s.late)}>{todoDateText(todo)}{late && ' · 밀림'}</span>
           {cl.length > 0 && <span className={cx(s.clCount, clDone === cl.length && s.clAll)} title="체크리스트"><ListChecks size={12} />{clDone}/{cl.length}</span>}
           {!!todo.memo?.trim() && <span className={s.memoMark} title="메모 있음"><StickyNote size={12} /></span>}
-          {shown.map((id) => <b key={id} className={s.nid}>{id}</b>)}
+          {shown.map((id) => <b key={id} className={s.nid}>{keyOf(id)}</b>)}
           {more > 0 && <span>+{more}</span>}
         </span>
       </span>

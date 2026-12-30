@@ -66,8 +66,8 @@ export function usePaletteItems(query: string): PaletteItem[] {
     return p ? { text: p.key, color: spaceColor(spaces, pid) } : undefined
   }
 
-  const nodeItems: PaletteItem[] = !want('#') ? [] : nodes.filter((n) => has(q, n.id, n.title)).slice(0, limit).map((n) => ({
-    kind: 'node', id: n.id, icon: Hash, label: n.title, code: n.id,
+  const nodeItems: PaletteItem[] = !want('#') ? [] : nodes.filter((n) => has(q, n.key, n.title)).slice(0, limit).map((n) => ({
+    kind: 'node', id: n.id, icon: Hash, label: n.title, code: n.key,
     dot: statusColor(spaces.find((p) => p.id === n.spaceId), n.stageId),
     tag: projTag(n.spaceId), owner: users.find((u) => u.id === n.assigneeId),
     primary: () => na.open(n.id),

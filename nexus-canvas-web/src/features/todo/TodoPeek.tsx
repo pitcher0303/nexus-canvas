@@ -11,6 +11,7 @@ import { todoEnd } from '@/domain/todoRules'
 import { Markdown } from '@/shared/Markdown'
 import { MarkdownEditor } from '@/shared/MarkdownEditor'
 import { NodeChip } from '../node/NodeChip'
+import { useNodeKeyOf } from '../node/useNodeKey'
 import { TodoChecklist } from './TodoChecklist'
 import { useTodoActions } from './useTodoActions'
 import s from './todo.module.css'
@@ -18,6 +19,7 @@ import s from './todo.module.css'
 export function TodoPeek({ todoId }: { todoId: string }) {
   const todo = (useFocuses().data ?? []).find((t) => t.id === todoId)
   const actions = useTodoActions()
+  const keyOf = useNodeKeyOf()
   const [draft, setDraft] = useState<string | null>(null)
   const [memo, setMemo] = useState<string | null>(null)   // null = 보기, 문자열 = 편집 중
   const commit = () => { if (draft !== null) void actions.setTitle(todoId, draft); setDraft(null) }
@@ -58,7 +60,7 @@ export function TodoPeek({ todoId }: { todoId: string }) {
         {todo.nodeIds.map((id) => (
           <div key={id} className={s.link}>
             <NodeChip nodeId={id} />
-            <IconButton icon={X} size="sm" label={`${id} 연결 해제`} onClick={() => void actions.setLinks(todoId, todo.nodeIds.filter((x) => x !== id))} />
+            <IconButton icon={X} size="sm" label={`${keyOf(id)} 연결 해제`} onClick={() => void actions.setLinks(todoId, todo.nodeIds.filter((x) => x !== id))} />
           </div>
         ))}
         {!todo.nodeIds.length && <span style={{ fontSize: 12.5, color: 'var(--muted)' }}>연결된 노드가 없어요</span>}

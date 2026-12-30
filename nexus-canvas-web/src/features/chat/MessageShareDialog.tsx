@@ -12,6 +12,7 @@ import { mdPlain } from '@/shared/renderMarkdown'
 import { openRoom } from '@/shared/openRoom'
 import { roomIcon, roomName } from './room'
 import s from './chatPage.module.css'
+import { useNodeKeyOf } from '@/features/node/useNodeKey'
 
 export function MessageShareDialog({ message: m, onClose }: { message: Message; onClose: () => void }) {
   const channels = useChannels().data ?? []
@@ -21,7 +22,8 @@ export function MessageShareDialog({ message: m, onClose }: { message: Message; 
   const [q, setQ] = useState('')
   const [to, setTo] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const label = (c: (typeof channels)[number]) => (c.type === 'thread' ? `${c.nodeId} 스레드` : roomName(c, users, me?.id))
+  const keyOf = useNodeKeyOf()
+  const label = (c: (typeof channels)[number]) => (c.type === 'thread' ? `${keyOf(c.nodeId)} 스레드` : roomName(c, users, me?.id))
   const rooms = channels.filter((c) => c.id !== m.channelId && !c.hidden && !(c.type === 'thread' && c.closed) && (!me || c.members.includes(me.id)))
     .filter((c) => !q.trim() || label(c).toLowerCase().includes(q.trim().toLowerCase()))
   const author = users.find((u) => u.id === (m.sharedFrom?.userId ?? m.userId))?.name ?? ''

@@ -4,14 +4,16 @@ import { MessagesSquare } from 'lucide-react'
 import { useChannels, useMessages } from '@/domain/api'
 import { openThread } from '@/shared/openThread'
 import s from './chat.module.css'
+import { useNodeKey } from '@/features/node/useNodeKey'
 
 export function ThreadLink({ nodeId }: { nodeId: string }) {
   const th = (useChannels().data ?? []).find((c) => c.type === 'thread' && c.nodeId === nodeId)
   const replies = (useMessages(th?.id ?? '').data ?? []).filter((m) => m.userId !== 'system')
   const last = replies.at(-1)
+  const key = useNodeKey(nodeId)
   return (
     <button type="button" className={s.threadLink} onClick={() => openThread(nodeId)}>
-      <MessagesSquare size={13} /><b>{nodeId} 스레드</b>
+      <MessagesSquare size={13} /><b>{key} 스레드</b>
       <span>{replies.length ? `답글 ${replies.length}${last ? ` · ${format(parseISO(last.at), 'HH:mm')}` : ''}` : '스레드 시작하기'}</span>
       {!!th?.unread && <i>{th.unread}</i>}
     </button>
