@@ -128,6 +128,14 @@ public class NodeCommandService {
         return commit(actor, context.space(), change, id);
     }
 
+    /// `parentId`의 마지막 하위로 옮긴다. 자기 자신이나 자기 하위 안으로는 옮길 수 없다.
+    public NodeChanges moveInto(UserId actor, NodeId id, NodeId parentId) {
+        Context context = writable(actor, id, false);
+        NodeGraphChange change = NodeGraph.moveInto(context.space(), context.active(), id, parentId,
+                actor, clock.instant());
+        return commit(actor, context.space(), change, id);
+    }
+
     /// `id` 자리에 새 상위 노드를 만들고 `id`를 그 아래로 옮긴다. 새 노드는 첫 스테이지에서 시작한다.
     public NodeChanges wrap(UserId actor, NodeId id, String title, UserId assigneeId, String desc) {
         Context context = writable(actor, id, false);

@@ -130,7 +130,7 @@
 | GET | `/api/nodes/:id` | | NodeResponse | |
 | PATCH | `/api/nodes/:id` | `{ title?, desc?, assigneeId?, priority?, stageId? }` | NodeChangesResponse | 보낸 것만 바꾼다. 담당자는 스페이스 멤버여야 한다(400) |
 | PUT | `/api/nodes/:id/period` | `{ start, due, withChildren? }` | NodeChangesResponse | `withChildren`이면 시작일이 움직인 날 수만큼 하위 전체도 옮긴다 |
-| POST | `/api/nodes/:id/move` | `{ targetId, after? }` | NodeChangesResponse | target 앞(`after:false`)·뒤(기본). 자기 하위로는 400 |
+| POST | `/api/nodes/:id/move` | `{ targetId, after?, inside? }` | NodeChangesResponse | target 앞(`after:false`)·뒤(기본)로 같은 레벨에 놓는다. `inside:true`면 target의 마지막 하위로 넣는다(`after` 무시). 자기 자신·자기 하위로는 400 |
 | POST | `/api/nodes/:id/wrap` | `{ title, assigneeId, desc? }` | NodeChangesResponse (201) | 새 상위로 묶기. `desc`는 새 상위 노드의 설명 |
 | DELETE | `/api/nodes/:id` | | NodeChangesResponse | 소프트 삭제. 하위는 한 단계 위로 올라간다 |
 | POST | `/api/nodes/:id/restore` | | NodeChangesResponse | 되살리기 |
@@ -224,7 +224,7 @@
 | POST | `/nodes` | NewNodeInput | `{ created, updated, reopened }` (201) | 아래 "노드 만들기" |
 | PATCH | `/nodes/:id` | `{ title?, desc?, assigneeId?, priority?, statusId? }` | Node[] (바뀐 노드 전부) | statusId가 바뀌면 상태 규칙. 상태·담당자 변경은 활동 기록 |
 | PUT | `/nodes/:id/period` | `{ start, due, withChildren? }` | Node[] | 기간 규칙 |
-| POST | `/nodes/:id/move` | `{ targetId, after }` | `{ updated, reopened }` | target 앞/뒤로. 자기 하위로는 400 |
+| POST | `/nodes/:id/move` | `{ targetId, after?, inside? }` | `{ updated, reopened }` | target 앞/뒤로, `inside:true`면 target의 마지막 하위로. 자기 하위로는 400 |
 | POST | `/nodes/:id/wrap` | `{ title, assigneeId }` | `{ created, updated, reopened }` (201) | 새 상위로 묶기 |
 | GET | `/nodes/:id/activity` | | Activity[] (최신순) | 시스템 기록 + 댓글 + 이 노드를 `#노드ID`로 언급했거나 이 노드에 연결한 메시지(내가 속한 방, 그 노드의 스레드 자체는 제외). how = `언급` / `스레드` / `연결` |
 | POST | `/nodes/:id/comments` | `{ text }` | Activity (201) | 빈 값 400 |
@@ -241,6 +241,7 @@
 - **기간 바꾸기 (`setPeriod`)**: `withChildren`이면 시작일이 움직인 날 수만큼 하위 전체(손자 포함)의 시작·마감도 옮긴다. 원래 시작일이 없던 노드는 하위를 옮기지 않는다
 - **노드 만들기 (`createNode`)**: 번호 = 프로젝트 최대 번호 + 1. 상태 = 첫 스테이지, 우선순위 기본 `mid`. 기간을 안 주면 기준 노드(near, 없으면 상위)의 기간을 물려받는다. near가 있으면 그 앞/뒤, 없으면 형제 맨 뒤에 넣고 형제 order를 0부터 다시 매긴다. 새 노드는 열린 상태라 완료된 상위 체인을 다시 연다
 - **옮기기 (`moveNode`)**: target과 상위가 다르면 target의 상위 아래로 옮긴다(상위 변경). 자기 하위로는 못 옮긴다. 상위가 바뀌고 옮긴 노드가 열려 있으면 새 상위 체인을 다시 연다
+- **하위로 넣기 (`moveInto`)**: target의 마지막 하위로 옮긴다. 자기 자신·자기 하위 안으로는 못 옮긴다. 상위가 바뀌고 옮긴 노드가 열려 있으면 새 상위 체인을 다시 연다. 웹에서는 노드 우클릭 "상위 노드 바꾸기…"로 부른다(루트로 올릴 때는 마지막 루트 노드의 뒤로 보내는 `after` 이동). 타임라인 행 끌기는 앞/뒤 이동만 한다
 - **새 상위로 묶기 (`wrapInParent`)**: 대상 노드 자리(같은 상위, 바로 앞)에 새 노드를 만들고 대상을 그 아래 첫 번째로 옮긴다. 새 노드는 대상의 기간을 물려받는다
 - **활동 기록** (kind = `system`): 상태 변경 `상태를 {이전} → {다음}(으)로 바꿨습니다`, 담당자 변경 `담당자를 {이름}님으로 바꿨습니다`, 첨부 `파일 첨부: {이름}`, 첨부 떼기 `첨부 파일 삭제: {이름}`, 대화 첨부 빼기 `대화 첨부 파일을 노드에서 뺌: {이름}`
 

@@ -241,6 +241,7 @@ file ◀── messaging, work (FileId만 참조)
 | `changeStage(space, nodes, id, stageId)` | `setStatus` | 열린 스테이지로 가면 상위 재오픈 |
 | `changePeriod(space, nodes, id, start, due, withChildren)` | `setPeriod` | 시작일이 움직인 날 수만큼 하위 이동 |
 | `move(space, nodes, movedId, targetId, after)` | `moveNode` | 자기 하위로는 400, 상위가 바뀌면 재오픈 |
+| `moveInto(space, nodes, movedId, parentId)` | `moveInto` | parent의 마지막 하위로. 자기 자신·자기 하위 안은 400, 상위가 바뀌면 재오픈 |
 | `wrap(space, nodes, id, draft, number)` | `wrapInParent` | id 자리에 새 노드를 두고 id를 그 아래로 (새 노드가 id의 순서 키를 이어받고, 다른 형제는 건드리지 않는다) |
 | `assign(space, node, userId)` | (새로) | 담당자는 스페이스 멤버만 |
 | `delete(space, nodes, id, by, at)` | (새로) | 하위를 한 단계 올림 |

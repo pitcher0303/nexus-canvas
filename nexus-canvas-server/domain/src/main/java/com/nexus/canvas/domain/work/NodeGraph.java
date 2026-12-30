@@ -154,6 +154,28 @@ public final class NodeGraph {
         return changes.build();
     }
 
+    /// 옮긴다: moved를 parent의 마지막 하위로 넣는다 (상위 아래로 "넣기").
+    /// 자기 자신이나 자기 하위 안으로는 옮길 수 없다(400). 상위가 바뀌고 옮긴 노드가 열려 있으면 새 상위 체인을 다시 연다.
+    public static NodeGraphChange moveInto(Space space, List<Node> nodes, NodeId movedId, NodeId parentId,
+                                           UserId actor, Instant at) {
+        requireWritable(space);
+        NodeTracer forest = new NodeTracer(space.getId(), nodes);
+        Node moved = forest.require(movedId);
+        Node parent = forest.require(parentId);
+        Guard.check(moved != parent, "자기 자신 아래로는 옮길 수 없습니다");
+        Guard.check(forest.descendants(movedId).stream().noneMatch(d -> d == parent),
+                "자기 하위로는 옮길 수 없습니다");
+        boolean reparent = !Objects.equals(moved.getParentId(), parent.getId());
+        moved.placeAt(parent.getId(), moved.getRank());
+        ChangeSet changes = new ChangeSet(actor, at);
+        changes.touch(moved);
+        placeAmong(forest, moved, null, true, changes);
+        if (reparent && !isDone(space, moved)) {
+            reopenAncestors(space, forest, moved, changes);
+        }
+        return changes.build();
+    }
+
     /// 새 상위로 묶는다: id 자리에 새 노드를 만들고 id를 그 아래로 옮긴다.
     /// 새 노드는 id의 기간을 물려받고(draft에 기간이 없으면), id가 있던 순서 키를 그대로 쓴다.
     /// draft의 spaceId·parentId는 쓰지 않는다.

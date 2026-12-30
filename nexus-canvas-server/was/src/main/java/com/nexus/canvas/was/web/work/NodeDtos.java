@@ -33,7 +33,8 @@ public final class NodeDtos {
     public record PeriodRequest(LocalDate start, LocalDate due, Boolean withChildren) {
     }
 
-    public record MoveRequest(String targetId, Boolean after) {
+    /// `inside`가 true면 `targetId`의 마지막 하위로 넣는다 (`after`는 무시). 아니면 `targetId` 앞/뒤로 옮긴다.
+    public record MoveRequest(String targetId, Boolean after, Boolean inside) {
     }
 
     /// `desc`: 새 상위 노드의 설명 (마크다운, 없으면 빈 값)

@@ -96,6 +96,10 @@ public class NodeController {
     @PostMapping("/nodes/{id}/move")
     NodeChangesResponse move(@NexusUserPrincipal NexusUser me, @PathVariable String id,
                              @RequestBody MoveRequest request) {
+        if (Boolean.TRUE.equals(request.inside())) {
+            return NodeChangesResponse.from(commands.moveInto(me.userId(), new NodeId(id),
+                    new NodeId(request.targetId())));
+        }
         return NodeChangesResponse.from(commands.move(me.userId(), new NodeId(id),
                 new NodeId(request.targetId()), !Boolean.FALSE.equals(request.after())));
     }
