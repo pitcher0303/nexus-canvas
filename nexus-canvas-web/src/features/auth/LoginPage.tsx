@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router'
 import { Button } from '@/design/Button'
 import { TextInput } from '@/design/inputs'
 import { toast } from '@/design/toast'
-import { send } from '@/domain/api'
+import { ApiError, send } from '@/domain/api'
 import s from './login.module.css'
 
 export function LoginPage() {
@@ -19,7 +19,8 @@ export function LoginPage() {
     if (!id.trim() || !pw) { setErr('아이디와 비밀번호를 입력해 주세요'); return }
     setBusy(true); setErr('')
     try { await send('POST', '/auth/login', { loginId: id.trim(), password: pw }); navigate('/') }
-    catch { setErr('아이디 또는 비밀번호가 맞지 않아요') }
+    // 서버는 없는 아이디·비밀번호 오류·비활성 계정마다 다른 문장을 준다. 서버에 닿지 못했을 때만 기본 문장
+    catch (e) { setErr(e instanceof ApiError && e.status === 401 ? e.message : '로그인하지 못했어요. 잠시 뒤 다시 해 주세요') }
     finally { setBusy(false) }
   }
   const sso = (name: string) => toast(`${name} 로그인은 백엔드 연동 단계에서 연결됩니다`)

@@ -32,7 +32,7 @@ export function ThreadPanel({ nodeId, variant, onClose, onMinimize, onHeadPointe
   const [starting, setStarting] = useState(false)
   const start = async () => { setStarting(true); try { await chat.ensureThread(nodeId) } finally { setStarting(false) } }
   const messages = useMessages(channel?.id ?? '').data ?? []
-  const projectChannel = channels.find((c) => c.type === 'channel' && c.projectId === info.project?.id)
+  const spaceChannel = channels.find((c) => c.type === 'channel' && c.spaceId === info.space?.id)
   const [alsoTo, setAlsoTo] = useState(false)
   // [이 노드만 / 상위·하위 포함]은 다른 노드 스레드로 옮겨 가도 유지
   const [scope, setScope] = useViewState<'self' | 'family'>('thread:scope', 'self')
@@ -49,7 +49,7 @@ export function ThreadPanel({ nodeId, variant, onClose, onMinimize, onHeadPointe
   const showInRoom = async () => {
     const hits = await api<Message[]>(`/search/messages?q=${encodeURIComponent(`#${nodeId}`)}`).catch(() => [] as Message[])
     const first = hits.filter((m) => channels.find((c) => c.id === m.channelId)?.type !== 'thread').sort((a, b) => a.at.localeCompare(b.at))[0]
-    const cid = first?.channelId ?? projectChannel?.id
+    const cid = first?.channelId ?? spaceChannel?.id
     if (!cid) return
     onMinimize?.()
     navigate(`/chat/${cid}?thread=${nodeId}${first ? `&m=${first.id}` : ''}`)
@@ -88,15 +88,15 @@ export function ThreadPanel({ nodeId, variant, onClose, onMinimize, onHeadPointe
       )) : closed ? (
         <div className={s.closedBar}>노드가 완료되어 스레드가 종료되었어요.{channel && <Button size="sm" onClick={() => void chat.setThreadClosed(channel.id, false)}>다시 열기</Button>}</div>
       ) : (
-        <SimpleComposer full={variant === 'side'} members={channel.members} projectId={channel.projectId}
-          placeholder={alsoTo && projectChannel ? `스레드와 #${projectChannel.name}에 함께 보내기` : '스레드에 답글 (Enter 전송 · # 노드 · @ 멤버)'}
-          sendLabel={alsoTo && projectChannel ? '함께 전송' : '답글 전송'}
-          onSend={(text, files) => chat.sendMessage(channel.id, text, { alsoTo: alsoTo ? projectChannel?.id : null, files })}
-          extra={projectChannel && (
+        <SimpleComposer full={variant === 'side'} members={channel.members} spaceId={channel.spaceId}
+          placeholder={alsoTo && spaceChannel ? `스레드와 #${spaceChannel.name}에 함께 보내기` : '스레드에 답글 (Enter 전송 · # 노드 · @ 멤버)'}
+          sendLabel={alsoTo && spaceChannel ? '함께 전송' : '답글 전송'}
+          onSend={(text, files) => chat.sendMessage(channel.id, text, { alsoTo: alsoTo ? spaceChannel?.id : null, files })}
+          extra={spaceChannel && (
             // 채널에도 남기기: 체크 상자 대신 켜고 끄는 알약 버튼. 켜면 색이 바뀌고 전송 버튼 글자도 바뀐다
             <button type="button" className={cx(s.alsoChip, alsoTo && s.alsoOn)} aria-pressed={alsoTo} onClick={() => setAlsoTo(!alsoTo)}
-              data-hint={`#${projectChannel.name} 채널에도 남기기|켜면 답글이 채널에도 "스레드에서 보낸 답글"로 보입니다`}>
-              <Megaphone size={13} />#{projectChannel.name}에도{alsoTo && <Check size={12} strokeWidth={3} />}
+              data-hint={`#${spaceChannel.name} 채널에도 남기기|켜면 답글이 채널에도 "스레드에서 보낸 답글"로 보입니다`}>
+              <Megaphone size={13} />#{spaceChannel.name}에도{alsoTo && <Check size={12} strokeWidth={3} />}
             </button>
           )} />
       )}

@@ -2,11 +2,11 @@
 import { format, parseISO } from 'date-fns'
 import { ArrowRight, CalendarArrowUp, Check, ExternalLink, Link2, RotateCcw, Trash2 } from 'lucide-react'
 import { isRange } from '@/domain/todoRules'
-import type { Todo } from '@/domain/types'
+import type { Focus } from '@/domain/types'
 import type { MenuItem } from '@/shared/contextMenu'
 import { todayIso, tomorrowIso, type TodoActions } from './useTodoActions'
 
-export function todoMenuItems(a: TodoActions, t: Todo): MenuItem[] {
+export function todoMenuItems(a: TodoActions, t: Focus): MenuItem[] {
   return [
     { icon: ExternalLink, label: 'Todo 상세', kbd: 'Enter', run: () => a.open(t.id) },
     t.done
@@ -22,4 +22,4 @@ export function todoMenuItems(a: TodoActions, t: Todo): MenuItem[] {
 
 const md = (d: string) => format(parseISO(d), 'M/d')
 /** '3/14' 또는 기간이면 '3/14~3/17' */
-export const todoDateText = (t: Todo) => (isRange(t) ? `${md(t.date)}~${md(t.end!)}` : md(t.date))
+export const todoDateText = (t: Focus) => (isRange(t) ? `${md(t.date)}~${md(t.end!)}` : md(t.date))

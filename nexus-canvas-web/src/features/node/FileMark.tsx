@@ -3,8 +3,8 @@ import { Paperclip } from 'lucide-react'
 import { useFileCounts } from '@/domain/api'
 import s from './node.module.css'
 
-export function FileMark({ nodeId, projectId }: { nodeId: string; projectId: string | undefined }) {
-  const n = useFileCounts(projectId).data?.[nodeId] ?? 0
+export function FileMark({ nodeId, spaceId }: { nodeId: string; spaceId: string | undefined }) {
+  const n = useFileCounts(spaceId).data?.[nodeId] ?? 0
   if (!n) return null
   return <span className={s.fileMark} title={`첨부 파일 ${n}개`} aria-label={`첨부 파일 ${n}개`}><Paperclip size={12} />{n}</span>
 }

@@ -57,30 +57,30 @@ export function NodePeek({ nodeId, full }: { nodeId: string; full?: boolean }) {
   const navigate = useNavigate()
   const [editDesc, setEditDesc] = useState<string | null>(null)
   if (!info.node) return <EmptyState text={info.loading ? '불러오는 중…' : `${nodeId} 노드를 찾을 수 없어요`} />
-  const { node, project } = info
+  const { node, space } = info
   const days = node.start && node.due ? differenceInCalendarDays(parseISO(node.due), parseISO(node.start)) + 1 : null
   return (
     <div className={s.peek}>
       <div className={s.head}>
         <span className={s.path}>
-          <span>{project.key}</span>
+          <span>{space.key}</span>
           {info.ancestors.map((a) => <button key={a.id} type="button" onClick={() => actions.open(a.id)}>› {a.id}</button>)}
           <b>› {node.id}</b>
         </span>
         <Button size="sm" icon={ListPlus} onClick={() => actions.addTodo(node.id, node.title)}>Todo로 추가</Button>
         <IconButton icon={MessagesSquare} label="노드 스레드" onClick={() => actions.openThread(node.id)} />
-        <IconButton icon={Ellipsis} label="노드 메뉴" onClick={(e) => openMenu(e, nodeMenuItems(actions, node, project, info.nodes, familyFocus), `${node.id} ${node.title}`)} />
+        <IconButton icon={Ellipsis} label="노드 메뉴" onClick={(e) => openMenu(e, nodeMenuItems(actions, node, space, info.nodes, familyFocus), `${node.id} ${node.title}`)} />
         {!full && <IconButton icon={Maximize2} label="전체 화면" onClick={() => { useUiStore.getState().closePeek(); navigate(`/nodes/${node.id}`, { state: { from: location.pathname } }) }} />}
       </div>
       <h2 className={s.title}>{node.title}</h2>
       <dl className={s.meta}>
         <dt><Zap size={13} />상태</dt>
-        <dd><Select aria-label="상태" className={s.pill} value={node.statusId} onChange={(e) => void actions.setStatus(node.id, e.target.value)} style={{ '--c': info.statusColor } as CSSProperties}>
-          {project.statuses.map((st) => <option key={st.id} value={st.id}>{st.name}</option>)}
+        <dd><Select aria-label="상태" className={s.pill} value={node.stageId} onChange={(e) => void actions.setStage(node.id, e.target.value)} style={{ '--c': info.statusColor } as CSSProperties}>
+          {space.stages.map((st) => <option key={st.id} value={st.id}>{st.name}</option>)}
         </Select></dd>
         <dt><UserIcon size={13} />담당자</dt>
         <dd><Select aria-label="담당자" value={node.assigneeId} onChange={(e) => void actions.update(node.id, { assigneeId: e.target.value })}>
-          {users.filter((u) => project.members.includes(u.id) || u.id === node.assigneeId).map((u) => <option key={u.id} value={u.id}>{nameWithTags(u, 2)}</option>)}
+          {users.filter((u) => space.members.includes(u.id) || u.id === node.assigneeId).map((u) => <option key={u.id} value={u.id}>{nameWithTags(u, 2)}</option>)}
         </Select></dd>
         <dt><Flag size={13} />우선순위</dt>
         <dd><Select aria-label="우선순위" value={node.priority} onChange={(e) => void actions.update(node.id, { priority: e.target.value as Priority })}>
@@ -117,7 +117,7 @@ export function NodePeek({ nodeId, full }: { nodeId: string; full?: boolean }) {
 
       <section className={s.sec}>
         <h3><Network size={14} className={s.hIc} />연결 구조</h3>
-        {info.root && <NodeTree rootId={info.root.id} currentId={node.id} nodes={info.nodes} project={project} />}
+        {info.root && <NodeTree rootId={info.root.id} currentId={node.id} nodes={info.nodes} space={space} />}
       </section>
       <NodeActivity node={node} />
     </div>

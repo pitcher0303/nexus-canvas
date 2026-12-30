@@ -39,7 +39,7 @@ const isLong = (text: string) => text.length > 600 || text.split('\n').length > 
 
 const minute = (iso: string) => iso.slice(0, 16)
 
-export interface RoomOptions { onReply: (m: Message) => void; highlight?: string | null; projectId?: string | null; threadLinks?: boolean }
+export interface RoomOptions { onReply: (m: Message) => void; highlight?: string | null; spaceId?: string | null; threadLinks?: boolean }
 
 export function MessageList({ messages, compact, room }: { messages: Message[]; compact?: boolean; room?: RoomOptions }) {
   const users = useUsers().data ?? []
@@ -60,7 +60,7 @@ export function MessageList({ messages, compact, room }: { messages: Message[]; 
     x: e.clientX, y: e.clientY + 6, title: id,
     items: [{ icon: MessagesSquare, label: '스레드 열기', run: () => nodes.openThread(id) }, { icon: ExternalLink, label: '노드 상세', run: () => nodes.open(id) }],
   })
-  const makeNode = (m: Message) => openDialog('nodeCreate', { title: mdPlain(m.text, 60), desc: `> ${m.text.replace(/\n/g, '\n> ')}`, projectId: room?.projectId ?? undefined })
+  const makeNode = (m: Message) => openDialog('nodeCreate', { title: mdPlain(m.text, 60), desc: `> ${m.text.replace(/\n/g, '\n> ')}`, spaceId: room?.spaceId ?? undefined })
   const addTodo = (m: Message) => todo.openQuickAdd({ title: mdPlain(m.text, 60), nodeIds: nodeIdsInText(m.text) })
   const menuFor = (m: Message): MenuItem[] => [
     { icon: Reply, label: '답장', run: () => room?.onReply(m) },

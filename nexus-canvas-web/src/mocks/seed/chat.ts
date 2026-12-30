@@ -1,28 +1,28 @@
 import type { Channel, Message, Notification } from '@/domain/types'
-import { projects } from './base'
+import { spaces } from './base'
 
-const pm = (pid: string) => [...(projects.find((p) => p.id === pid)?.members ?? [])]
+const pm = (pid: string) => [...(spaces.find((p) => p.id === pid)?.members ?? [])]
 const ch = (c: Partial<Channel> & Pick<Channel, 'id' | 'type' | 'name'>): Channel =>
-  ({ projectId: null, members: [], unread: 0, muted: false, hidden: false, ...c })
+  ({ spaceId: null, members: [], unread: 0, muted: false, hidden: false, ...c })
 export const channels: Channel[] = [
   ch({ id: 'self', type: 'self', name: '나와의 대화', members: ['u1'] }),
-  ch({ id: 'c1', type: 'channel', projectId: 'p1', name: 'nexus-general', members: pm('p1') }),
-  ch({ id: 'c2', type: 'channel', projectId: 'p1', name: 'nexus-frontend', members: pm('p1'), unread: 2 }),
-  ch({ id: 'c3', type: 'channel', projectId: 'p1', name: 'nexus-backend', members: pm('p1') }),
-  ch({ id: 'c4', type: 'channel', projectId: 'p2', name: 'portal-general', members: pm('p2') }),
-  ch({ id: 'th-NX-103', type: 'thread', projectId: 'p1', name: 'NX-103', nodeId: 'NX-103', members: pm('p1') }),
-  ch({ id: 'th-NX-112', type: 'thread', projectId: 'p1', name: 'NX-112', nodeId: 'NX-112', members: pm('p1'), unread: 1 }),
+  ch({ id: 'c1', type: 'channel', spaceId: 'p1', name: 'nexus-general', members: pm('p1') }),
+  ch({ id: 'c2', type: 'channel', spaceId: 'p1', name: 'nexus-frontend', members: pm('p1'), unread: 2 }),
+  ch({ id: 'c3', type: 'channel', spaceId: 'p1', name: 'nexus-backend', members: pm('p1') }),
+  ch({ id: 'c4', type: 'channel', spaceId: 'p2', name: 'portal-general', members: pm('p2') }),
+  ch({ id: 'th-NX-103', type: 'thread', spaceId: 'p1', name: 'NX-103', nodeId: 'NX-103', members: pm('p1') }),
+  ch({ id: 'th-NX-112', type: 'thread', spaceId: 'p1', name: 'NX-112', nodeId: 'NX-112', members: pm('p1'), unread: 1 }),
   ch({ id: 'dm-u2', type: 'dm', name: '이서연', members: ['u1', 'u2'], unread: 1 }),
   ch({ id: 'dm-u3', type: 'dm', name: '박지훈', members: ['u1', 'u3'] }),
   ch({ id: 'g-lunch', type: 'group', name: '점심 메이트', members: ['u1', 'u2', 'u4', 'u5'] }),
   ch({ id: 'g-lead', type: 'group', name: '팀장 회의', members: ['u1', 'u3', 'u5'], unread: 2 }),
   // ── 테스트용 추가: 채널·스레드·1:1·그룹 ──
-  ch({ id: 'c5', type: 'channel', projectId: 'p1', name: 'nexus-design', members: pm('p1'), unread: 3 }),
-  ch({ id: 'c6', type: 'channel', projectId: 'p2', name: 'portal-dev', members: pm('p2') }),
-  ch({ id: 'c7', type: 'channel', projectId: 'p3', name: 'pay-general', members: pm('p3') }),
-  ch({ id: 'th-NX-150', type: 'thread', projectId: 'p1', name: 'NX-150', nodeId: 'NX-150', members: pm('p1'), unread: 2 }),
-  ch({ id: 'th-NX-171', type: 'thread', projectId: 'p1', name: 'NX-171', nodeId: 'NX-171', members: pm('p1'), closed: true }),
-  ch({ id: 'th-POR-1', type: 'thread', projectId: 'p2', name: 'POR-1', nodeId: 'POR-1', members: pm('p2') }),
+  ch({ id: 'c5', type: 'channel', spaceId: 'p1', name: 'nexus-design', members: pm('p1'), unread: 3 }),
+  ch({ id: 'c6', type: 'channel', spaceId: 'p2', name: 'portal-dev', members: pm('p2') }),
+  ch({ id: 'c7', type: 'channel', spaceId: 'p3', name: 'pay-general', members: pm('p3') }),
+  ch({ id: 'th-NX-150', type: 'thread', spaceId: 'p1', name: 'NX-150', nodeId: 'NX-150', members: pm('p1'), unread: 2 }),
+  ch({ id: 'th-NX-171', type: 'thread', spaceId: 'p1', name: 'NX-171', nodeId: 'NX-171', members: pm('p1'), closed: true }),
+  ch({ id: 'th-POR-1', type: 'thread', spaceId: 'p2', name: 'POR-1', nodeId: 'POR-1', members: pm('p2') }),
   ch({ id: 'dm-u4', type: 'dm', name: '최유나', members: ['u1', 'u4'], unread: 1 }),
   ch({ id: 'dm-u5', type: 'dm', name: '정도현', members: ['u1', 'u5'], muted: true }),
   ch({ id: 'g-study', type: 'group', name: '프론트 스터디', members: ['u1', 'u2', 'u3', 'u4'] }),

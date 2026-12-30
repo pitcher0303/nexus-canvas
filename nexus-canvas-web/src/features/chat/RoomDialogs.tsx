@@ -8,7 +8,7 @@ import { Avatar, UserTags } from '@/design/display'
 import { Select, TextInput } from '@/design/inputs'
 import { Modal } from '@/design/Modal'
 import { toast } from '@/design/toast'
-import { useChannels, useMe, useProjects, useUsers } from '@/domain/api'
+import { useChannels, useMe, useSpaces, useUsers } from '@/domain/api'
 import { useChatActions } from '@/domain/chat'
 import { roomName } from './room'
 import { useRoomDialogs } from './roomMenu'
@@ -77,22 +77,22 @@ function RenameDialog() {
 
 function NewChatDialog() {
   const users = useUsers().data ?? []
-  const projects = useProjects().data ?? []
+  const spaces = useSpaces().data ?? []
   const me = useMe().data
   const chat = useChatActions()
   const navigate = useNavigate()
   const [type, setType] = useState<'dm' | 'group' | 'channel'>('dm')
   const [pick, setPick] = useState<string[]>([])
   const [name, setName] = useState('')
-  const [projectId, setProjectId] = useState(projects[0]?.id ?? '')
+  const [spaceId, setSpaceId] = useState(spaces[0]?.id ?? '')
   const close = () => useRoomDialogs.setState({ newChat: false })
-  const others = users.filter((u) => u.id !== me?.id && (type !== 'channel' || projects.find((p) => p.id === projectId)?.members.includes(u.id)))
-  const valid = type === 'dm' ? pick.length === 1 : type === 'group' ? pick.length > 0 && !!name.trim() : !!name.trim() && !!projectId
+  const others = users.filter((u) => u.id !== me?.id && (type !== 'channel' || spaces.find((p) => p.id === spaceId)?.members.includes(u.id)))
+  const valid = type === 'dm' ? pick.length === 1 : type === 'group' ? pick.length > 0 && !!name.trim() : !!name.trim() && !!spaceId
   const toggle = (id: string) => setPick(type === 'dm' ? [id] : pick.includes(id) ? pick.filter((x) => x !== id) : [...pick, id])
   const create = async () => {
     if (!valid) return
-    const members = type === 'channel' ? projects.find((p) => p.id === projectId)?.members ?? [] : pick
-    const ch = await chat.createRoom({ type, name, members, projectId: type === 'channel' ? projectId : null })
+    const members = type === 'channel' ? spaces.find((p) => p.id === spaceId)?.members ?? [] : pick
+    const ch = await chat.createRoom({ type, name, members, spaceId: type === 'channel' ? spaceId : null })
     if (ch) { close(); navigate(`/chat/${ch.id}`) }
   }
   return (
@@ -101,7 +101,7 @@ function NewChatDialog() {
       <SegmentedControl label="대화 종류" value={type} onChange={(v) => { setType(v); setPick([]) }} items={[['dm', '1:1'], ['group', '그룹'], ['channel', '스페이스 채널']]} />
       <div style={{ height: 12 }} />
       {type !== 'dm' && <label>이름<TextInput value={name} onChange={(e) => setName(e.target.value)} placeholder={type === 'channel' ? '예: nexus-design' : '예: 점심 메이트'} /></label>}
-      {type === 'channel' && <label>스페이스<Select value={projectId} onChange={(e) => setProjectId(e.target.value)}>{projects.map((p) => <option key={p.id} value={p.id}>{p.key} · {p.name}</option>)}</Select></label>}
+      {type === 'channel' && <label>스페이스<Select value={spaceId} onChange={(e) => setSpaceId(e.target.value)}>{spaces.map((p) => <option key={p.id} value={p.id}>{p.key} · {p.name}</option>)}</Select></label>}
       {type !== 'channel' ? (
         <div className={s.pills}>{others.map((u) => (
           <button key={u.id} type="button" aria-pressed={pick.includes(u.id)} className={cx(s.pill, pick.includes(u.id) && s.pillOn)} onClick={() => toggle(u.id)}><Avatar user={u} size={18} />{u.name}<UserTags user={u} max={2} /></button>

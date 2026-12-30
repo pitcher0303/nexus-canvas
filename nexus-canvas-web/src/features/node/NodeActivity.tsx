@@ -43,7 +43,7 @@ function LinkedChat({ a, user, room, meName, onJump, onNode }: LinkedChatProps) 
 }
 
 export function NodeActivity({ node }: { node: Node }) {
-  const key = ['nodes', node.id, 'activity', node.statusId, node.assigneeId]
+  const key = ['nodes', node.id, 'activity', node.stageId, node.assigneeId]
   const list = useQuery({ queryKey: key, queryFn: () => api<Activity[]>(`/nodes/${node.id}/activity`) }).data ?? []
   const users = useUsers().data ?? []
   const channels = useChannels().data ?? []

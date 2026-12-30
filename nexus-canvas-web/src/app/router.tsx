@@ -7,7 +7,7 @@ import { HomePage } from '@/features/home/HomePage'
 import { KanbanPage } from '@/features/kanban/KanbanPage'
 import { NodePage } from '@/features/node/NodePage'
 import { NotificationsPage } from '@/features/notifications/NotificationsPage'
-import { ProjectsPage } from '@/features/projects/ProjectsPage'
+import { SpacesPage } from '@/features/spaces/SpacesPage'
 import { SchedulePage } from '@/features/schedule/SchedulePage'
 import { MovedTo } from './MovedTo'
 import { Placeholder } from './Placeholder'
@@ -39,7 +39,7 @@ export const routes: RouteObject[] = [
           { path: 'focus', element: <CalendarPage /> },
           { path: 'timeline', element: <SchedulePage /> },
           { path: 'nodes/:nodeId', element: <NodePage /> },
-          { path: 'spaces', element: <ProjectsPage /> },
+          { path: 'spaces', element: <SpacesPage /> },
           // 예전 주소(즐겨찾기·저장된 마지막 주소)는 새 주소로 넘긴다. 뒤의 ?tab= 같은 값은 그대로
           ...Object.entries(OLD_PATHS).map(([from, to]) => ({ path: from.slice(1), element: <MovedTo to={to} /> })),
           { path: 'notifications/:tab?', element: <NotificationsPage /> },

@@ -3,8 +3,8 @@ import { Check, ChevronDown, FolderCog, Plus, Search, Star } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { cx } from '@/design/cx'
-import { useProjects } from '@/domain/api'
-import { ProjectKey } from '@/features/projects/ProjectKey'
+import { useSpaces } from '@/domain/api'
+import { SpaceKey } from '@/features/spaces/SpaceKey'
 import { openDialog } from '@/stores/dialogs'
 import { openPalette } from '@/stores/palette'
 import { useUiStore } from '@/stores/ui'
@@ -12,9 +12,9 @@ import { NotificationBell } from './NotificationBell'
 import s from './Topbar.module.css'
 
 export function Topbar() {
-  const { currentProjectId, setProject } = useUiStore()
-  const projects = useProjects().data ?? []
-  const current = projects.find((p) => p.id === currentProjectId)
+  const { currentSpaceId, setSpace } = useUiStore()
+  const spaces = useSpaces().data ?? []
+  const current = spaces.find((p) => p.id === currentSpaceId)
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const wrap = useRef<HTMLDivElement>(null)
@@ -31,15 +31,15 @@ export function Topbar() {
     <header className={s.bar}>
       <div ref={wrap} className={s.projWrap}>
         <button type="button" className={s.proj} aria-label="스페이스 전환" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
-          {current ? <ProjectKey project={current} /> : <span>스페이스</span>}<ChevronDown size={14} />
+          {current ? <SpaceKey space={current} /> : <span>스페이스</span>}<ChevronDown size={14} />
         </button>
         {open && (
           <div className={s.projPop} role="menu" aria-label="스페이스 전환">
-            {projects.map((p) => (
-              <button key={p.id} type="button" role="menuitem" className={cx(s.projItem, p.id === currentProjectId && s.projOn)} onClick={() => { setProject(p.id); setOpen(false) }}>
-                <ProjectKey project={p} />
+            {spaces.map((p) => (
+              <button key={p.id} type="button" role="menuitem" className={cx(s.projItem, p.id === currentSpaceId && s.projOn)} onClick={() => { setSpace(p.id); setOpen(false) }}>
+                <SpaceKey space={p} />
                 {p.pinned && <Star size={12} className={s.projStar} aria-hidden="true" />}
-                {p.id === currentProjectId && <Check size={14} className={s.projCheck} aria-hidden="true" />}
+                {p.id === currentSpaceId && <Check size={14} className={s.projCheck} aria-hidden="true" />}
               </button>
             ))}
             <div className={s.projSep} role="separator" />

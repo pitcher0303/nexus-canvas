@@ -2,7 +2,7 @@
 import { http, HttpResponse, delay } from 'msw'
 import { isDone } from '@/domain/nodeRules'
 import type { Channel, FileRef, Message } from '@/domain/types'
-import { ME, projects, users } from './seed/base'
+import { ME, spaces, users } from './seed/base'
 import { channels, messages, notifications } from './seed/chat'
 import { store } from './mutations'
 
@@ -14,9 +14,9 @@ export function threadFor(nodeId: string): Channel | null {
   const found = channels.find((c) => c.type === 'thread' && c.nodeId === nodeId)
   if (found) return found
   const node = store.nodes.find((n) => n.id === nodeId)
-  const p = node && projects.find((x) => x.id === node.projectId)
+  const p = node && spaces.find((x) => x.id === node.spaceId)
   if (!node || !p) return null
-  const th: Channel = { id: `th-${nodeId}`, type: 'thread', projectId: p.id, name: nodeId, nodeId, members: [...p.members], closed: isDone(p, node), unread: 0, muted: false, hidden: false }
+  const th: Channel = { id: `th-${nodeId}`, type: 'thread', spaceId: p.id, name: nodeId, nodeId, members: [...p.members], closed: isDone(p, node), unread: 0, muted: false, hidden: false }
   channels.push(th)
   return th
 }
@@ -59,7 +59,7 @@ export const chatHandlers = [
     return HttpResponse.json(ch)
   }),
   // 새 대화: 1:1(이미 있으면 그 방) · 그룹(프로젝트 없음) · 프로젝트 채널
-  http.post<never, { type: 'dm' | 'group' | 'channel'; name?: string; members: string[]; projectId?: string | null }>('/api/channels', async ({ request }) => {
+  http.post<never, { type: 'dm' | 'group' | 'channel'; name?: string; members: string[]; spaceId?: string | null }>('/api/channels', async ({ request }) => {
     await wait()
     const b = await request.json()
     const members = [...new Set([ME, ...b.members])]
@@ -70,7 +70,7 @@ export const chatHandlers = [
       if (!other) return HttpResponse.json({ message: '상대를 골라 주세요' }, { status: 400 })
     }
     if (b.type !== 'dm' && !b.name?.trim()) return HttpResponse.json({ message: '이름이 필요합니다' }, { status: 400 })
-    const ch: Channel = { id: `r${++seq}`, type: b.type, projectId: b.type === 'channel' ? b.projectId ?? null : null, name: b.name?.trim() || '', members, unread: 0, muted: false, hidden: false }
+    const ch: Channel = { id: `r${++seq}`, type: b.type, spaceId: b.type === 'channel' ? b.spaceId ?? null : null, name: b.name?.trim() || '', members, unread: 0, muted: false, hidden: false }
     channels.push(ch)
     return HttpResponse.json(ch, { status: 201 })
   }),

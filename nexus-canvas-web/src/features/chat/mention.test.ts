@@ -18,7 +18,7 @@ describe('입력창 기호 메뉴', () => {
   it('/todo /node 명령', () => {
     expect(parseCommand('/todo 회의 준비')).toEqual({ cmd: 'todo', arg: '회의 준비' })
     expect(parseCommand('/node')).toEqual({ cmd: 'node', arg: '' })
-    expect(parseCommand('/todos x')).toBeNull()
+    expect(parseCommand('/focuses x')).toBeNull()
     expect(parseCommand('안녕 /todo')).toBeNull()
   })
 })

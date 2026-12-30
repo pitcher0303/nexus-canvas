@@ -2,12 +2,12 @@
 import { useState } from 'react'
 import { Button } from '@/design/Button'
 import { Modal } from '@/design/Modal'
-import { useTodos } from '@/domain/api'
+import { useFocuses } from '@/domain/api'
 import { NodePicker } from '../node/NodePicker'
 import { useTodoActions } from './useTodoActions'
 
 export function TodoLinksDialog({ todoId, onClose }: { todoId: string; onClose: () => void }) {
-  const todo = (useTodos().data ?? []).find((t) => t.id === todoId)
+  const todo = (useFocuses().data ?? []).find((t) => t.id === todoId)
   const actions = useTodoActions()
   const [ids, setIds] = useState<string[] | null>(null)
   if (!todo) return null

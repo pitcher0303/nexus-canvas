@@ -3,9 +3,9 @@ import type { Node } from '@/domain/types'
 import { activeCount, emptyFilter, matches } from './kanbanFilter'
 
 const n = (id: string, extra: Partial<Node> = {}): Node =>
-  ({ id, projectId: 'p1', title: id, desc: '', parentId: null, order: 0, statusId: 'todo', assigneeId: 'u1', priority: 'mid', start: null, due: null, ...extra })
+  ({ id, spaceId: 'p1', title: id, desc: '', parentId: null, order: 0, stageId: 'todo', assigneeId: 'u1', priority: 'mid', start: null, due: null, ...extra })
 const nodes = [n('NX-1', { title: '로그인' }), n('NX-2', { parentId: 'NX-1', due: '2025-03-10', priority: 'high', assigneeId: 'u2', start: '2025-03-05' }), n('NX-3', { due: '2025-03-18' })]
-const sprints = [{ id: 's1', projectId: 'p1', name: 'S1', start: '2025-03-01', end: '2025-03-14' }]
+const sprints = [{ id: 's1', spaceId: 'p1', name: 'S1', start: '2025-03-01', end: '2025-03-14' }]
 const ctx = { nodes, sprints, today: new Date(2025, 2, 14) }
 const ids = (f: ReturnType<typeof emptyFilter>) => nodes.filter((x) => matches(x, f, ctx)).map((x) => x.id)
 

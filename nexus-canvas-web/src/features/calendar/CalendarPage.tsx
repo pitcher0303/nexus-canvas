@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, CircleCheck, EyeOff, PanelLeft, SquareKanban
 import { useState, type PointerEvent } from 'react'
 import { Button, IconButton } from '@/design/Button'
 import { FilterChip, SegmentedControl } from '@/design/choice'
-import { useMe, useNodes, useProjects, useTodos, useUsers } from '@/domain/api'
+import { useMe, useNodes, useSpaces, useFocuses, useUsers } from '@/domain/api'
 import { isDone } from '@/domain/nodeRules'
 import { isRange, todoEnd } from '@/domain/todoRules'
 import { useNodeActions } from '@/features/node/useNodeActions'
@@ -35,27 +35,27 @@ export function CalendarPage() {
   const [f, setF] = useViewState('calendar:filter', { todo: true, node: true, mine: false, hideDone: false })
   const [side, setSide] = useViewState('calendar:side', true)
   const [openWeeks, setOpenWeeks] = useState<Record<string, boolean>>({})
-  const pid = useUiStore((st) => st.currentProjectId)
-  const project = (useProjects().data ?? []).find((p) => p.id === pid)
+  const pid = useUiStore((st) => st.currentSpaceId)
+  const space = (useSpaces().data ?? []).find((p) => p.id === pid)
   const nodes = useNodes(pid).data ?? []
-  const todos = useTodos().data ?? []
+  const focuses = useFocuses().data ?? []
   const users = useUsers().data ?? []
   const me = useMe().data
   const na = useNodeActions()
   const ta = useTodoActions()
   const sideWidth = useSplitWidth('calendar', 340)
 
-  const doneNode = (n: (typeof nodes)[number]) => !!project && isDone(project, n)
+  const doneNode = (n: (typeof nodes)[number]) => !!space && isDone(space, n)
   const shownNodes = !f.node ? [] : nodes.filter((n) => n.start && n.due && (!f.mine || n.assigneeId === me?.id) && (!f.hideDone || !doneNode(n)))
-  const shownTodos = !f.todo ? [] : todos
+  const shownTodos = !f.todo ? [] : focuses
   const spans: Span[] = [
     ...shownNodes.map((n): Span => ({ id: n.id, kind: 'node', start: n.start!, end: n.due! })),
     ...shownTodos.filter(isRange).map((t): Span => ({ id: t.id, kind: 'todo', start: t.date, end: todoEnd(t) })),
   ]
   const singles = shownTodos.filter((t) => !isRange(t))
   const maps = {
-    nodeById: new Map(nodes.map((n) => [n.id, n])), todoById: new Map(todos.map((t) => [t.id, t])), userById: new Map(users.map((u) => [u.id, u])),
-    colorOf: (n: (typeof nodes)[number]) => (project ? statusColor(project, n.statusId) : 'var(--pri)'), isDoneNode: doneNode,
+    nodeById: new Map(nodes.map((n) => [n.id, n])), todoById: new Map(focuses.map((t) => [t.id, t])), userById: new Map(users.map((u) => [u.id, u])),
+    colorOf: (n: (typeof nodes)[number]) => (space ? statusColor(space, n.stageId) : 'var(--pri)'), isDoneNode: doneNode,
   }
 
   // 막대 끌기: 잡은 날 → 놓은 날 만큼 이동 (노드는 하위 함께, 기간 Todo는 길이 유지)
@@ -65,7 +65,7 @@ export function CalendarPage() {
       if (!t) return
       const days = differenceInCalendarDays(parseISO(t.data), parseISO(g.grab))
       if (!days) return
-      if (g.kind === 'todo') { const td = todos.find((x) => x.id === g.id); if (td) void ta.moveTo(td.id, shift(td.date, days)); return }
+      if (g.kind === 'todo') { const td = focuses.find((x) => x.id === g.id); if (td) void ta.moveTo(td.id, shift(td.date, days)); return }
       const n = nodes.find((x) => x.id === g.id)
       if (n?.start && n.due) void na.setPeriod(n.id, shift(n.start, days), shift(n.due, days), true)
     },
@@ -99,11 +99,11 @@ export function CalendarPage() {
       </div>
       <div className={s.split}>
         {side && <>
-          <aside className={s.side} style={{ width: sideWidth }} aria-label="일정 패널"><CalendarSide day={selected} month={anchor} onMonth={(dir) => setAnchor(iso(addMonths(parseISO(anchor), dir)))} onPick={pick} nodes={nodes} project={project} /></aside>
+          <aside className={s.side} style={{ width: sideWidth }} aria-label="일정 패널"><CalendarSide day={selected} month={anchor} onMonth={(dir) => setAnchor(iso(addMonths(parseISO(anchor), dir)))} onPick={pick} nodes={nodes} space={space} /></aside>
           <Splitter storageKey="calendar" defaultWidth={340} min={280} max={560} side="left" />
         </>}
         <div className={s.main}>
-          {view === 'day' ? <DayView day={anchor} nodes={shownNodes} todos={shownTodos} project={project} /> : (
+          {view === 'day' ? <DayView day={anchor} nodes={shownNodes} focuses={shownTodos} space={space} /> : (
             <div className={s.cal}>
               <div className={s.dow}>{['일', '월', '화', '수', '목', '금', '토'].map((d) => <span key={d}>{d}</span>)}</div>
               {weeks.map((w) => {

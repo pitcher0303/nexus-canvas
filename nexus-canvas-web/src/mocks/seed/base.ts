@@ -1,5 +1,5 @@
 // 가짜 API 초기 데이터 (목업 mockup/js/data*.js 이식). 날짜는 오늘 기준 상대값
-import type { IsoDate, Project, Sprint, Status, User } from '@/domain/types'
+import type { IsoDate, Space, Sprint, Stage, User } from '@/domain/types'
 
 export const today = (): Date => { const d = new Date(); d.setHours(0, 0, 0, 0); return d }
 export const iso = (d: Date): IsoDate =>
@@ -18,24 +18,24 @@ export const users: User[] = [
   { id: 'u6', loginId: 'seoyeon2', name: '이서연', role: 'user', color: '#7c3aed', tags: ['모바일 결재', '신입'] },
 ]
 
-const basic = (): Status[] => [{ id: 'todo', name: '할 일' }, { id: 'doing', name: '진행 중' }, { id: 'done', name: '완료', done: true }]
-export const projects: Project[] = [
+const basic = (): Stage[] => [{ id: 'todo', name: '할 일' }, { id: 'doing', name: '진행 중' }, { id: 'done', name: '완료', done: true }]
+export const spaces: Space[] = [
   { id: 'p1', key: 'NX', name: 'Nexus 플랫폼', pinned: true, members: ['u1', 'u2', 'u3', 'u4'], desc: '채팅 중심 협업 도구 Nexus Canvas 자체 개발 프로젝트',
-    statuses: [{ id: 'todo', name: '할 일' }, { id: 'doing', name: '진행 중' }, { id: 'review', name: '리뷰' }, { id: 'done', name: '완료', done: true }] },
+    stages: [{ id: 'todo', name: '할 일' }, { id: 'doing', name: '진행 중' }, { id: 'review', name: '리뷰' }, { id: 'done', name: '완료', done: true }] },
   { id: 'p2', key: 'POR', name: '사내 포털 개편', pinned: true, members: ['u1', 'u4', 'u5'], desc: '사내 포털 메인과 공지 게시판 UI 전면 개편',
-    statuses: [{ id: 'backlog', name: '백로그' }, { id: 'dev', name: '개발' }, { id: 'qa', name: 'QA' }, { id: 'done', name: '완료', done: true }] },
+    stages: [{ id: 'backlog', name: '백로그' }, { id: 'dev', name: '개발' }, { id: 'qa', name: 'QA' }, { id: 'done', name: '완료', done: true }] },
   ...([['PAY', '모바일 결재', '전자결재 모바일 앱 1차 오픈'], ['HR', '인사 시스템 연동', '인사 DB와 계정 자동 동기화'],
     ['SEC', '보안 점검', '연간 취약점 점검 및 조치'], ['OPS', '서버 이중화', '주요 서비스 이중화 구성']] as const)
-    .map(([key, name, desc], i): Project => ({ id: `p${i + 3}`, key, name, desc, pinned: false, members: ['u1', ['u2', 'u3', 'u4', 'u5'][i % 4]!, ...(i === 0 ? ['u6'] : [])], statuses: basic() })),
+    .map(([key, name, desc], i): Space => ({ id: `p${i + 3}`, key, name, desc, pinned: false, members: ['u1', ['u2', 'u3', 'u4', 'u5'][i % 4]!, ...(i === 0 ? ['u6'] : [])], stages: basic() })),
 ]
 
 export const sprints: Sprint[] = [
-  { id: 's1', projectId: 'p1', name: 'Sprint 1', start: d(-21), end: d(-8) },
-  { id: 's2', projectId: 'p1', name: 'Sprint 2', start: d(-7), end: d(6) },
-  { id: 's3', projectId: 'p1', name: 'Sprint 3', start: d(7), end: d(20) },
-  { id: 's4', projectId: 'p2', name: 'Sprint 1', start: d(-5), end: d(8) },
+  { id: 's1', spaceId: 'p1', name: 'Sprint 1', start: d(-21), end: d(-8) },
+  { id: 's2', spaceId: 'p1', name: 'Sprint 2', start: d(-7), end: d(6) },
+  { id: 's3', spaceId: 'p1', name: 'Sprint 3', start: d(7), end: d(20) },
+  { id: 's4', spaceId: 'p2', name: 'Sprint 1', start: d(-5), end: d(8) },
   // 테스트용: 이름이 긴 스프린트, 먼 미래 스프린트
-  { id: 's5', projectId: 'p1', name: 'Sprint 4 · 검색 고도화와 모바일 대응 준비 (긴 이름 확인용)', start: d(21), end: d(34) },
-  { id: 's6', projectId: 'p2', name: 'Sprint 2', start: d(9), end: d(22) },
-  { id: 's7', projectId: 'p3', name: '1차 오픈', start: d(-8), end: d(9) },
+  { id: 's5', spaceId: 'p1', name: 'Sprint 4 · 검색 고도화와 모바일 대응 준비 (긴 이름 확인용)', start: d(21), end: d(34) },
+  { id: 's6', spaceId: 'p2', name: 'Sprint 2', start: d(9), end: d(22) },
+  { id: 's7', spaceId: 'p3', name: '1차 오픈', start: d(-8), end: d(9) },
 ]

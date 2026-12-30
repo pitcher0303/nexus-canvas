@@ -3,18 +3,18 @@ import type { QueryClient } from '@tanstack/react-query'
 import { toast } from '@/design/toast'
 import { qk } from './api'
 import { merge } from './nodeRules'
-import type { Node, Todo } from './types'
+import type { Node, Focus } from './types'
 
 /** 바뀐 노드를 프로젝트별 캐시에 합친다 */
 export function patchNodes(qc: QueryClient, changed: Node[]) {
-  for (const pid of new Set(changed.map((n) => n.projectId))) {
-    const list = changed.filter((n) => n.projectId === pid)
+  for (const pid of new Set(changed.map((n) => n.spaceId))) {
+    const list = changed.filter((n) => n.spaceId === pid)
     qc.setQueryData<Node[]>(qk.nodes(pid), (old) => (old ? merge(old, list) : old))
   }
 }
 
-export function patchTodos(qc: QueryClient, changed: Todo[], removedIds: string[] = []) {
-  qc.setQueryData<Todo[]>(qk.todos, (old) => {
+export function patchTodos(qc: QueryClient, changed: Focus[], removedIds: string[] = []) {
+  qc.setQueryData<Focus[]>(qk.focuses, (old) => {
     if (!old) return old
     const map = new Map(changed.map((t) => [t.id, t]))
     const next = old.filter((t) => !removedIds.includes(t.id)).map((t) => map.get(t.id) ?? t)

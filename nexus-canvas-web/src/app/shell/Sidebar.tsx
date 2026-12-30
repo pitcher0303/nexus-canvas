@@ -1,10 +1,11 @@
 import { Bell, CalendarDays, ChartGantt, ChevronLeft, ChevronRight, Folder, House, LogOut, MessageSquare, SquareKanban, type LucideIcon } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { Link, NavLink, useLocation } from 'react-router'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 import { LogoMark } from '@/design/LogoMark'
 import { avatarText, tagText } from '@/design/userTags'
 import { ProfileDialog } from './ProfileDialog'
-import { useChannels, useMe } from '@/domain/api'
+import { send, useChannels, useMe } from '@/domain/api'
 import { useUiStore } from '@/stores/ui'
 import { useViewStore } from '@/stores/viewState'
 import s from './Sidebar.module.css'
@@ -22,6 +23,13 @@ const NAV: { to: string; label: string; icon: LucideIcon }[] = [
 
 export function Sidebar({ collapsed }: { collapsed: boolean }) {
   const toggle = useUiStore((st) => st.toggleNav)
+  const qc = useQueryClient()
+  const navigate = useNavigate()
+  // 세션을 끝내고 캐시를 비운다 (다음 사람이 이전 사람의 데이터를 보지 않게). 서버에 닿지 못해도 로그인 화면으로 간다
+  const logout = async () => {
+    try { await send('POST', '/auth/logout') } catch { /* 세션이 이미 끝났을 수 있다 */ }
+    qc.clear(); navigate('/login')
+  }
   const me = useMe().data
   const unread = (useChannels().data ?? []).filter((c) => !c.hidden).reduce((n, c) => n + c.unread, 0)   // 채널 + 스레드 (숨긴 대화 제외)
   // 사이드바 접기 단축키 Ctrl+\
@@ -63,7 +71,7 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
           <span className={s.avatar} style={{ background: me?.color }}>{avatarText(me?.name ?? '')}</span>
           <div className={s.txt}><b>{me?.name}</b><small>{tagText(me) || `온라인 · ${me?.loginId ?? ''}`}</small></div>
         </button>
-        <Link to="/login" className={`${s.logout} ${s.txt}`} title="로그아웃"><LogOut size={17} /></Link>
+        <button type="button" className={`${s.logout} ${s.txt}`} title="로그아웃" aria-label="로그아웃" onClick={() => void logout()}><LogOut size={17} /></button>
       </div>
       {profile && <ProfileDialog onClose={() => setProfile(false)} />}
     </aside>

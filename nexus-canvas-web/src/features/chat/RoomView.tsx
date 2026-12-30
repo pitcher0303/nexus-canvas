@@ -5,7 +5,7 @@ import { IconButton } from '@/design/Button'
 import { cx } from '@/design/cx'
 import { AvatarStack, Tag } from '@/design/display'
 import { SearchInput } from '@/design/inputs'
-import { useMe, useMessages, useProjects, useUsers } from '@/domain/api'
+import { useMe, useMessages, useSpaces, useUsers } from '@/domain/api'
 import { useChatActions } from '@/domain/chat'
 import type { Channel, Message } from '@/domain/types'
 import { useFileDrop } from '@/features/files/useFileDrop'
@@ -23,7 +23,7 @@ const TYPE: Record<Channel['type'], string> = { self: '나만 보기', dm: '1:1'
 export function RoomView({ channel, highlight }: { channel: Channel; highlight?: string | null }) {
   const users = useUsers().data ?? []
   const me = useMe().data
-  const project = (useProjects().data ?? []).find((p) => p.id === channel.projectId)
+  const space = (useSpaces().data ?? []).find((p) => p.id === channel.spaceId)
   const messages = useMessages(channel.id).data ?? []
   const chat = useChatActions()
   const [q, setQ] = useState<string | null>(null)
@@ -41,7 +41,7 @@ export function RoomView({ channel, highlight }: { channel: Channel; highlight?:
       {drop.dragging && <div className={f.dropOverlay}><Paperclip size={18} />여기에 놓으면 첨부돼요</div>}
       <header className={s.roomHead}>
         <span className={s.roomIc}>{createElement(roomIcon(channel), { size: 17 })}</span>
-        <div className={s.roomTitle}><b>{name}</b><span><Tag>{TYPE[channel.type]}</Tag>{project && <small>{project.key} · {project.name}</small>}</span></div>
+        <div className={s.roomTitle}><b>{name}</b><span><Tag>{TYPE[channel.type]}</Tag>{space && <small>{space.key} · {space.name}</small>}</span></div>
         <span style={{ flex: 1 }} />
         {q !== null
           ? <SearchInput autoFocus placeholder="이 대화에서 찾기" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') setQ(null) }} aria-label="대화 안 검색" />
@@ -54,7 +54,7 @@ export function RoomView({ channel, highlight }: { channel: Channel; highlight?:
         <IconButton icon={Ellipsis} label="대화방 메뉴" onClick={(e) => me && openMenu(e, roomMenuItems(chat, channel, me.id), name)} />
       </header>
       {q?.trim() && <div className={s.searchInfo}>"{q.trim()}" 검색 결과 {shown.length}개 · Esc로 닫기</div>}
-      <MessageList messages={shown} room={{ onReply: setReplyTo, highlight, projectId: channel.projectId, threadLinks: channel.type === 'channel' }} />
+      <MessageList messages={shown} room={{ onReply: setReplyTo, highlight, spaceId: channel.spaceId, threadLinks: channel.type === 'channel' }} />
       <Composer channel={channel} replyTo={replyTo} onCancelReply={() => setReplyTo(null)} uploads={up} onPaste={drop.onPaste}
         onSend={(text, reply, files) => void chat.sendMessage(channel.id, text, { replyTo: reply, files })} />
     </section>

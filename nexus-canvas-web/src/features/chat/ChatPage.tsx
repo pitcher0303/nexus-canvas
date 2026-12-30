@@ -3,7 +3,7 @@
 import { useEffect } from 'react'
 import { Navigate, useParams, useSearchParams } from 'react-router'
 import { EmptyState } from '@/design/display'
-import { useChannels, useNodes, useProjects } from '@/domain/api'
+import { useChannels, useNodes, useSpaces } from '@/domain/api'
 import { useSplitWidth } from '@/hooks/useSplitter'
 import { Splitter } from '@/shared/Splitter'
 import { useMiniStore } from '@/stores/mini'
@@ -20,7 +20,7 @@ export function ChatPage() {
   const [params, setParams] = useSearchParams()
   const channelsQ = useChannels()
   const channels = channelsQ.data ?? []
-  const projects = useProjects().data ?? []
+  const spaces = useSpaces().data ?? []
   const thread = params.get('thread')
   const width = useSplitWidth('chat-thread', 380)
   // 왼쪽 대화 목록도 끌어서 너비 조절 (기억된다)
@@ -33,11 +33,11 @@ export function ChatPage() {
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const thNode = roomId.startsWith('th-') ? roomId.slice(3) : null
-  const thProject = projects.find((p) => thNode?.startsWith(`${p.key}-`))
-  useNodes(thProject?.id ?? '')
+  const thSpace = spaces.find((p) => thNode?.startsWith(`${p.key}-`))
+  useNodes(thSpace?.id ?? '')
   if (!channelsQ.data) return <div className={s.page}><EmptyState text="대화를 불러오는 중…" /></div>
   if (thNode) {
-    const target = channels.find((c) => c.type === 'channel' && c.projectId === thProject?.id) ?? channels.find((c) => c.type !== 'thread')
+    const target = channels.find((c) => c.type === 'channel' && c.spaceId === thSpace?.id) ?? channels.find((c) => c.type !== 'thread')
     return <Navigate to={`/chat/${target?.id ?? 'self'}?thread=${thNode}`} replace />
   }
   if (!roomId) {
@@ -53,7 +53,7 @@ export function ChatPage() {
       <ConversationList current={roomId} width={listWidth} />
       <Splitter storageKey="chat-list" defaultWidth={290} min={220} max={480} side="left" />
       <div className={s.center}>
-        {inbox ? <ThreadsInbox projectId={roomId.startsWith('threads-') ? roomId.slice(8) : undefined} current={thread} onOpen={openThreadHere} />
+        {inbox ? <ThreadsInbox spaceId={roomId.startsWith('threads-') ? roomId.slice(8) : undefined} current={thread} onOpen={openThreadHere} />
           : channel ? <RoomView key={channel.id} channel={channel} highlight={params.get('m')} />
           : <EmptyState text="대화방을 찾을 수 없어요 (나갔거나 숨긴 대화일 수 있어요)" />}
       </div>

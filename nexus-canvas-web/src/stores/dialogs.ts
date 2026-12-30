@@ -11,7 +11,7 @@ export interface NodeCreateRequest {
   /** 이 노드를 새 노드 아래로 묶기 */
   wrapId?: string
   start?: IsoDate
-  projectId?: string
+  spaceId?: string
   onCreated?: (nodeId: string) => void
 }
 export interface TodoAddRequest { title?: string; nodeIds?: string[]; date?: IsoDate }

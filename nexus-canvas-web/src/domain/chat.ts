@@ -53,7 +53,7 @@ export function useChatActions() {
       setChannel(ch)
       void qc.invalidateQueries({ queryKey: qk.messages(channelId) })
     },
-    async createRoom(input: { type: 'dm' | 'group' | 'channel'; name?: string; members: string[]; projectId?: string | null }) {
+    async createRoom(input: { type: 'dm' | 'group' | 'channel'; name?: string; members: string[]; spaceId?: string | null }) {
       try { const ch = await send<Channel>('POST', '/channels', input); setChannel(ch); return ch }
       catch { toast('대화방을 만들지 못했어요', { kind: 'warn' }); return undefined }
     },

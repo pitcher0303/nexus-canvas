@@ -90,10 +90,10 @@ export const fileHandlers = [
     return new HttpResponse(null, { status: 204 })
   }),
   // 노드별 첨부 파일 수 (캔버스·목록의 클립 표시)
-  http.get<{ pid: string }>('/api/projects/:pid/file-counts', async ({ params }) => {
+  http.get<{ pid: string }>('/api/spaces/:pid/file-counts', async ({ params }) => {
     await delay(50)
     const counts: Record<string, number> = {}
-    for (const n of store.nodes.filter((x) => x.projectId === params.pid)) { const c = filesOf(n.id).length; if (c) counts[n.id] = c }
+    for (const n of store.nodes.filter((x) => x.spaceId === params.pid)) { const c = filesOf(n.id).length; if (c) counts[n.id] = c }
     return HttpResponse.json(counts)
   }),
 ]

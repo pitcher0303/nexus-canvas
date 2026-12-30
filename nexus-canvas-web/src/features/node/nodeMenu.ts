@@ -1,13 +1,13 @@
 // NodeContextMenu 항목 (docs/nexus-canvas-web/old/react-spec/04-node.md). 노드가 보이는 모든 곳이 같은 메뉴를 쓴다
 import { ArrowDownToLine, ArrowUpToLine, CalendarRange, CircleCheck, Copy, CornerDownRight, ExternalLink, FolderTree, ListPlus, MessagesSquare, Pin, PinOff, RotateCcw } from 'lucide-react'
-import type { Node, Project } from '@/domain/types'
+import type { Node, Space } from '@/domain/types'
 import { isDone, rootOf } from '@/domain/nodeRules'
 import type { MenuItem } from '@/shared/contextMenu'
 import { copyText } from '@/shared/copyText'
 import type { NodeActions } from './useNodeActions'
 
-export function nodeMenuItems(a: NodeActions, node: Node, project: Project, nodes: Node[], familyFocus: string | null): MenuItem[] {
-  const done = isDone(project, node)
+export function nodeMenuItems(a: NodeActions, node: Node, space: Space, nodes: Node[], familyFocus: string | null): MenuItem[] {
+  const done = isDone(space, node)
   const root = rootOf(nodes, node.id)
   const pinned = !!root && familyFocus === root.id
   return [

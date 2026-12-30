@@ -4,7 +4,7 @@ import { addDays, format } from 'date-fns'
 import { qk, send, useMe } from '@/domain/api'
 import { optimistic, patchTodos } from '@/domain/cache'
 import { addTodo, moveTodo, overdueToToday, type AddResult, type NewTodoInput } from '@/domain/todoRules'
-import type { ChecklistItem, IsoDate, Todo } from '@/domain/types'
+import type { ChecklistItem, IsoDate, Focus } from '@/domain/types'
 import { toast } from '@/design/toast'
 import { openDialog } from '@/stores/dialogs'
 import { useUiStore } from '@/stores/ui'
@@ -15,15 +15,15 @@ export const tomorrowIso = () => format(addDays(new Date(), 1), 'yyyy-MM-dd')
 export function useTodoActions() {
   const qc = useQueryClient()
   const me = useMe().data
-  const list = () => qc.getQueryData<Todo[]>(qk.todos) ?? []
+  const list = () => qc.getQueryData<Focus[]>(qk.focuses) ?? []
   const find = (id: string) => list().find((t) => t.id === id)
-  const run = (changed: Todo[], request: () => Promise<unknown>, removed: string[] = []) =>
-    optimistic(qc, [qk.todos], () => patchTodos(qc, changed, removed), request)
+  const run = (changed: Focus[], request: () => Promise<unknown>, removed: string[] = []) =>
+    optimistic(qc, [qk.focuses], () => patchTodos(qc, changed, removed), request)
 
   /** 추가. 같은 날 같은 제목의 미완료가 있으면 연결만 합치고 duplicated=true */
   async function add(input: NewTodoInput): Promise<AddResult | undefined> {
     try {
-      const res = await send<AddResult>('POST', '/todos', input)
+      const res = await send<AddResult>('POST', '/focuses', input)
       patchTodos(qc, [res.todo])
       toast(res.duplicated ? `이미 있는 Todo라 연결 노드만 합쳤어요: ${res.todo.title}` : `Todo를 추가했어요: ${res.todo.title}`,
         { kind: res.duplicated ? 'warn' : 'ok' })
@@ -37,7 +37,7 @@ export function useTodoActions() {
   /** 서버에 보내기 전에 중복인지 미리 보기 (창에서 안내용) */
   const wouldDuplicate = (input: NewTodoInput) => addTodo(list(), me?.id ?? '', input, 'preview').duplicated
 
-  const patch = (id: string, fields: Partial<Todo>, next: Todo) => run([next], () => send('PATCH', `/todos/${id}`, fields))
+  const patch = (id: string, fields: Partial<Focus>, next: Focus) => run([next], () => send('PATCH', `/focuses/${id}`, fields))
 
   async function toggleDone(id: string) {
     const t = find(id)
@@ -81,7 +81,7 @@ export function useTodoActions() {
     if (!t) return
     const ui = useUiStore.getState()
     if (ui.peek?.kind === 'todo' && ui.peek.id === id) ui.closePeek()
-    await run([], () => send('DELETE', `/todos/${id}`), [id])
+    await run([], () => send('DELETE', `/focuses/${id}`), [id])
     toast(`Todo를 삭제했어요: ${t.title}`, {
       action: { label: '되돌리기', run: () => void add({ title: t.title, date: t.date, end: t.end, nodeIds: t.nodeIds }) },
     })
@@ -91,7 +91,7 @@ export function useTodoActions() {
   async function moveOverdueToToday() {
     const moved = overdueToToday(list(), todayIso())
     if (!moved.length) return
-    await run(moved, () => send('POST', '/todos/overdue-to-today'))
+    await run(moved, () => send('POST', '/focuses/overdue-to-today'))
     toast(`밀린 할 일 ${moved.length}개를 오늘로 옮겼어요`, { kind: 'ok' })
   }
 

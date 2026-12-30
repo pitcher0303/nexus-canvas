@@ -9,8 +9,8 @@ import { filesLabel } from '@/features/files/upload'
 import { openRoom } from '@/shared/openRoom'
 import s from './home.module.css'
 
-export function RecentChatCard({ projectId }: { projectId: string }) {
-  const chans = (useChannels().data ?? []).filter((c) => c.projectId === projectId && c.type === 'channel')
+export function RecentChatCard({ spaceId }: { spaceId: string }) {
+  const chans = (useChannels().data ?? []).filter((c) => c.spaceId === spaceId && c.type === 'channel')
   const users = useUsers().data ?? []
   const msgs = useQueries({
     queries: chans.map((c) => ({ queryKey: qk.messages(c.id), queryFn: () => api<Message[]>(`/channels/${c.id}/messages`) })),

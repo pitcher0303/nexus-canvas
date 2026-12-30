@@ -14,7 +14,7 @@ import s from './chatPage.module.css'
 export function MessageLinkDialog({ message: m, onClose }: { message: Message; onClose: () => void }) {
   const chat = useChatActions()
   const users = useUsers().data ?? []
-  const projectId = (useChannels().data ?? []).find((c) => c.id === m.channelId)?.projectId ?? undefined
+  const spaceId = (useChannels().data ?? []).find((c) => c.id === m.channelId)?.spaceId ?? undefined
   const [ids, setIds] = useState<string[]>(m.linkedNodeIds ?? [])
   const [busy, setBusy] = useState(false)
   const save = async () => {
@@ -33,7 +33,7 @@ export function MessageLinkDialog({ message: m, onClose }: { message: Message; o
     <Modal open title="기존 노드에 연결" onClose={onClose} onConfirm={save} width={520}
       footer={<><Button variant="ghost" onClick={onClose}>취소</Button><Button variant="primary" disabled={busy} onClick={() => void save()}>연결</Button></>}>
       <blockquote className={s.movePreview}><b>{users.find((u) => u.id === m.userId)?.name ?? ''}</b> {mdPlain(m.text, 120)}</blockquote>
-      <NodePicker value={ids} onChange={setIds} projectId={projectId} />
+      <NodePicker value={ids} onChange={setIds} spaceId={spaceId} />
     </Modal>
   )
 }

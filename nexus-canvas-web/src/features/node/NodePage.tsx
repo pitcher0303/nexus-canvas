@@ -3,7 +3,7 @@ import { ArrowLeft, ListPlus } from 'lucide-react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { Button } from '@/design/Button'
 import { EmptyState } from '@/design/display'
-import { useTodos } from '@/domain/api'
+import { useFocuses } from '@/domain/api'
 import { TodoRow } from '@/features/todo/TodoRow'
 import { NodePeek } from './NodePeek'
 import { useNodeActions } from './useNodeActions'
@@ -18,7 +18,7 @@ export function NodePage() {
   const navigate = useNavigate()
   const info = useNodeInfo(nodeId)
   const actions = useNodeActions()
-  const todos = (useTodos().data ?? []).filter((t) => t.nodeIds.includes(nodeId))
+  const focuses = (useFocuses().data ?? []).filter((t) => t.nodeIds.includes(nodeId))
   const backKey = from ? Object.keys(BACK).find((k) => (k === '/' ? from === '/' : from.startsWith(k))) : undefined
   return (
     <div className={s.page}>
@@ -27,7 +27,7 @@ export function NodePage() {
           {backKey ? `${BACK[backKey]}(으)로 돌아가기` : '돌아가기'}
         </Button>
         <nav className={s.crumbs} aria-label="위치">
-          {info.project && <Link to="/spaces">{info.project.key} · {info.project.name}</Link>}
+          {info.space && <Link to="/spaces">{info.space.key} · {info.space.name}</Link>}
           {(info.node ? info.ancestors : []).map((a) => <span key={a.id}>› <Link to={`/nodes/${a.id}`} state={{ from }}>{a.id}</Link></span>)}
           <span>› <b>{nodeId}</b></span>
         </nav>
@@ -36,8 +36,8 @@ export function NodePage() {
         <div className={s.cols}>
           <section className={s.main}><NodePeek nodeId={nodeId} full /></section>
           <aside className={s.side} aria-label="연결된 Todo">
-            <h3>연결된 Todo <span>{todos.length}</span></h3>
-            {todos.length ? todos.map((t) => <TodoRow key={t.id} todo={t} />) : <p className={s.none}>연결된 Todo가 없어요</p>}
+            <h3>연결된 Todo <span>{focuses.length}</span></h3>
+            {focuses.length ? focuses.map((t) => <TodoRow key={t.id} todo={t} />) : <p className={s.none}>연결된 Todo가 없어요</p>}
             {info.node && <Button size="sm" icon={ListPlus} onClick={() => actions.addTodo(nodeId, info.node?.title ?? nodeId)}>Todo로 추가…</Button>}
           </aside>
         </div>

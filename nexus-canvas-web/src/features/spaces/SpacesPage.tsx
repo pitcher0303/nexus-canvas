@@ -5,43 +5,43 @@ import { useState } from 'react'
 import { Button, IconButton } from '@/design/Button'
 import { cx } from '@/design/cx'
 import { AvatarStack, AvatarWithTag, ProgressBar, Tag } from '@/design/display'
-import { useAllNodes, useMe, useProjects, useUsers } from '@/domain/api'
+import { useAllNodes, useMe, useSpaces, useUsers } from '@/domain/api'
 import { isDone } from '@/domain/nodeRules'
-import { useProjectActions } from '@/domain/projects'
+import { useSpaceActions } from '@/domain/spaces'
 import { Markdown } from '@/shared/Markdown'
 import { useUiStore } from '@/stores/ui'
-import { InviteDialog, ProjectCreateDialog, ProjectEditDialog } from './ProjectDialogs'
-import s from './projects.module.css'
+import { InviteDialog, SpaceCreateDialog, SpaceEditDialog } from './SpaceDialogs'
+import s from './spaces.module.css'
 
-export function ProjectsPage() {
-  const projects = useProjects().data ?? []
+export function SpacesPage() {
+  const spaces = useSpaces().data ?? []
   const nodes = useAllNodes()
   const users = useUsers().data ?? []
   const me = useMe().data
-  const pa = useProjectActions()
-  const { currentProjectId, setProject } = useUiStore()
+  const pa = useSpaceActions()
+  const { currentSpaceId, setSpace } = useUiStore()
   const [params, setParams] = useSearchParams()
   const [edit, setEdit] = useState(false)
   const [invite, setInvite] = useState(false)
   const creating = params.get('new') === '1'
-  const current = projects.find((p) => p.id === currentProjectId) ?? projects[0]
-  const nodesOf = (pid: string) => nodes.filter((n) => n.projectId === pid)
+  const current = spaces.find((p) => p.id === currentSpaceId) ?? spaces[0]
+  const nodesOf = (pid: string) => nodes.filter((n) => n.spaceId === pid)
   return (
     <div className={s.page}>
       <div className={s.titleBar}>
-        <h1>스페이스</h1><span className={s.sub}>{projects.length}개</span>
+        <h1>스페이스</h1><span className={s.sub}>{spaces.length}개</span>
         <span style={{ flex: 1 }} />
         <Button size="sm" variant="primary" icon={Plus} onClick={() => setParams({ new: '1' })}>새 스페이스</Button>
       </div>
       <div className={s.grid}>
-        {projects.map((p) => {
+        {spaces.map((p) => {
           const ns = nodesOf(p.id), done = ns.filter((n) => isDone(p, n)).length
           return (
-            <button key={p.id} type="button" className={cx(s.card, p.id === current?.id && s.on)} onClick={() => setProject(p.id)} aria-pressed={p.id === current?.id}>
+            <button key={p.id} type="button" className={cx(s.card, p.id === current?.id && s.on)} onClick={() => setSpace(p.id)} aria-pressed={p.id === current?.id}>
               <div className={s.cardTop}><b className={s.key}>{p.key}</b><span className={s.name}>{p.name}</span></div>
               <p className={s.desc}>{p.desc || '설명 없음'}</p>
               <AvatarStack users={users.filter((u) => p.members.includes(u.id))} max={5} size={22} />
-              <div className={s.nums}><span>노드 {ns.length}</span><span>완료 {done}</span><span>스테이지 {p.statuses.length}</span></div>
+              <div className={s.nums}><span>노드 {ns.length}</span><span>완료 {done}</span><span>스테이지 {p.stages.length}</span></div>
               <ProgressBar value={ns.length ? done / ns.length : null} width={160} />
             </button>
           )
@@ -67,9 +67,9 @@ export function ProjectsPage() {
           </section>
         </div>
       )}
-      {creating && <ProjectCreateDialog onClose={() => setParams({})} />}
-      {edit && current && <ProjectEditDialog project={current} onClose={() => setEdit(false)} />}
-      {invite && current && <InviteDialog project={current} onClose={() => setInvite(false)} />}
+      {creating && <SpaceCreateDialog onClose={() => setParams({})} />}
+      {edit && current && <SpaceEditDialog space={current} onClose={() => setEdit(false)} />}
+      {invite && current && <InviteDialog space={current} onClose={() => setInvite(false)} />}
     </div>
   )
 }

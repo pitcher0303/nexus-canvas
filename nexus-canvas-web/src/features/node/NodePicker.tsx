@@ -3,17 +3,17 @@ import { Check, X } from 'lucide-react'
 import { useState } from 'react'
 import { SearchInput } from '@/design/inputs'
 import { cx } from '@/design/cx'
-import { useAllNodes, useProjects } from '@/domain/api'
+import { useAllNodes, useSpaces } from '@/domain/api'
 import { ancestorsOf, descendantsOf, rootsOf } from '@/domain/nodeRules'
 import type { Node } from '@/domain/types'
 import s from './NodePicker.module.css'
 
-export interface NodePickerProps { value: string[]; onChange: (ids: string[]) => void; projectId?: string }
+export interface NodePickerProps { value: string[]; onChange: (ids: string[]) => void; spaceId?: string }
 
-export function NodePicker({ value, onChange, projectId }: NodePickerProps) {
+export function NodePicker({ value, onChange, spaceId }: NodePickerProps) {
   const [q, setQ] = useState('')
   const all = useAllNodes()
-  const projects = (useProjects().data ?? []).filter((p) => !projectId || p.id === projectId)
+  const spaces = (useSpaces().data ?? []).filter((p) => !spaceId || p.id === spaceId)
   const query = q.trim().toLowerCase()
   const hit = (n: Node) => !query || n.id.toLowerCase().includes(query) || n.title.toLowerCase().includes(query)
   const toggle = (id: string) => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id])
@@ -31,7 +31,7 @@ export function NodePicker({ value, onChange, projectId }: NodePickerProps) {
       )}
       <SearchInput placeholder="노드 번호나 제목으로 찾기" value={q} onChange={(e) => setQ(e.target.value)} aria-label="노드 찾기" />
       <div className={s.list} role="listbox" aria-multiselectable="true" aria-label="노드 목록">
-        {projects.map((p) => {
+        {spaces.map((p) => {
           const rows = rootsOf(all, p.id).flatMap((r) => [r, ...descendantsOf(all, r.id)]).filter(hit)
           if (!rows.length) return null
           return (

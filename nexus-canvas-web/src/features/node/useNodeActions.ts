@@ -1,7 +1,7 @@
 // 노드에 대한 모든 동작 (docs/nexus-canvas-web/old/react-spec/10-hooks-stores.md). 메뉴·드래그·버튼은 이것만 호출한다
 // 규칙(재오픈·기간 보정·하위 이동)은 domain/nodeRules 로 미리 계산해 화면에 먼저 반영하고(낙관적), 서버 응답으로 맞춘다
 import { useQueryClient } from '@tanstack/react-query'
-import { api, projectOfNodeId, qk, send, useProjects } from '@/domain/api'
+import { api, spaceOfNodeId, qk, send, useSpaces } from '@/domain/api'
 import { optimistic, patchNodes } from '@/domain/cache'
 import * as rules from '@/domain/nodeRules'
 import type { CreateResult, NewNodeInput } from '@/domain/nodeRules'
@@ -15,13 +15,13 @@ type NodeFields = Partial<Pick<Node, 'title' | 'desc' | 'assigneeId' | 'priority
 
 export function useNodeActions() {
   const qc = useQueryClient()
-  const projects = useProjects().data ?? []
+  const spaces = useSpaces().data ?? []
 
   /** 노드가 속한 프로젝트와 그 프로젝트의 노드 목록 (캐시에 없으면 받아 온다) */
   async function ctx(id: string) {
-    const p = projectOfNodeId(projects, id)
+    const p = spaceOfNodeId(spaces, id)
     if (!p) return null
-    const nodes = await qc.ensureQueryData({ queryKey: qk.nodes(p.id), queryFn: () => api<Node[]>(`/projects/${p.id}/nodes`) })
+    const nodes = await qc.ensureQueryData({ queryKey: qk.nodes(p.id), queryFn: () => api<Node[]>(`/spaces/${p.id}/nodes`) })
     const node = nodes.find((n) => n.id === id)
     return node ? { p, nodes, node } : null
   }
@@ -31,13 +31,13 @@ export function useNodeActions() {
   const run = (pid: string, changed: Node[], request: () => Promise<Node[]>) =>
     optimistic(qc, [qk.nodes(pid)], () => patchNodes(qc, changed), request, (res) => patchNodes(qc, res))
 
-  async function setStatus(id: string, statusId: string) {
+  async function setStage(id: string, stageId: string) {
     const c = await ctx(id)
     if (!c) return
-    const { updated, reopened } = rules.setStatus(c.nodes, c.p, id, statusId)
+    const { updated, reopened } = rules.setStage(c.nodes, c.p, id, stageId)
     if (!updated.length) return
-    await run(c.p.id, updated, () => send<Node[]>('PATCH', `/nodes/${id}`, { statusId }))
-    const st = rules.statusOf(c.p, statusId)
+    await run(c.p.id, updated, () => send<Node[]>('PATCH', `/nodes/${id}`, { stageId }))
+    const st = rules.stageOf(c.p, stageId)
     toast(`${id} 상태를 '${st?.name}'(으)로 바꿨어요`, { kind: st?.done ? 'ok' : 'info' })
     reopenedToast(reopened)
   }
@@ -46,8 +46,8 @@ export function useNodeActions() {
   async function toggleDone(id: string) {
     const c = await ctx(id)
     if (!c) return
-    const done = c.p.statuses.find((s) => s.done)
-    await setStatus(id, rules.isDone(c.p, c.node) || !done ? rules.reopenStatusId(c.p) : done.id)
+    const done = c.p.stages.find((s) => s.done)
+    await setStage(id, rules.isDone(c.p, c.node) || !done ? rules.reopenStageId(c.p) : done.id)
   }
 
   async function update(id: string, fields: NodeFields) {
@@ -95,13 +95,13 @@ export function useNodeActions() {
   }
 
   const ui = useUiStore.getState
-  const parentOf = (id: string) => qc.getQueriesData<Node[]>({ queryKey: ['projects'] })
+  const parentOf = (id: string) => qc.getQueriesData<Node[]>({ queryKey: ['spaces'] })
     .flatMap(([, d]) => d ?? []).find((n) => n.id === id)?.parentId ?? null
 
   return {
     open: (id: string) => ui().openPeek({ kind: 'node', id }),
     openThread,
-    setStatus, toggleDone, update, setPeriod, move, create,
+    setStage, toggleDone, update, setPeriod, move, create,
     editPeriod: (id: string) => openDialog('nodePeriod', id),
     addTodo: (id: string, title: string) => openDialog('todoAdd', { title, nodeIds: [id] }),
     addChild: (id: string) => openDialog('nodeCreate', { parentId: id }),
@@ -109,7 +109,7 @@ export function useNodeActions() {
     addSibling: (id: string, after: boolean) => openDialog('nodeCreate', { parentId: parentOf(id), near: { id, after } }),
     wrapInParent: (id: string) => openDialog('nodeCreate', { parentId: parentOf(id), wrapId: id }),
     /** 새 루트 노드. date가 있으면 그날 시작 */
-    addRoot: (date?: IsoDate, projectId?: string) => openDialog('nodeCreate', { parentId: null, start: date, projectId }),
+    addRoot: (date?: IsoDate, spaceId?: string) => openDialog('nodeCreate', { parentId: null, start: date, spaceId }),
     toggleFamilyFocus: async (id: string) => {
       const c = await ctx(id)
       const root = c ? rules.rootOf(c.nodes, id) : null

@@ -19,5 +19,5 @@ export function NodeChip({ nodeId, showTitle = true, onPrimary }: { nodeId: stri
 export function NodeStatusBadge({ nodeId }: { nodeId: string }) {
   const info = useNodeInfo(nodeId)
   if (!info.node) return null
-  return <StatusBadge name={info.status?.name ?? info.node.statusId} color={info.statusColor} />
+  return <StatusBadge name={info.status?.name ?? info.node.stageId} color={info.statusColor} />
 }

@@ -9,7 +9,7 @@ export interface MentionOption { key: string; label: string; sub?: string; inser
 
 const COMMANDS = [['todo', '오늘 Todo로 추가', '/todo 내용'], ['node', '노드 만들기', '/node 제목'], ['thread', '노드 스레드 열기', '/thread NX-123']] as const
 
-export function useMention(text: string, setText: (v: string) => void, opts: { members: string[]; projectId?: string | null; commands?: boolean }) {
+export function useMention(text: string, setText: (v: string) => void, opts: { members: string[]; spaceId?: string | null; commands?: boolean }) {
   const [token, setToken] = useState<MentionToken | null>(null)
   const [sel, setSel] = useState(0)
   const ta = useRef<HTMLTextAreaElement>(null)
@@ -26,7 +26,7 @@ export function useMention(text: string, setText: (v: string) => void, opts: { m
   const options: MentionOption[] = !token || !kind ? [] : kind === '#'
     ? [...nodes.filter((n) => !q || n.id.toLowerCase().includes(q) || n.title.toLowerCase().includes(q)).slice(0, 8)
         .map((n) => ({ key: n.id, label: `${n.id} ${n.title}`, insert: `#${n.id}` })),
-       { key: '__new', label: `새 노드 만들기${token.query ? `: ${token.query}` : ''}`, run: () => openDialog('nodeCreate', { title: token.query, projectId: opts.projectId ?? undefined }) }]
+       { key: '__new', label: `새 노드 만들기${token.query ? `: ${token.query}` : ''}`, run: () => openDialog('nodeCreate', { title: token.query, spaceId: opts.spaceId ?? undefined }) }]
     : kind === '@'
       // 태그로도 찾는다 (동명이인 구분). 옆에 태그 최대 3개 + 아이디
       ? users.filter((u) => opts.members.includes(u.id) && (!q || u.name.includes(token.query) || u.loginId.includes(q) || (u.tags ?? []).some((t) => t.toLowerCase().includes(q))))

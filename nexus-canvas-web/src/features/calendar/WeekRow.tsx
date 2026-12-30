@@ -4,7 +4,7 @@ import { Flag, Plus } from 'lucide-react'
 import type { CSSProperties, PointerEvent } from 'react'
 import { Avatar } from '@/design/display'
 import { cx } from '@/design/cx'
-import type { Node, Todo, User } from '@/domain/types'
+import type { Node, Focus, User } from '@/domain/types'
 import { NodeTarget } from '@/features/node/NodeTarget'
 import { TodoTarget } from '@/features/todo/TodoTarget'
 import type { PlacedSpan } from './calendarLayout'
@@ -15,9 +15,9 @@ export interface BarGrab { kind: 'node' | 'todo'; id: string; grab: string }
 interface Props {
   week: string[]
   placed: PlacedSpan[]
-  singles: Todo[]
+  singles: Focus[]
   nodeById: Map<string, Node>
-  todoById: Map<string, Todo>
+  todoById: Map<string, Focus>
   userById: Map<string, User>
   colorOf: (n: Node) => string
   isDoneNode: (n: Node) => boolean

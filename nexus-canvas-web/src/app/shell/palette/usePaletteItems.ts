@@ -2,8 +2,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { ChartGantt, CalendarDays, Check, CircleCheck, ExternalLink, Folder, Hash, House, LayoutTemplate, ListPlus, MessageSquare, MessagesSquare, PanelLeft, Pin, Plus, SquareKanban, Bell, CalendarArrowUp, type LucideIcon, User } from 'lucide-react'
 import { useNavigate } from 'react-router'
-import { api, useAllNodes, useChannels, useMe, useProjects, useTodos, useUsers } from '@/domain/api'
-import { projectColor } from '@/domain/projectColor'
+import { api, useAllNodes, useChannels, useMe, useSpaces, useFocuses, useUsers } from '@/domain/api'
+import { spaceColor } from '@/domain/spaceColor'
 import type { Message } from '@/domain/types'
 import { statusColor } from '@/features/node/useNodeInfo'
 import { roomIcon, roomName } from '@/features/chat/room'
@@ -50,10 +50,10 @@ export function usePaletteItems(query: string): PaletteItem[] {
   const [scope, q] = parseQuery(query)
   const navigate = useNavigate()
   const nodes = useAllNodes()
-  const projects = useProjects().data ?? []
+  const spaces = useSpaces().data ?? []
   const channels = useChannels().data ?? []
   const users = useUsers().data ?? []
-  const todos = useTodos().data ?? []
+  const focuses = useFocuses().data ?? []
   const me = useMe().data
   const na = useNodeActions()
   const ta = useTodoActions()
@@ -63,26 +63,26 @@ export function usePaletteItems(query: string): PaletteItem[] {
   const limit = scope ? 30 : 5
   const want = (s: string) => !scope || scope === s
   const projTag = (pid: string) => {
-    const p = projects.find((x) => x.id === pid)
-    return p ? { text: p.key, color: projectColor(projects, pid) } : undefined
+    const p = spaces.find((x) => x.id === pid)
+    return p ? { text: p.key, color: spaceColor(spaces, pid) } : undefined
   }
 
   const nodeItems: PaletteItem[] = !want('#') ? [] : nodes.filter((n) => has(q, n.id, n.title)).slice(0, limit).map((n) => ({
     kind: 'node', id: n.id, icon: Hash, label: n.title, code: n.id,
-    dot: statusColor(projects.find((p) => p.id === n.projectId), n.statusId),
-    tag: projTag(n.projectId), owner: users.find((u) => u.id === n.assigneeId),
+    dot: statusColor(spaces.find((p) => p.id === n.spaceId), n.stageId),
+    tag: projTag(n.spaceId), owner: users.find((u) => u.id === n.assigneeId),
     primary: () => na.open(n.id),
     actions: [
       { icon: ExternalLink, label: '상세', run: () => na.open(n.id) },
       { icon: MessagesSquare, label: '스레드 작은 창', run: () => na.openThread(n.id) },
       { icon: ListPlus, label: 'Todo로 추가', run: () => na.addTodo(n.id, n.title) },
-      { icon: Pin, label: '캔버스에서 가족 강조해 보기', run: () => { ui().setProject(n.projectId); void na.toggleFamilyFocus(n.id); navigate('/canvas') } },
+      { icon: Pin, label: '캔버스에서 가족 강조해 보기', run: () => { ui().setSpace(n.spaceId); void na.toggleFamilyFocus(n.id); navigate('/canvas') } },
       { icon: LayoutTemplate, label: '노드 화면', run: () => navigate(`/nodes/${n.id}`) },
     ],
   }))
   const roomItems: PaletteItem[] = !want('@') ? [] : channels.filter((c) => c.type !== 'thread' && has(q, roomName(c, users, me?.id))).slice(0, limit).map((c) => ({
     kind: 'room', id: c.id, icon: roomIcon(c), label: roomName(c, users, me?.id),
-    tag: c.projectId ? projTag(c.projectId) : undefined, count: c.unread || undefined,
+    tag: c.spaceId ? projTag(c.spaceId) : undefined, count: c.unread || undefined,
     avatar: c.type === 'dm' ? users.find((u) => u.id !== me?.id && c.members.includes(u.id)) : undefined,
     primary: () => openRoom(c.id, { mini: true }),
     actions: [
@@ -108,7 +108,7 @@ export function usePaletteItems(query: string): PaletteItem[] {
       ],
     }
   })
-  const todoItems: PaletteItem[] = !want('!') ? [] : todos.filter((t) => has(q, t.title)).slice(0, limit).map((t) => ({
+  const todoItems: PaletteItem[] = !want('!') ? [] : focuses.filter((t) => has(q, t.title)).slice(0, limit).map((t) => ({
     kind: 'todo', id: t.id, icon: CircleCheck, label: t.title, sub: todoDateText(t), check: t.done,
     primary: () => ta.open(t.id),
     actions: [
@@ -123,7 +123,7 @@ export function usePaletteItems(query: string): PaletteItem[] {
     ['허브로', House, go('/'), '홈'], ['채팅', MessageSquare, go('/chat')], ['캔버스', SquareKanban, go('/canvas'), '칸반 노드 보드'],
     ['포커스 · 캘린더', CalendarDays, go('/focus'), 'Todo'], ['타임라인', ChartGantt, go('/timeline'), '일정관리 간트 스프린트'], ['스페이스', Folder, go('/spaces'), '프로젝트'], ['알림', Bell, go('/notifications')],
     ['밀린 할 일 오늘로', CalendarArrowUp, () => void ta.moveOverdueToToday()], ['사이드바 접기/펼치기', PanelLeft, () => ui().toggleNav()],
-    ...projects.map((p): [string, LucideIcon, () => void, string] => [`스페이스 전환: ${p.key} · ${p.name}`, Folder, () => ui().setProject(p.id), '프로젝트 전환']),
+    ...spaces.map((p): [string, LucideIcon, () => void, string] => [`스페이스 전환: ${p.key} · ${p.name}`, Folder, () => ui().setSpace(p.id), '프로젝트 전환']),
   ]
   const cmdItems: PaletteItem[] = !want('>') ? [] : commands.filter(([l, , , old]) => has(q, l, old ?? '')).slice(0, scope ? 40 : 5)
     .map(([label, icon, run]) => ({ kind: 'command', id: label, icon, label, primary: run }))

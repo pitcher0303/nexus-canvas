@@ -9,7 +9,7 @@ import { cx } from '@/design/cx'
 import { DateInput, Select } from '@/design/inputs'
 import { useMe, useUsers } from '@/domain/api'
 import { childrenOf, descendantsOf, isDone, progressOf, rootOf, rootsOf, sprintOf } from '@/domain/nodeRules'
-import type { Node, Project, Sprint } from '@/domain/types'
+import type { Node, Space, Sprint } from '@/domain/types'
 import { elementAt, usePointerDrag } from '@/hooks/usePointerDrag'
 import { useScrollMemory } from '@/hooks/useScrollMemory'
 import { familyColor } from '@/features/kanban/kanbanFilter'
@@ -30,7 +30,7 @@ const LEFT = 320
 const ROW = 36
 type Mine = 'none' | 'hl' | 'only'
 
-export function GanttView({ project, nodes, sprints }: { project: Project; nodes: Node[]; sprints: Sprint[] }) {
+export function GanttView({ space, nodes, sprints }: { space: Space; nodes: Node[]; sprints: Sprint[] }) {
   const actions = useNodeActions()
   const me = useMe().data
   const users = useUsers().data ?? []
@@ -87,7 +87,7 @@ export function GanttView({ project, nodes, sprints }: { project: Project; nodes
     return () => document.removeEventListener('keydown', onKey)
   })
   const dw = dayWidthFor(width - LEFT - 2, days.length)
-  const roots = rootsOf(nodes, project.id)
+  const roots = rootsOf(nodes, space.id)
   const rows: { node: Node; depth: number }[] = []
   const walk = (n: Node, depth: number) => { rows.push({ node: n, depth }); if (expanded[n.id]) for (const k of childrenOf(nodes, n.id)) walk(k, depth + 1) }
   roots.forEach((r) => walk(r, 0))
@@ -118,7 +118,7 @@ export function GanttView({ project, nodes, sprints }: { project: Project; nodes
     const date = shiftDay(from, Math.floor((e.clientX - r.left) / dw))
     e.preventDefault()
     useContextMenuStore.getState().show({ x: e.clientX, y: e.clientY, title: format(parseISO(date), 'M월 d일'),
-      items: [{ icon: CalendarPlus, label: `새 루트 노드 (${format(parseISO(date), 'M/d')} 시작)`, run: () => actions.addRoot(date, project.id) }] })
+      items: [{ icon: CalendarPlus, label: `새 루트 노드 (${format(parseISO(date), 'M/d')} 시작)`, run: () => actions.addRoot(date, space.id) }] })
   }
   const allOpen = roots.every((r) => expanded[r.id])
   const toggleAll = () => nodes.filter((n) => childrenOf(nodes, n.id).length).forEach((n) => setExpanded(n.id, !allOpen))
@@ -162,7 +162,7 @@ export function GanttView({ project, nodes, sprints }: { project: Project; nodes
         <small className={s.sub}>{days.length}일 · 화면 너비 맞춤</small>
         <span style={{ flex: 1 }} />
         <Button size="sm" onClick={toggleAll}>{allOpen ? '모두 접기' : '모두 펼치기'}</Button>
-        <Button size="sm" variant="primary" icon={Plus} onClick={() => actions.addRoot(undefined, project.id)}>새 루트 노드</Button>
+        <Button size="sm" variant="primary" icon={Plus} onClick={() => actions.addRoot(undefined, space.id)}>새 루트 노드</Button>
       </div>
       <div ref={wrap} className={s.grid} style={{ '--dw': `${dw}px`, '--left': `${LEFT}px` } as CSSProperties}>
         <div className={s.headRow}>
@@ -212,8 +212,8 @@ export function GanttView({ project, nodes, sprints }: { project: Project; nodes
                     ? <button type="button" className={s.tog} aria-expanded={!!expanded[node.id]} aria-label={expanded[node.id] ? '접기' : '펼치기'}
                         onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); setExpanded(node.id, !expanded[node.id]) }}><ChevronRight size={14} /></button>
                     : <span className={s.togSpace} />}
-                  <i className={s.stDot} style={{ background: statusColor(project, node.statusId) }} />
-                  <b>{node.id}</b><span className={cx(s.title, isDone(project, node) && s.doneText)}>{node.title}</span>
+                  <i className={s.stDot} style={{ background: statusColor(space, node.stageId) }} />
+                  <b>{node.id}</b><span className={cx(s.title, isDone(space, node) && s.doneText)}>{node.title}</span>
                   {mine !== 'none' && mineRow && <span className={s.meTag}>나</span>}
                   <ThreadMark nodeId={node.id} />
                   {kids.length > 0 && <small className={s.kids}>{kids.length}</small>}
@@ -228,7 +228,7 @@ export function GanttView({ project, nodes, sprints }: { project: Project; nodes
                         data-hint={`${node.id} ${bs} ~ ${be}|보기 범위 밖 · 누르면 이 노드가 보이게 옮깁니다`}>{r0 <= 0 ? `← ${format(parseISO(be), 'M/d')} 마감` : `${format(parseISO(bs), 'M/d')} 시작 →`}</button>
                     )
                     const l = Math.max(0, l0), r = Math.min(tl, r0)
-                    return <Bar node={node} project={project} nodes={nodes} sprints={sprints} start={bs} due={be} left={l} width={r - l}
+                    return <Bar node={node} space={space} nodes={nodes} sprints={sprints} start={bs} due={be} left={l} width={r - l}
                       cutLeft={l0 < 0} cutRight={r0 > tl} onShow={(side) => showNode(node, side)} flash={flash === node.id} isParent={kids.length > 0} mine={mine !== 'none' && mineRow} onDrag={bars.start} />
                   })()
                     : <button type="button" className={s.noDate} style={{ left: Math.max(0, x(today)) }} onClick={() => actions.editPeriod(node.id)}>일정 없음 · 눌러서 기간 지정</button>}
@@ -236,7 +236,7 @@ export function GanttView({ project, nodes, sprints }: { project: Project; nodes
               </div>
             )
           })}
-          <button type="button" className={s.addRoot} onClick={() => actions.addRoot(undefined, project.id)}><Plus size={14} />새 루트 노드</button>
+          <button type="button" className={s.addRoot} onClick={() => actions.addRoot(undefined, space.id)}><Plus size={14} />새 루트 노드</button>
         </div>
       </div>
       <p className={s.hint}>💡 막대를 끌면 일정 이동(하위 함께) · 오른쪽 끝을 끌면 마감 변경 · 더블클릭 = 기간 편집 · 왼쪽 행을 끌면 순서·상위 변경 · 빈 곳 우클릭 = 그날 시작하는 새 노드 · 스프린트 띠 우클릭 = 스프린트 편집</p>
@@ -245,7 +245,7 @@ export function GanttView({ project, nodes, sprints }: { project: Project; nodes
 }
 
 interface BarProps {
-  node: Node; project: Project; nodes: Node[]; sprints: Sprint[]
+  node: Node; space: Space; nodes: Node[]; sprints: Sprint[]
   start: string; due: string; left: number; width: number; isParent: boolean; mine: boolean
   /** 보기 범위 밖으로 이어지는 쪽 */
   cutLeft?: boolean; cutRight?: boolean
@@ -257,15 +257,15 @@ interface BarProps {
 }
 
 /** 막대: 끌기 = 일정 이동(하위 함께), 오른쪽 끝 = 마감, 더블클릭 = 기간 편집, 클릭 = 미리보기. 상위는 꺾쇠 요약 막대 + 진행률 */
-function Bar({ node, project, nodes, sprints, start, due, left, width, isParent, mine, cutLeft, cutRight, onShow, flash, onDrag }: BarProps) {
+function Bar({ node, space, nodes, sprints, start, due, left, width, isParent, mine, cutLeft, cutRight, onShow, flash, onDrag }: BarProps) {
   const actions = useNodeActions()
-  const done = isDone(project, node)
-  const progress = progressOf(nodes, project, node.id)
-  const sp = sprintOf(sprints, { projectId: node.projectId, start })
+  const done = isDone(space, node)
+  const progress = progressOf(nodes, space, node.id)
+  const sp = sprintOf(sprints, { spaceId: node.spaceId, start })
   // 막대 색 = 상태 색 (칸반 카드·노드 칩과 같은 색)
   return (
     <NodeTarget nodeId={node.id} context="ganttBar" className={cx(s.bar, isParent && s.parentBar, done && s.barDone, mine && s.barMine, cutLeft && s.cutLeft, cutRight && s.cutRight, flash && s.barFlash)}
-      style={{ left, width: Math.max(width, 6), '--p': `${Math.round((progress ?? 0) * 100)}%`, '--c': statusColor(project, node.statusId) } as CSSProperties}
+      style={{ left, width: Math.max(width, 6), '--p': `${Math.round((progress ?? 0) * 100)}%`, '--c': statusColor(space, node.stageId) } as CSSProperties}
       extra={{ onPointerDown: (e: RPointerEvent<HTMLElement>) => onDrag(e, node, 'move'), onDoubleClick: () => actions.editPeriod(node.id), 'aria-label': `${node.id} ${start}~${due}${sp ? ` · ${sp.name}` : ''}` }}>
       {!isParent && done && <Check size={12} strokeWidth={3} className={s.doneIc} aria-hidden="true" />}
       {!isParent && <span className={s.barText}>{node.title}</span>}

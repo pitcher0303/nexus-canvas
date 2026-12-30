@@ -1,6 +1,6 @@
 // TodoTarget: Todo를 보여 주는 모든 요소의 래퍼. 클릭 = TodoPeek, 우클릭 = TodoContextMenu, 호버 = 안내
 import { createElement, useMemo, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
-import { useTodos } from '@/domain/api'
+import { useFocuses } from '@/domain/api'
 import { openMenu } from '@/shared/contextMenu'
 import { HINT_KEYS, useHintRef, type Hint } from '@/shared/hint'
 import { todoMenuItems } from './todoMenu'
@@ -19,7 +19,7 @@ export interface TodoTargetProps {
 }
 
 export function TodoTarget({ todoId, as = 'div', className, style, extra, children }: TodoTargetProps) {
-  const todo = (useTodos().data ?? []).find((t) => t.id === todoId)
+  const todo = (useFocuses().data ?? []).find((t) => t.id === todoId)
   const actions = useTodoActions()
   const hint = useMemo(() => ({ ...HINT, title: todo?.title ?? 'Todo' }), [todo?.title])
   const ref = useHintRef(hint)

@@ -10,17 +10,19 @@ export interface User {
 }
 
 /** color: 스테이지 관리에서 고른 색 (domain/statusColors 목록 중 하나. 없으면 순서에 따른 기본색) */
-export interface Status { id: Id; name: string; done?: boolean; color?: string }
-export interface Project {
+export interface Stage { id: Id; name: string; done?: boolean; color?: string }
+export interface Space {
   id: Id; key: string; name: string; desc: string
-  members: Id[]; pinned: boolean; statuses: Status[]
+  members: Id[]; pinned: boolean; stages: Stage[]
+  /** 보관된 스페이스는 읽기만 된다 (노드·대화 쓰기가 막힌다) */
+  archived?: boolean
 }
 
 export type Priority = 'high' | 'mid' | 'low'
 export interface Node {
-  id: string; projectId: Id; title: string; desc: string
+  id: string; spaceId: Id; title: string; desc: string
   parentId: string | null; order: number
-  statusId: Id; assigneeId: Id; priority: Priority
+  stageId: Id; assigneeId: Id; priority: Priority
   start: IsoDate | null; due: IsoDate | null
 }
 
@@ -30,10 +32,10 @@ export interface Activity {
   messageId?: Id; channelId?: Id; how?: '언급' | '첨부' | '원본 메시지' | '스레드' | '연결'
 }
 
-export interface Sprint { id: Id; projectId: Id; name: string; start: IsoDate; end: IsoDate }
+export interface Sprint { id: Id; spaceId: Id; name: string; start: IsoDate; end: IsoDate }
 
 export interface ChecklistItem { id: Id; text: string; done: boolean }
-export interface Todo {
+export interface Focus {
   id: Id; ownerId: Id; title: string; date: IsoDate; end: IsoDate | null; done: boolean; nodeIds: string[]
   /** 메모 (마크다운) */
   memo?: string
@@ -43,7 +45,7 @@ export interface Todo {
 
 export type ChannelType = 'self' | 'dm' | 'group' | 'channel' | 'thread'
 export interface Channel {
-  id: Id; type: ChannelType; projectId: Id | null; name: string; members: Id[]
+  id: Id; type: ChannelType; spaceId: Id | null; name: string; members: Id[]
   nodeId?: string; closed?: boolean
   unread: number; muted: boolean; hidden: boolean
 }

@@ -2,12 +2,12 @@
 import { CalendarDays, ChartGantt, ListChecks, MessageSquare, SquareKanban, Star, Zap, type LucideIcon } from 'lucide-react'
 import { createElement, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { projectColor } from '@/domain/projectColor'
+import { spaceColor } from '@/domain/spaceColor'
 import { AvatarStack, EmptyState, ProgressBar } from '@/design/display'
-import { useChannels, useMe, useNodes, useProjects, useSprints, useTodos, useUsers } from '@/domain/api'
+import { useChannels, useMe, useNodes, useSpaces, useSprints, useFocuses, useUsers } from '@/domain/api'
 import { isDone, sprintOf } from '@/domain/nodeRules'
 import { todoOn } from '@/domain/todoRules'
-import type { Project } from '@/domain/types'
+import type { Space } from '@/domain/types'
 import { NodeRow } from '@/features/node/NodeRow'
 import { OverdueToTodayButton, TodoRow } from '@/features/todo/TodoRow'
 import { shiftDay } from '@/features/schedule/ganttRange'
@@ -25,11 +25,11 @@ function Stat({ icon, color, label, value, sub }: { icon: LucideIcon; color: str
   )
 }
 
-export function ProjectSummary({ project: p }: { project: Project }) {
-  const color = projectColor(useProjects().data ?? [], p.id)
+export function SpaceSummary({ space: p }: { space: Space }) {
+  const color = spaceColor(useSpaces().data ?? [], p.id)
   const nodes = useNodes(p.id).data ?? []
   const sprints = useSprints(p.id).data ?? []
-  const todos = useTodos().data ?? []
+  const focuses = useFocuses().data ?? []
   const channels = useChannels().data ?? []
   const users = useUsers().data ?? []
   const me = useMe().data
@@ -38,11 +38,11 @@ export function ProjectSummary({ project: p }: { project: Project }) {
   const mine = nodes.filter((n) => n.assigneeId === me?.id && !done(n)).sort((a, b) => (a.due ?? '9').localeCompare(b.due ?? '9'))
   const soon = mine.filter((n) => n.due && n.due <= shiftDay(today, 2)).length   // 마감 임박 = 2일 이내(지난 것 포함)
   const ids = new Set(nodes.map((n) => n.id))
-  const todayTodos = todos.filter((t) => todoOn(t, today))
+  const todayTodos = focuses.filter((t) => todoOn(t, today))
   const sprint = sprints.find((sp) => today >= sp.start && today <= sp.end)
   const inSprint = sprint ? nodes.filter((n) => sprintOf(sprints, n)?.id === sprint.id) : []
   const sprintDone = inSprint.filter(done).length
-  const unread = channels.filter((c) => c.projectId === p.id).reduce((a, c) => a + c.unread, 0)
+  const unread = channels.filter((c) => c.spaceId === p.id).reduce((a, c) => a + c.unread, 0)
   const projTodos = todayTodos.filter((t) => !t.nodeIds.length || t.nodeIds.some((x) => ids.has(x)))
   return (
     <div className={s.sum} style={{ '--pc': color } as CSSProperties}>
@@ -60,7 +60,7 @@ export function ProjectSummary({ project: p }: { project: Project }) {
           <Link to="/focus" className={s.jump}><CalendarDays size={14} />포커스</Link>
           <Link to="/chat" className={s.jump}><MessageSquare size={14} />채팅</Link>
         </div>
-        <p className={s.counts}>노드 {nodes.length}개 · 완료 {nodes.filter(done).length}개 · 스테이지 {p.statuses.length}개</p>
+        <p className={s.counts}>노드 {nodes.length}개 · 완료 {nodes.filter(done).length}개 · 스테이지 {p.stages.length}개</p>
         {p.desc && <Markdown source={p.desc} />}
       </div>
       <div className={s.stats}>
@@ -75,7 +75,7 @@ export function ProjectSummary({ project: p }: { project: Project }) {
         <section className={s.card}><h3><span><Zap size={15} className={s.hZap} />스프린트</span> {sprint && <small>{sprint.name}</small>}</h3>{sprint
           ? <><ProgressBar value={inSprint.length ? sprintDone / inSprint.length : null} width={200} /><div className={s.rowsList}>{inSprint.map((n) => <NodeRow key={n.id} nodeId={n.id} />)}</div></>
           : <EmptyState text="진행 중인 스프린트가 없어요" />}</section>
-        <RecentChatCard projectId={p.id} />
+        <RecentChatCard spaceId={p.id} />
       </div>
     </div>
   )

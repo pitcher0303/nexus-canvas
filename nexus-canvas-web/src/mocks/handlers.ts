@@ -1,20 +1,21 @@
 // 가짜 API (MSW). 백엔드가 생기면 이 파일만 끄고 같은 경로를 Spring이 응답한다
 // 경로 규칙: /api/<자원>. 응답은 도메인 타입 그대로 (docs/nexus-canvas-web/old/react-spec/01-domain-types.md)
 import { http, HttpResponse, delay } from 'msw'
-import { ME, projects, sprints, users } from './seed/base'
+import { ME, spaces, sprints, users } from './seed/base'
 import { channels, messages, notifications } from './seed/chat'
 import { activityHandlers, linksOf } from './activity'
 import { chatHandlers } from './chatMutations'
 import { fileHandlers } from './files'
+import { toSpace } from '@/domain/wire'
 import { mutationHandlers, store } from './mutations'
 
 // 화면 확인용 지연 (로딩 상태가 보이도록 아주 짧게)
 const wait = () => delay(80)
 // 노드·Todo는 쓰기가 반영되는 store에서 읽는다
 const db = {
-  users, projects, sprints, channels, messages, notifications,
+  users, spaces, sprints, channels, messages, notifications,
   get nodes() { return store.nodes },
-  get todos() { return store.todos },
+  get focuses() { return store.focuses },
 }
 
 /** 테스트용: 사용자 태그를 처음으로 */
@@ -31,8 +32,9 @@ export const handlers = [
     await wait()
     const b = (await request.json()) as { loginId?: string; password?: string }
     const u = db.users.find((x) => x.loginId === b.loginId)
-    return u && b.password ? HttpResponse.json(u) : HttpResponse.json({ message: '로그인 실패' }, { status: 401 })
+    return u && b.password ? HttpResponse.json(u) : HttpResponse.json({ message: '아이디 또는 비밀번호가 맞지 않아요' }, { status: 401 })
   }),
+  http.post('/api/auth/logout', () => new HttpResponse(null, { status: 204 })),
   http.get('/api/me', async () => { await wait(); return HttpResponse.json(db.users.find((u) => u.id === ME)) }),
   // 내 태그 바꾸기: 앞의 # 떼고, 공백 정리, 중복 제거, 한 개 20자 · 최대 10개
   http.patch<never, { tags?: string[] }>('/api/me', async ({ request }) => {
@@ -47,19 +49,19 @@ export const handlers = [
     return HttpResponse.json(me)
   }),
   http.get('/api/users', async () => { await wait(); return HttpResponse.json(db.users) }),
-  http.get('/api/projects', async () => {
+  http.get('/api/spaces', async () => {
     await wait()
-    return HttpResponse.json(db.projects.filter((p) => p.members.includes(ME)))
+    return HttpResponse.json(db.spaces.filter((p) => p.members.includes(ME)).map(toSpace))
   }),
-  http.get('/api/projects/:pid/nodes', async ({ params }) => {
+  http.get('/api/spaces/:pid/nodes', async ({ params }) => {
     await wait()
-    return HttpResponse.json(db.nodes.filter((n) => n.projectId === params.pid))
+    return HttpResponse.json(db.nodes.filter((n) => n.spaceId === params.pid))
   }),
-  http.get('/api/projects/:pid/sprints', async ({ params }) => {
+  http.get('/api/spaces/:pid/sprints', async ({ params }) => {
     await wait()
-    return HttpResponse.json(db.sprints.filter((s) => s.projectId === params.pid))
+    return HttpResponse.json(db.sprints.filter((s) => s.spaceId === params.pid))
   }),
-  http.get('/api/todos', async () => { await wait(); return HttpResponse.json(db.todos.filter((t) => t.ownerId === ME)) }),
+  http.get('/api/focuses', async () => { await wait(); return HttpResponse.json(db.focuses.filter((t) => t.ownerId === ME)) }),
   http.get('/api/channels', async () => {
     await wait()
     // 숨긴 대화도 hidden: true로 함께 보낸다 (목록 맨 아래 "숨긴 대화"에서 다시 보이게 하려고)
