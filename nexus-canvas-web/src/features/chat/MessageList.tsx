@@ -7,7 +7,7 @@ import { Avatar } from '@/design/display'
 import { tagText } from '@/design/userTags'
 import { cx } from '@/design/cx'
 import { toast } from '@/design/toast'
-import { useChannels, useMe, useUsers } from '@/domain/api'
+import { useAllNodes, useChannels, useHasOlder, useMe, useUsers } from '@/domain/api'
 import { useChatActions } from '@/domain/chat'
 import { nodeIdsInText } from '@/domain/todoRules'
 import type { Message } from '@/domain/types'
@@ -46,18 +46,30 @@ export function MessageList({ messages, compact, room }: { messages: Message[]; 
   const me = useMe().data
   const nodes = useNodeActions()
   const channels = useChannels().data ?? []
+  const allNodes = useAllNodes()
+  const nodeKeyOf = (id: string) => allNodes.find((n) => n.id === id)?.key ?? id   // 화면에는 번호(NX-104)
   const todo = useTodoActions()
   const chat = useChatActions()
   const end = useRef<HTMLDivElement>(null)
   const box = useRef<HTMLDivElement>(null)
-  useEffect(() => { if (!room?.highlight) end.current?.scrollIntoView?.({ block: 'end' }) }, [messages.length, room?.highlight])
+  // 맨 아래 메시지가 바뀔 때만 아래로 (이전 메시지를 앞에 붙일 때는 보던 자리를 지킨다)
+  const lastId = useRef<string>(undefined)
+  useEffect(() => {
+    const last = messages.at(-1)?.id
+    const appended = last !== lastId.current
+    lastId.current = last
+    if (appended && !room?.highlight) end.current?.scrollIntoView?.({ block: 'end' })
+  }, [messages, room?.highlight])
+  // 한 방의 목록이면 더 오래된 메시지를 받아 올 수 있다 (서버는 한 번에 50개씩)
+  const channelId = room ? messages[0]?.channelId : undefined
+  const hasOlder = useHasOlder(channelId ?? '')
   useEffect(() => {
     if (!room?.highlight) return
     box.current?.querySelector(`[data-message="${room.highlight}"]`)?.scrollIntoView?.({ block: 'center' })
   }, [room?.highlight, messages.length])
   // 대화 속 노드를 누르면 스레드 / 상세 중 고른다
   const onNode = (id: string, e: MouseEvent<HTMLElement>) => useContextMenuStore.getState().show({
-    x: e.clientX, y: e.clientY + 6, title: id,
+    x: e.clientX, y: e.clientY + 6, title: nodeKeyOf(id),
     items: [{ icon: MessagesSquare, label: '스레드 열기', run: () => nodes.openThread(id) }, { icon: ExternalLink, label: '노드 상세', run: () => nodes.open(id) }],
   })
   const makeNode = (m: Message) => openDialog('nodeCreate', { title: mdPlain(m.text, 60), desc: `> ${m.text.replace(/\n/g, '\n> ')}`, spaceId: room?.spaceId ?? undefined })
@@ -77,8 +89,10 @@ export function MessageList({ messages, compact, room }: { messages: Message[]; 
 
   return (
     <div ref={box} className={cx(s.list, compact && s.compact)}>
+      {channelId && hasOlder && <button type="button" className={s.older} onClick={() => void chat.loadOlder(channelId)}>이전 메시지 더 보기</button>}
       {messages.map((m, i) => {
         if (m.userId === 'system') return <div key={m.id} className={s.system}>{m.text}</div>
+        if (m.deleted) return <div key={m.id} className={s.system} data-message={m.id}>삭제된 메시지입니다</div>
         const prev = messages[i - 1]
         const grouped = !!prev && prev.userId === m.userId && minute(prev.at) === minute(m.at) && !m.replyTo
         const user = users.find((u) => u.id === m.userId)
@@ -91,7 +105,7 @@ export function MessageList({ messages, compact, room }: { messages: Message[]; 
             {!grouped && !mine && <Avatar user={user ?? { name: '?', color: '#9ca3af' }} size={compact ? 26 : 32} />}
             <div className={s.bubbleCol}>
               {!grouped && <div className={s.who}>{!mine && <b>{user?.name ?? '알 수 없음'}</b>}{!mine && tagText(user) && <span className={s.whoTag} title={(user?.tags ?? []).map((t) => `#${t}`).join(' ')}>{tagText(user)}</span>}<time>{format(parseISO(m.at), 'HH:mm')}</time></div>}
-              {m.fromThreadNodeId && <div className={s.from}>{m.fromThreadNodeId} 스레드에서 보낸 답글</div>}
+              {m.fromThreadNodeId && <div className={s.from}>{nodeKeyOf(m.fromThreadNodeId)} 스레드에서 보낸 답글</div>}
               {m.sharedFrom && (
                 <div className={s.from}>
                   <Forward size={11} /> {users.find((u) => u.id === m.sharedFrom!.userId)?.name ?? ''}님의 메시지 공유 · {roomName(channels.find((c) => c.id === m.sharedFrom!.channelId), users, me?.id)} · {format(parseISO(m.sharedFrom.at), 'M/d HH:mm')}
@@ -99,7 +113,7 @@ export function MessageList({ messages, compact, room }: { messages: Message[]; 
               )}
               {orig && (
                 <button type="button" className={s.replyRef} onClick={() => flashMessage(box.current, orig.id)}>
-                  <b>{users.find((u) => u.id === orig.userId)?.name}</b> {mdPlain(orig.text, 40)}
+                  <b>{users.find((u) => u.id === orig.userId)?.name}</b> {orig.deleted ? '삭제된 메시지' : mdPlain(orig.text, 40)}
                 </button>
               )}
               <div className={cx(s.bubble, m.sharedFrom && s.shared)}>

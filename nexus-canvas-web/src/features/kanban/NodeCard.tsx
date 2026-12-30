@@ -56,7 +56,7 @@ export function NodeCard({ node, space, nodes, roots, mode, highlight, onDragSta
           <button type="button" className={cx(s.pin, pinned && s.pinOn)} aria-label={pinned ? '가족 강조 해제' : '가족 강조 고정'} aria-pressed={pinned}
             onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); void actions.toggleFamilyFocus(node.id) }}><Pin size={13} /></button>
         )}
-        <div className={s.cardTop}><b>{node.id}</b><PriorityTag priority={node.priority} />{isRoot && highlight === 'family' && <span className={s.rootTag}>대표</span>}</div>
+        <div className={s.cardTop}><b>{node.key}</b><PriorityTag priority={node.priority} />{isRoot && highlight === 'family' && <span className={s.rootTag}>대표</span>}</div>
         <div className={s.cardTitle}>{node.title}</div>
         <ProgressBar value={progressOf(nodes, space, node.id)} width={120} />
         <div className={s.cardMeta}>
@@ -86,7 +86,7 @@ function SubRows({ parentId, nodes, space, onDragStart, depth }: { parentId: str
           <NodeTarget nodeId={k.id} context="subRow" className={cx(s.subRow, isDone(space, k) && s.done)} style={{ paddingLeft: 8 + depth * 14 }}
             extra={{ onPointerDown: (e: PointerEvent<HTMLElement>) => onDragStart(e, k.id), 'data-card': k.id }}>
             <span className={s.dot} style={{ background: statusColor(space, k.stageId) }} title={st(k)?.name} />
-            <b>{k.id}</b><span className={s.subTitle}>{k.title}</span>
+            <b>{k.key}</b><span className={s.subTitle}>{k.title}</span>
           </NodeTarget>
           {childrenOf(nodes, k.id).length > 0 && <SubRows parentId={k.id} nodes={nodes} space={space} onDragStart={onDragStart} depth={depth + 1} />}
         </div>

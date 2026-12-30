@@ -2,9 +2,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { ChartGantt, CalendarDays, Check, CircleCheck, ExternalLink, Folder, Hash, House, LayoutTemplate, ListPlus, MessageSquare, MessagesSquare, PanelLeft, Pin, Plus, SquareKanban, Bell, CalendarArrowUp, type LucideIcon, User } from 'lucide-react'
 import { useNavigate } from 'react-router'
-import { api, useAllNodes, useChannels, useMe, useSpaces, useFocuses, useUsers } from '@/domain/api'
+import { searchMessages, useAllNodes, useChannels, useMe, useSpaces, useFocuses, useUsers } from '@/domain/api'
 import { spaceColor } from '@/domain/spaceColor'
-import type { Message } from '@/domain/types'
 import { statusColor } from '@/features/node/useNodeInfo'
 import { roomIcon, roomName } from '@/features/chat/room'
 import { useNodeActions } from '@/features/node/useNodeActions'
@@ -59,7 +58,7 @@ export function usePaletteItems(query: string): PaletteItem[] {
   const ta = useTodoActions()
   const ui = useUiStore.getState
   const searchMsgs = (scope === '$' || scope === '') && q.length >= 2
-  const msgs = useQuery({ queryKey: ['search', 'messages', q], queryFn: () => api<Message[]>(`/search/messages?q=${encodeURIComponent(q)}`), enabled: searchMsgs }).data ?? []
+  const msgs = useQuery({ queryKey: ['search', 'messages', q], queryFn: () => searchMessages(q), enabled: searchMsgs }).data ?? []
   const limit = scope ? 30 : 5
   const want = (s: string) => !scope || scope === s
   const projTag = (pid: string) => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ancestorsOf, createNode, merge, moveNode, progressOf, reopenStageId, setPeriod, setStage, sprintOf, wrapInParent } from './nodeRules'
+import { rankFromOrder } from './rankKey'
 import type { Node, Space } from './types'
 
 const space: Space = {
@@ -7,7 +8,7 @@ const space: Space = {
   stages: [{ id: 'todo', name: '할 일' }, { id: 'doing', name: '진행 중' }, { id: 'done', name: '완료', done: true }],
 }
 const n = (id: string, parentId: string | null, stageId: string, order: number, start: string | null = null, due: string | null = null): Node =>
-  ({ id, spaceId: 'p1', title: id, desc: '', parentId, order, stageId, assigneeId: 'u1', priority: 'mid', start, due })
+  ({ id, key: id, number: Number(id.split('-')[1]), spaceId: 'p1', title: id, desc: '', parentId, rank: rankFromOrder(order), stageId, assigneeId: 'u1', priority: 'mid', start, due })
 
 // A(완료) ─ B(완료) ─ C(완료), A ─ D(완료)
 const tree = () => [n('NX-1', null, 'done', 0, '2025-03-01', '2025-03-20'), n('NX-2', 'NX-1', 'done', 0, '2025-03-03', '2025-03-10'),
@@ -37,7 +38,10 @@ describe('재오픈 규칙', () => {
     const nodes = [...tree(), n('NX-9', null, 'doing', 1)]
     const r = moveNode(nodes, space, 'NX-9', 'NX-4', true)!
     expect(ids(r.reopened)).toEqual(['NX-1'])
-    expect(r.updated.find((x) => x.id === 'NX-9')).toMatchObject({ parentId: 'NX-1', order: 2 })
+    const moved = r.updated.find((x) => x.id === 'NX-9')!
+    expect(moved.parentId).toBe('NX-1')
+    expect(moved.rank > nodes.find((x) => x.id === 'NX-4')!.rank).toBe(true)   // NX-4 뒤
+    expect(ids(r.updated)).toEqual(['NX-1', 'NX-9'])   // 옮긴 노드 하나와 다시 열린 상위만 바뀐다 (형제 순서는 다시 쓰지 않는다)
   })
 
   it('자기 하위로는 옮길 수 없다', () => {
@@ -66,8 +70,9 @@ describe('기간', () => {
 
   it('새 노드는 기간이 없으면 기준 노드의 기간을 물려받는다', () => {
     const r = createNode(tree(), space, { spaceId: 'p1', title: '형제', assigneeId: 'u1', parentId: 'NX-1', near: { id: 'NX-2', after: false } })
-    expect(r.created).toMatchObject({ start: '2025-03-03', due: '2025-03-10', order: 0 })
-    expect(r.updated.find((x) => x.id === 'NX-2')?.order).toBe(1)
+    expect(r.created).toMatchObject({ start: '2025-03-03', due: '2025-03-10' })
+    expect(r.created.rank < tree().find((x) => x.id === 'NX-2')!.rank).toBe(true)   // NX-2 앞
+    expect(r.updated.find((x) => x.id === 'NX-2')).toBeUndefined()   // 형제는 그대로
   })
 })
 

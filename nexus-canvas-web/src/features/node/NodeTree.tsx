@@ -32,7 +32,7 @@ function Branch({ node, currentId, nodes, space, rootId }: TreeProps & { node: N
           ? <button type="button" className={s.tog} aria-expanded={open} aria-label={open ? '접기' : '펼치기'}
               onClick={(e) => { e.stopPropagation(); setOpen(!open) }}><ChevronRight size={14} /></button>
           : <span className={s.togSpace} />}
-        <b>{node.id}</b><span className={s.rowTitle}>{node.title}</span><ThreadMark nodeId={node.id} size={12} />
+        <b>{node.key}</b><span className={s.rowTitle}>{node.title}</span><ThreadMark nodeId={node.id} size={12} />
         <ProgressBar value={progressOf(nodes, space, node.id)} width={48} />
         <StatusBadge name={st?.name ?? node.stageId} color={statusColor(space, node.stageId)} />
         <span onClick={(e) => e.stopPropagation()}><IconButton icon={Plus} size="sm" label="하위 노드 추가" onClick={() => actions.addChild(node.id)} /></span>

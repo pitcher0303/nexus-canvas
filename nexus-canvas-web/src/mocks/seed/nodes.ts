@@ -1,3 +1,4 @@
+import { rankFromOrder } from '@/domain/rankKey'
 import type { Node, Priority, Focus } from '@/domain/types'
 import { d, ME } from './base'
 
@@ -42,8 +43,9 @@ const rows: Row[] = [
   ['PAY-2', 'p3', '결재 상세 · 의견 작성', 'PAY-1', 'todo', 'u1', 2, 9, 'mid'],
   ['PAY-3', 'p3', '결재 푸시 알림', null, 'todo', 'u2', 10, 24, 'mid'],
 ]
+// 가짜 API는 내부 ID를 번호(key)와 같게 둔다. 순서 키는 행 순서에서 만든다 (서버 마이그레이션과 같은 방식)
 export const nodes: Node[] = rows.map(([id, spaceId, title, parentId, stageId, assigneeId, s, e, priority, desc], order) => ({
-  id, spaceId, title, parentId, stageId, assigneeId, priority, desc: desc ?? '', order,
+  id, key: id, number: Number(id.split('-')[1]), spaceId, title, parentId, stageId, assigneeId, priority, desc: desc ?? '', rank: rankFromOrder(order),
   start: s === null ? null : d(s), due: e === null ? null : d(e),
 }))
 

@@ -43,7 +43,7 @@ export function NodePicker({ value, onChange, spaceId }: NodePickerProps) {
                   <div key={n.id} role="option" aria-selected={on} tabIndex={0} className={cx(s.opt, on && s.on)}
                     style={{ paddingLeft: 8 + (query ? 0 : ancestorsOf(all, n.id).length * 16) }}
                     onClick={() => toggle(n.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(n.id) } }}>
-                    <span className={s.box}>{on && <Check size={12} />}</span><b>{n.id}</b><span className={s.title}>{n.title}</span>
+                    <span className={s.box}>{on && <Check size={12} />}</span><b>{n.key}</b><span className={s.title}>{n.title}</span>
                   </div>
                 )
               })}

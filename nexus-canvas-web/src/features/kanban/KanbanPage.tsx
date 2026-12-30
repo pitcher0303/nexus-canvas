@@ -46,7 +46,7 @@ export function KanbanPage() {
   }))
   const lanes: BoardLane[] = groupBy === 'status' ? [{ key: '', title: '', columns: cols(visible) }]
     : groupBy === 'assignee' ? members.map((u) => ({ key: u.id, title: u.name, columns: cols(visible.filter((n) => n.assigneeId === u.id)) }))
-    : roots.map((r) => ({ key: r.id, title: `${r.id} ${r.title}`, columns: cols(visible.filter((n) => rootOf(nodes, n.id)?.id === r.id)) }))
+    : roots.map((r) => ({ key: r.id, title: `${r.key} ${r.title}`, columns: cols(visible.filter((n) => rootOf(nodes, n.id)?.id === r.id)) }))
 
   const onDrop = (id: string, stageId: string, lane: string) => {
     const n = nodes.find((x) => x.id === id)

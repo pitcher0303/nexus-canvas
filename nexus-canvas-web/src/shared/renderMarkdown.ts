@@ -7,26 +7,34 @@ const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 /** 앞 글자가 영문·숫자·점이면 이메일·주소의 일부로 보고 건너뛴다 */
 const glued = (tokens: { raw: string }[]) => /[\w.]$/.test(tokens.at(-1)?.raw ?? '')
 
-export interface MarkdownOptions { plain?: boolean; meName?: string }
+/** meName = 내 이름(손으로 친 @이름과 맞춘다), meId = 내 사용자 ID(@[이름](ID)와 맞춘다) */
+export interface MarkdownOptions { plain?: boolean; meName?: string; meId?: string }
 
-function build({ plain, meName }: MarkdownOptions) {
+function build({ plain, meName, meId }: MarkdownOptions) {
   const nodeRef: TokenizerAndRendererExtension = {
     name: 'nodeRef', level: 'inline',
-    start: (src) => src.match(/#[A-Z]+-\d/)?.index,
+    start: (src) => src.match(/#(?:\[[A-Z]+-\d+\]\(|[A-Z]+-\d)/)?.index,
     tokenizer(src, tokens) {
+      // 서버가 저장하는 꼴 #[NX-104](노드 ID): 번호는 글자로, ID는 눌렀을 때 쓴다. 손으로 친 #NX-104(번호만)도 읽는다
+      const b = /^#\[([A-Z]+-\d+)\]\(([^)\s]+)\)/.exec(src)
+      if (b && !glued(tokens)) return { type: 'nodeRef', raw: b[0], key: b[1], id: b[2] }
       const m = /^#([A-Z]+-\d+)/.exec(src)
-      if (m && !glued(tokens)) return { type: 'nodeRef', raw: m[0], id: m[1] }
+      if (m && !glued(tokens)) return { type: 'nodeRef', raw: m[0], key: m[1], id: null }
     },
-    renderer: (t) => (plain ? `<b class="md-tid">${esc(t.id)}</b>` : `<span class="md-node" data-node="${esc(t.id)}">${esc(t.id)}</span>`),
+    renderer: (t) => (plain ? `<b class="md-tid">${esc(t.key)}</b>`
+      : `<span class="md-node" data-node="${esc(t.id ?? t.key)}"${t.id ? '' : ` data-node-key="${esc(t.key)}"`}>${esc(t.key)}</span>`),
   }
   const mention: TokenizerAndRendererExtension = {
     name: 'mention', level: 'inline',
-    start: (src) => src.match(/@[가-힣A-Za-z]/)?.index,
+    start: (src) => src.match(/@(?:\[[^\]\n]+\]\(|[가-힣A-Za-z])/)?.index,
     tokenizer(src, tokens) {
+      // 서버가 저장하는 꼴 @[이름](사용자 ID). 손으로 친 @이름도 읽는다
+      const b = /^@\[([^\]\n]+)\]\(([^)\s]+)\)/.exec(src)
+      if (b && !glued(tokens)) return { type: 'mention', raw: b[0], name: b[1], userId: b[2] }
       const m = /^@([가-힣A-Za-z]+)/.exec(src)
-      if (m && !glued(tokens)) return { type: 'mention', raw: m[0], name: m[1] }
+      if (m && !glued(tokens)) return { type: 'mention', raw: m[0], name: m[1], userId: null }
     },
-    renderer: (t) => `<span class="md-mention${t.name === meName ? ' md-me' : ''}" data-mention="${esc(t.name)}">@${esc(t.name)}</span>`,
+    renderer: (t) => `<span class="md-mention${t.name === meName || (meId && t.userId === meId) ? ' md-me' : ''}" data-mention="${esc(t.name)}">@${esc(t.name)}</span>`,
   }
   return new Marked({
     gfm: true, breaks: true, async: false,
@@ -43,7 +51,7 @@ DOMPurify.addHook('afterSanitizeAttributes', (node) => {
 const cache = new Map<string, Marked>()
 
 export function renderMarkdown(src: string, opts: MarkdownOptions = {}) {
-  const key = `${opts.plain ? 1 : 0}|${opts.meName ?? ''}`
+  const key = `${opts.plain ? 1 : 0}|${opts.meName ?? ''}|${opts.meId ?? ''}`
   let md = cache.get(key)
   if (!md) { md = build(opts); cache.set(key, md) }
   const html = md.parse(src) as string

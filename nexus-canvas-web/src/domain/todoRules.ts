@@ -11,8 +11,16 @@ export const todoOn = (t: Focus, day: IsoDate) => day >= t.date && day <= todoEn
 /** 끝난 날이 오늘보다 앞인 미완료 Todo */
 export const isOverdue = (t: Focus, today: IsoDate) => !t.done && todoEnd(t) < today
 
-/** 제목 속 #노드ID 를 찾는다 ('#NX-12 확인' → ['NX-12']) */
-export const nodeIdsInText = (text: string) => [...new Set([...text.matchAll(/(?:^|[^\w.])#([A-Z]+-\d+)/g)].map((m) => m[1]!))]
+/**
+ * 글 속 #노드 참조를 찾는다. 서버가 저장하는 꼴 '#[NX-12](노드 ID)'는 ID를, 손으로 친 '#NX-12'는 번호를 돌려준다
+ * ('#NX-12 확인' → ['NX-12']). 번호는 노드 ID로 바꿔 서버에 보낸다 (api.ts의 nodeIdByKey)
+ */
+export const nodeIdsInText = (text: string) => [...new Set([
+  ...[...text.matchAll(/(?:^|[^\w.])#\[[A-Z]+-\d+\]\(([^)\s]+)\)/g)].map((m) => m[1]!),
+  ...[...text.matchAll(/(?:^|[^\w.])#([A-Z]+-\d+)/g)].map((m) => m[1]!),
+])]
+/** 노드 번호 꼴(NX-12)인가. 서버가 정한 노드 ID는 이 꼴이 아니다 */
+export const isNodeKey = (s: string) => /^[A-Z]+-\d+$/.test(s)
 
 export interface NewTodoInput { title: string; date: IsoDate; end?: IsoDate | null; nodeIds?: string[] }
 export interface AddResult { todo: Focus; duplicated: boolean }

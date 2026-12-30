@@ -66,7 +66,7 @@ export function WeekRow(p: Props) {
         return (
           <NodeTarget key={`n-${x.id}`} nodeId={x.id} context="calendarBar" className={cx(cls, p.isDoneNode(n) && s.barDone)}
             style={{ ...style, '--c': p.colorOf(n) } as CSSProperties} extra={{ onPointerDown: down, 'data-cal-bar': '' }}>
-            <b>{n.id}</b><span className={s.barTitle}>{n.title}</span>
+            <b>{n.key}</b><span className={s.barTitle}>{n.title}</span>
             {!x.cutEnd && n.due && <Flag size={11} className={s.flag} />}
             {u && <Avatar user={u} size={16} />}
           </NodeTarget>

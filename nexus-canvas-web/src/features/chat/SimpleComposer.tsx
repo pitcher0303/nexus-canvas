@@ -40,7 +40,7 @@ export function SimpleComposer({ onSend, placeholder = '메시지 입력 (Enter 
   const canSend = !disabled && !up.busy && (!!text.trim() || up.files.length > 0)
   const submit = () => {
     if (!canSend) return
-    void onSend(text.trim(), up.files)
+    void onSend(m.finalize(text.trim()), up.files)
     setText(''); m.reset(); up.clear()
   }
   const attach = (

@@ -137,7 +137,7 @@ export function GanttView({ space, nodes, sprints }: { space: Space; nodes: Node
     const l = Math.max(0, x(s0)), r = Math.min(tl, x(e0) + dw)
     if (r <= 0 || l >= tl) return []
     return [{ id: node.id, top: i * ROW + 2, height: (j - i + 1) * ROW - 4, left: l - 4, width: r - l + 8, color: familyColor(roots, node.id),
-      label: `${node.id} 하위 ${descendantsOf(nodes, node.id).length}개 · ${format(parseISO(s0), 'M/d')}~${format(parseISO(e0), 'M/d')}` }]
+      label: `${node.key} 하위 ${descendantsOf(nodes, node.id).length}개 · ${format(parseISO(s0), 'M/d')}~${format(parseISO(e0), 'M/d')}` }]
   })
 
   return (
@@ -213,7 +213,7 @@ export function GanttView({ space, nodes, sprints }: { space: Space; nodes: Node
                         onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); setExpanded(node.id, !expanded[node.id]) }}><ChevronRight size={14} /></button>
                     : <span className={s.togSpace} />}
                   <i className={s.stDot} style={{ background: statusColor(space, node.stageId) }} />
-                  <b>{node.id}</b><span className={cx(s.title, isDone(space, node) && s.doneText)}>{node.title}</span>
+                  <b>{node.key}</b><span className={cx(s.title, isDone(space, node) && s.doneText)}>{node.title}</span>
                   {mine !== 'none' && mineRow && <span className={s.meTag}>나</span>}
                   <ThreadMark nodeId={node.id} />
                   {kids.length > 0 && <small className={s.kids}>{kids.length}</small>}
@@ -225,7 +225,7 @@ export function GanttView({ space, nodes, sprints }: { space: Space; nodes: Node
                     const l0 = x(bs), r0 = x(be) + dw
                     if (r0 <= 0 || l0 >= tl) return (
                       <button type="button" className={cx(s.offRange, r0 <= 0 ? s.offLeft : s.offRight)} onClick={() => showNode(node, r0 <= 0 ? 'end' : 'start')}
-                        data-hint={`${node.id} ${bs} ~ ${be}|보기 범위 밖 · 누르면 이 노드가 보이게 옮깁니다`}>{r0 <= 0 ? `← ${format(parseISO(be), 'M/d')} 마감` : `${format(parseISO(bs), 'M/d')} 시작 →`}</button>
+                        data-hint={`${node.key} ${bs} ~ ${be}|보기 범위 밖 · 누르면 이 노드가 보이게 옮깁니다`}>{r0 <= 0 ? `← ${format(parseISO(be), 'M/d')} 마감` : `${format(parseISO(bs), 'M/d')} 시작 →`}</button>
                     )
                     const l = Math.max(0, l0), r = Math.min(tl, r0)
                     return <Bar node={node} space={space} nodes={nodes} sprints={sprints} start={bs} due={be} left={l} width={r - l}
@@ -266,16 +266,16 @@ function Bar({ node, space, nodes, sprints, start, due, left, width, isParent, m
   return (
     <NodeTarget nodeId={node.id} context="ganttBar" className={cx(s.bar, isParent && s.parentBar, done && s.barDone, mine && s.barMine, cutLeft && s.cutLeft, cutRight && s.cutRight, flash && s.barFlash)}
       style={{ left, width: Math.max(width, 6), '--p': `${Math.round((progress ?? 0) * 100)}%`, '--c': statusColor(space, node.stageId) } as CSSProperties}
-      extra={{ onPointerDown: (e: RPointerEvent<HTMLElement>) => onDrag(e, node, 'move'), onDoubleClick: () => actions.editPeriod(node.id), 'aria-label': `${node.id} ${start}~${due}${sp ? ` · ${sp.name}` : ''}` }}>
+      extra={{ onPointerDown: (e: RPointerEvent<HTMLElement>) => onDrag(e, node, 'move'), onDoubleClick: () => actions.editPeriod(node.id), 'aria-label': `${node.key} ${start}~${due}${sp ? ` · ${sp.name}` : ''}` }}>
       {!isParent && done && <Check size={12} strokeWidth={3} className={s.doneIc} aria-hidden="true" />}
       {!isParent && <span className={s.barText}>{node.title}</span>}
       {mine && <span className={s.meTag}>나</span>}
       {/* 마감이 보기 범위 밖이면 끝 손잡이 대신 이어짐 화살표 */}
       {cutRight
-        ? <button type="button" className={s.cont} aria-label={`${node.id} 마감 쪽 보기`} data-hint="마감 쪽 보기|누르면 마감일이 보이게 옮깁니다"
+        ? <button type="button" className={s.cont} aria-label={`${node.key} 마감 쪽 보기`} data-hint="마감 쪽 보기|누르면 마감일이 보이게 옮깁니다"
             onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onShow?.('end') }}>›</button>
         : <span className={s.handle} onPointerDown={(e) => onDrag(e, node, 'end')} aria-hidden="true" />}
-      {cutLeft && <button type="button" className={cx(s.cont, s.contLeft)} aria-label={`${node.id} 시작 쪽 보기`} data-hint="시작 쪽 보기|누르면 시작일이 보이게 옮깁니다"
+      {cutLeft && <button type="button" className={cx(s.cont, s.contLeft)} aria-label={`${node.key} 시작 쪽 보기`} data-hint="시작 쪽 보기|누르면 시작일이 보이게 옮깁니다"
         onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onShow?.('start') }}>‹</button>}
       {isParent && <span className={cx(s.barLabel, done && s.labelDone)}>{done && '✓ '}{node.title}{done ? ' · 완료' : progress !== null && ` · ${Math.round(progress * 100)}%`}</span>}
     </NodeTarget>

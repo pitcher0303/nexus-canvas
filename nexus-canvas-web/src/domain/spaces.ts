@@ -1,12 +1,9 @@
 // 스페이스 쓰기 동작: 만들기 · 즐겨찾기/이름/설명 · 멤버(초대·내보내기, 되돌리기)
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/design/toast'
-import { ApiError, qk, send } from './api'
+import { ApiError, errorText, qk, send } from './api'
 import type { Space } from './types'
 import { fromSpace, type SpaceDto } from './wire'
-
-/** 서버가 준 사람이 읽을 문장(400·403·409). 서버에 닿지 못했거나 500이면 기본 문장 */
-export const errorText = (e: unknown, fallback: string) => (e instanceof ApiError && e.status < 500 ? e.message : fallback)
 
 export function useSpaceActions() {
   const qc = useQueryClient()

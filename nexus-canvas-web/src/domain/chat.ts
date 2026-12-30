@@ -1,8 +1,9 @@
 // 채팅 쓰기 동작 (보내기 · 스레드 찾기/만들기 · 읽음 · 스레드 종료). 화면은 이 훅만 쓴다
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/design/toast'
-import { qk, refreshNodeFiles, send, useMe } from './api'
+import { errorText, fetchMessagePage, qk, refreshNodeFiles, send, useMe } from './api'
 import type { Channel, FileRef, Message, Notification } from './types'
+import { fromChannel, fromMessage, type ChannelDto, type MessageDto, type OpenedDto } from './wire'
 
 export function useChatActions() {
   const qc = useQueryClient()
@@ -19,23 +20,40 @@ export function useChatActions() {
       await qc.cancelQueries({ queryKey: qk.messages(channelId) })
       qc.setQueryData<Message[]>(qk.messages(channelId), (old) => [...(old ?? []), tmp])
       try {
-        const msg = await send<Message>('POST', `/channels/${channelId}/messages`, { text, ...opts })
-        qc.setQueryData<Message[]>(qk.messages(channelId), (old) => (old ?? []).map((m) => (m.id === tmp.id ? msg : m)))
+        const body = { text, replyTo: opts.replyTo ?? null, alsoTo: opts.alsoTo ?? null, fileIds: (opts.files ?? []).map((f) => f.id) }
+        const msg = fromMessage(await send<MessageDto>('POST', `/channels/${channelId}/messages`, body))
+        // 실시간(STOMP)으로 먼저 도착한 같은 메시지가 있으면 겹치지 않게 임시 글만 바꾼다
+        qc.setQueryData<Message[]>(qk.messages(channelId), (old) => {
+          const rest = (old ?? []).filter((m) => m.id !== msg.id)
+          return rest.map((m) => (m.id === tmp.id ? msg : m))
+        })
         if (opts.alsoTo) void qc.invalidateQueries({ queryKey: qk.messages(opts.alsoTo) })
         // 파일이 붙은 메시지는 언급한 노드의 첨부 파일에도 보이므로 노드 첨부 수·목록을 다시 받는다
         if (msg.files.length) refreshNodeFiles(qc)
         return msg
-      } catch {
+      } catch (e) {
         qc.setQueryData<Message[]>(qk.messages(channelId), (old) => (old ?? []).filter((m) => m.id !== tmp.id))
-        toast('메시지를 보내지 못했어요', { kind: 'warn' })
+        toast(errorText(e, '메시지를 보내지 못했어요'), { kind: 'warn' })
         return undefined
       }
+    },
+    /** 더 오래된 메시지를 앞에 붙인다 (맨 위로 올렸을 때). 붙인 개수를 돌려준다 */
+    async loadOlder(channelId: string) {
+      const first = qc.getQueryData<Message[]>(qk.messages(channelId))?.find((m) => !m.id.startsWith('tmp-'))
+      if (!first) return 0
+      const page = await fetchMessagePage(channelId, first.id)
+      qc.setQueryData<Message[]>(qk.messages(channelId), (old) => {
+        const have = new Set((old ?? []).map((m) => m.id))
+        return [...page.messages.filter((m) => !have.has(m.id)), ...(old ?? [])]
+      })
+      qc.setQueryData(qk.hasOlder(channelId), page.hasNext)
+      return page.messages.length
     },
     /** 노드 스레드 채널 (없으면 서버가 만든다) */
     async ensureThread(nodeId: string) {
       const cached = qc.getQueryData<Channel[]>(qk.channels)?.find((c) => c.type === 'thread' && c.nodeId === nodeId)
       if (cached) return cached
-      const ch = await send<Channel>('POST', `/threads/${nodeId}`)
+      const ch = fromChannel((await send<OpenedDto>('POST', `/threads/${nodeId}`)).channel)
       // 진행 중이던 목록 조회(새 스레드가 없는 옛 목록)가 늦게 도착해 덮어쓰지 않게 먼저 멈춘다
       await qc.cancelQueries({ queryKey: qk.channels })
       setChannel(ch)
@@ -49,37 +67,43 @@ export function useChatActions() {
       await send('POST', `/channels/${channelId}/read`).catch(() => undefined)
     },
     async setThreadClosed(channelId: string, closed: boolean) {
-      const ch = await send<Channel>('POST', `/channels/${channelId}/closed`, { closed })
+      const ch = fromChannel(await send<ChannelDto>('POST', `/channels/${channelId}/closed`, { closed }))
       setChannel(ch)
       void qc.invalidateQueries({ queryKey: qk.messages(channelId) })
     },
     async createRoom(input: { type: 'dm' | 'group' | 'channel'; name?: string; members: string[]; spaceId?: string | null }) {
-      try { const ch = await send<Channel>('POST', '/channels', input); setChannel(ch); return ch }
-      catch { toast('대화방을 만들지 못했어요', { kind: 'warn' }); return undefined }
+      try {
+        const body = { type: input.type.toUpperCase(), name: input.name, memberIds: input.members, spaceId: input.spaceId }
+        const ch = fromChannel((await send<OpenedDto>('POST', '/channels', body)).channel)
+        setChannel(ch); return ch
+      } catch (e) { toast(errorText(e, '대화방을 만들지 못했어요'), { kind: 'warn' }); return undefined }
     },
     async updateRoom(id: string, fields: Partial<Pick<Channel, 'name' | 'muted' | 'hidden'>>) {
       await qc.cancelQueries({ queryKey: qk.channels })
       const old = qc.getQueryData<Channel[]>(qk.channels)?.find((c) => c.id === id)
       if (old) setChannel({ ...old, ...fields })
-      try { const ch = await send<Channel>('PATCH', `/channels/${id}`, fields); if (ch.hidden) void qc.invalidateQueries({ queryKey: qk.channels }); else setChannel(ch) }
-      catch { if (old) setChannel(old); toast('저장하지 못했어요', { kind: 'warn' }) }
+      try { const ch = fromChannel(await send<ChannelDto>('PATCH', `/channels/${id}`, fields)); if (ch.hidden) void qc.invalidateQueries({ queryKey: qk.channels }); else setChannel(ch) }
+      catch (e) { if (old) setChannel(old); toast(errorText(e, '저장하지 못했어요'), { kind: 'warn' }) }
     },
     async setRoomMembers(id: string, members: string[]) {
       try {
-        const ch = await send<Channel>('PUT', `/channels/${id}/members`, { members })
+        // 나를 뺀 목록이면 서버는 본문 없이 204를 준다 (방에서 나감)
+        const dto = await send<ChannelDto | undefined>('PUT', `/channels/${id}/members`, { memberIds: members })
+        if (!dto) { void qc.invalidateQueries({ queryKey: qk.channels }); return undefined }
+        const ch = fromChannel(dto)
         if (me && !ch.members.includes(me.id)) void qc.invalidateQueries({ queryKey: qk.channels }); else setChannel(ch)
         void qc.invalidateQueries({ queryKey: qk.messages(id) })
         return ch
-      } catch { toast('멤버를 바꾸지 못했어요', { kind: 'warn' }); return undefined }
+      } catch (e) { toast(errorText(e, '멤버를 바꾸지 못했어요'), { kind: 'warn' }); return undefined }
     },
     /** 다른 대화방에 공유: 원글은 그대로, 그 방에 "공유한 메시지"가 하나 생긴다 */
     async shareMessage(m: Message, to: string) {
       try {
-        const copy = await send<Message>('POST', `/messages/${m.id}/share`, { to })
+        const copy = fromMessage(await send<MessageDto>('POST', `/messages/${m.id}/share`, { to }))
         void qc.invalidateQueries({ queryKey: qk.messages(to) })
         return copy
-      } catch {
-        toast('메시지를 공유하지 못했어요', { kind: 'warn' })
+      } catch (e) {
+        toast(errorText(e, '메시지를 공유하지 못했어요'), { kind: 'warn' })
         return undefined
       }
     },
@@ -90,14 +114,15 @@ export function useChatActions() {
         qc.setQueryData<Message[]>(qk.messages(m.channelId), (old) => (old ?? []).map((x) => (x.id === m.id ? { ...x, linkedNodeIds: ids } : x)))
         void qc.invalidateQueries({ queryKey: ['nodes'] })   // 노드 활동(연결된 대화) 다시 읽기
         return ids
-      } catch {
-        toast('노드에 연결하지 못했어요', { kind: 'warn' })
+      } catch (e) {
+        toast(errorText(e, '노드에 연결하지 못했어요'), { kind: 'warn' })
         return undefined
       }
     },
     async deleteMessage(channelId: string, messageId: string) {
-      qc.setQueryData<Message[]>(qk.messages(channelId), (old) => (old ?? []).filter((m) => m.id !== messageId))
-      await send('DELETE', `/messages/${messageId}`).catch(() => { toast('메시지를 지우지 못했어요', { kind: 'warn' }); void qc.invalidateQueries({ queryKey: qk.messages(channelId) }) })
+      // 서버는 지운 메시지를 "삭제된 메시지"로 남긴다 (답장·공유가 가리키는 원글이 사라지지 않게)
+      qc.setQueryData<Message[]>(qk.messages(channelId), (old) => (old ?? []).map((m) => (m.id === messageId ? { ...m, text: '', files: [], deleted: true } : m)))
+      await send('DELETE', `/messages/${messageId}`).catch((e: unknown) => { toast(errorText(e, '메시지를 지우지 못했어요'), { kind: 'warn' }); void qc.invalidateQueries({ queryKey: qk.messages(channelId) }) })
     },
     async readNotification(id: string | 'all') {
       const list = await send<Notification[]>('POST', `/notifications/${id}/read`)

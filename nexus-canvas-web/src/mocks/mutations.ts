@@ -5,7 +5,7 @@ import { createNode, isDone, merge, moveNode, setPeriod, setStage, sprintOf, wra
 import { STATUS_COLORS } from '@/domain/statusColors'
 import { addTodo, moveTodo, overdueToToday } from '@/domain/todoRules'
 import type { Node, Sprint, Focus } from '@/domain/types'
-import { toSpace } from '@/domain/wire'
+import { toChanges, toFocusDto, toNodeDto, toSpace } from '@/domain/wire'
 import { logActivity } from './activity'
 import { iso, ME, spaces, sprints, today, users } from './seed/base'
 import { channels } from './seed/chat'
@@ -49,27 +49,27 @@ export const mutationHandlers = [
     const p = node && spaceOf(node.spaceId)
     if (!node || !p) return bad('없는 노드', 404)
     const { stageId, ...fields } = body
-    let changed: Node[] = [{ ...node, ...fields }]
-    if (stageId && stageId !== node.stageId) changed = setStage(merge(store.nodes, changed), p, node.id, stageId).updated
+    let changed: Node[] = [{ ...node, ...fields }], reopened: Node[] = []
+    if (stageId && stageId !== node.stageId) ({ updated: changed, reopened } = setStage(merge(store.nodes, changed), p, node.id, stageId))
     const stName = (id: string) => p.stages.find((x) => x.id === id)?.name ?? id
     if (stageId && stageId !== node.stageId) logActivity(node.id, `상태를 ${stName(node.stageId)} → ${stName(stageId)}(으)로 바꿨습니다`)
     if (fields.assigneeId && fields.assigneeId !== node.assigneeId) logActivity(node.id, `담당자를 ${users.find((u) => u.id === fields.assigneeId)?.name ?? fields.assigneeId}님으로 바꿨습니다`)
-    return HttpResponse.json(save(changed))
+    return HttpResponse.json(toChanges({ updated: save(changed), reopened }))
   }),
   http.put<{ id: string }, PeriodBody>('/api/nodes/:id/period', async ({ params, request }) => {
     await wait()
     const { start, due, withChildren } = await request.json()
     if (!nodeById(params.id)) return bad('없는 노드', 404)
-    return HttpResponse.json(save(setPeriod(store.nodes, params.id, start, due, withChildren)))
+    return HttpResponse.json(toChanges({ updated: save(setPeriod(store.nodes, params.id, start, due, withChildren)), reopened: [] }))
   }),
-  // 노드 만들기. 응답 = { created, updated, reopened }
-  http.post<never, NewNodeInput>('/api/nodes', async ({ request }) => {
+  // 노드 만들기 (서버: POST /spaces/:sid/nodes). 응답 = { created, updated, reopened }
+  http.post<{ sid: string }, Omit<NewNodeInput, 'spaceId' | 'near'> & { nearId?: string; nearAfter?: boolean }>('/api/spaces/:sid/nodes', async ({ params, request }) => {
     await wait()
-    const input = await request.json(), p = spaceOf(input.spaceId)
-    if (!p || !input.title?.trim()) return bad('제목과 스페이스가 필요합니다')
-    const res = createNode(store.nodes, p, input)
+    const { nearId, nearAfter, ...rest } = await request.json(), p = spaceOf(params.sid)
+    if (!p || !rest.title?.trim()) return bad('제목과 스페이스가 필요합니다')
+    const res = createNode(store.nodes, p, { ...rest, spaceId: p.id, parentId: rest.parentId ?? null, ...(nearId ? { near: { id: nearId, after: nearAfter !== false } } : {}) })
     save(res.updated)
-    return HttpResponse.json(res, { status: 201 })
+    return HttpResponse.json(toChanges({ ...res, created: [res.created] }), { status: 201 })
   }),
   http.post<{ id: string }, { targetId: string; after: boolean }>('/api/nodes/:id/move', async ({ params, request }) => {
     await wait()
@@ -77,7 +77,7 @@ export const mutationHandlers = [
     const res = node && moveNode(store.nodes, spaceOf(node.spaceId)!, params.id, targetId, after)
     if (!res) return bad('옮길 수 없는 위치입니다')
     save(res.updated)
-    return HttpResponse.json(res)
+    return HttpResponse.json(toChanges(res))
   }),
   http.post<{ id: string }, { title: string; assigneeId: string }>('/api/nodes/:id/wrap', async ({ params, request }) => {
     await wait()
@@ -85,7 +85,7 @@ export const mutationHandlers = [
     const res = node && wrapInParent(store.nodes, spaceOf(node.spaceId)!, params.id, body)
     if (!res) return bad('없는 노드', 404)
     save(res.updated)
-    return HttpResponse.json(res, { status: 201 })
+    return HttpResponse.json(toChanges({ ...res, created: [res.created] }), { status: 201 })
   }),
 
   // 프로젝트 만들기: 키(영문 2~5, 중복 불가) + 기본 컬럼 3개 + #키-general 채널
@@ -178,7 +178,7 @@ export const mutationHandlers = [
     if (how === 'next' && next) changed = mine.flatMap((n) => setPeriod(merge(store.nodes, changed), n.id, next.start, shiftBy(n, next.start), false))
     save(changed)
     sprints.splice(sprints.indexOf(sp), 1)
-    return HttpResponse.json({ removed: sp.id, changed })
+    return HttpResponse.json({ removed: sp, changed: changed.map(toNodeDto) })
   }),
 
   // Todo 추가. 같은 날 같은 제목이면 연결만 합친다. 응답 = { todo, duplicated }
@@ -188,7 +188,7 @@ export const mutationHandlers = [
     if (!input.title?.trim() || !input.date) return bad('할 일과 날짜가 필요합니다')
     const res = addTodo(store.focuses, ME, input, `t${++todoSeq}`)
     store.focuses = res.duplicated ? store.focuses.map((t) => (t.id === res.todo.id ? res.todo : t)) : [...store.focuses, res.todo]
-    return HttpResponse.json(res, { status: res.duplicated ? 200 : 201 })
+    return HttpResponse.json({ focus: toFocusDto(res.todo), duplicated: res.duplicated }, { status: res.duplicated ? 200 : 201 })
   }),
   // Todo 수정. date만 오면 길이를 유지하며 옮긴다
   http.patch<{ id: string }, TodoPatch>('/api/focuses/:id', async ({ params, request }) => {
@@ -205,7 +205,7 @@ export const mutationHandlers = [
     if (body.checklist !== undefined) next.checklist = body.checklist.filter((c) => c.text.trim())
     if (next.end && next.end <= next.date) next = { ...next, end: null }
     store.focuses = store.focuses.map((x) => (x.id === t.id ? next : x))
-    return HttpResponse.json(next)
+    return HttpResponse.json(toFocusDto(next))
   }),
   http.delete<{ id: string }>('/api/focuses/:id', async ({ params }) => {
     await wait()
@@ -216,7 +216,7 @@ export const mutationHandlers = [
     await wait()
     const moved = overdueToToday(store.focuses.filter((t) => t.ownerId === ME), iso(today()))
     store.focuses = store.focuses.map((t) => moved.find((m) => m.id === t.id) ?? t)
-    return HttpResponse.json(moved)
+    return HttpResponse.json(moved.map(toFocusDto))
   }),
 ]
 

@@ -28,7 +28,7 @@ export function NodePage() {
         </Button>
         <nav className={s.crumbs} aria-label="위치">
           {info.space && <Link to="/spaces">{info.space.key} · {info.space.name}</Link>}
-          {(info.node ? info.ancestors : []).map((a) => <span key={a.id}>› <Link to={`/nodes/${a.id}`} state={{ from }}>{a.id}</Link></span>)}
+          {(info.node ? info.ancestors : []).map((a) => <span key={a.id}>› <Link to={`/nodes/${a.id}`} state={{ from }}>{a.key}</Link></span>)}
           <span>› <b>{nodeId}</b></span>
         </nav>
       </div>

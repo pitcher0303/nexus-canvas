@@ -64,12 +64,12 @@ export function NodePeek({ nodeId, full }: { nodeId: string; full?: boolean }) {
       <div className={s.head}>
         <span className={s.path}>
           <span>{space.key}</span>
-          {info.ancestors.map((a) => <button key={a.id} type="button" onClick={() => actions.open(a.id)}>› {a.id}</button>)}
-          <b>› {node.id}</b>
+          {info.ancestors.map((a) => <button key={a.id} type="button" onClick={() => actions.open(a.id)}>› {a.key}</button>)}
+          <b>› {node.key}</b>
         </span>
         <Button size="sm" icon={ListPlus} onClick={() => actions.addTodo(node.id, node.title)}>Todo로 추가</Button>
         <IconButton icon={MessagesSquare} label="노드 스레드" onClick={() => actions.openThread(node.id)} />
-        <IconButton icon={Ellipsis} label="노드 메뉴" onClick={(e) => openMenu(e, nodeMenuItems(actions, node, space, info.nodes, familyFocus), `${node.id} ${node.title}`)} />
+        <IconButton icon={Ellipsis} label="노드 메뉴" onClick={(e) => openMenu(e, nodeMenuItems(actions, node, space, info.nodes, familyFocus), `${node.key} ${node.title}`)} />
         {!full && <IconButton icon={Maximize2} label="전체 화면" onClick={() => { useUiStore.getState().closePeek(); navigate(`/nodes/${node.id}`, { state: { from: location.pathname } }) }} />}
       </div>
       <h2 className={s.title}>{node.title}</h2>

@@ -46,13 +46,13 @@ export function Composer({ channel, replyTo, onCancelReply, onSend, uploads: up,
   const submit = () => {
     const v = text.trim()
     if (up.busy) { toast('파일을 다 올린 뒤에 보낼 수 있어요', { kind: 'warn' }); return }
-    if (up.files.length) { onSend(v, replyTo?.id ?? null, up.files); up.clear(); setText(''); m.reset(); onCancelReply(); return }
+    if (up.files.length) { onSend(m.finalize(v), replyTo?.id ?? null, up.files); up.clear(); setText(''); m.reset(); onCancelReply(); return }
     if (!v) return
     const cmd = parseCommand(v)
     if (cmd?.cmd === 'todo') { if (cmd.arg) void todo.add({ title: cmd.arg, date: todayIso() }); else toast('/todo 뒤에 할 일을 적어 주세요', { kind: 'warn' }) }
     else if (cmd?.cmd === 'node') openDialog('nodeCreate', { title: cmd.arg, spaceId: channel.spaceId ?? undefined })
     else if (cmd?.cmd === 'thread') { const id = /#?([A-Z]+-\d+)/.exec(cmd.arg)?.[1]; if (id) openThread(id); else toast('/thread 뒤에 노드 번호를 적어 주세요', { kind: 'warn' }) }
-    else onSend(v, replyTo?.id ?? null, [])
+    else onSend(m.finalize(v), replyTo?.id ?? null, [])
     setText(''); m.reset(); onCancelReply()
   }
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {

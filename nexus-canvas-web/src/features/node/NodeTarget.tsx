@@ -37,7 +37,7 @@ export function NodeTarget({ nodeId, context, as = 'div', onPrimary, className, 
   const info = useNodeInfo(nodeId)
   const actions = useNodeActions()
   const familyFocus = useUiStore((s) => s.familyFocus)
-  const title = info.node ? `${info.node.id} ${info.node.title}` : nodeId
+  const title = info.node ? `${info.node.key} ${info.node.title}` : nodeId
   const hint = useMemo<Hint>(() => ({ title, keys: KEYS[context] }), [title, context])
   const ref = useHintRef(hint)
 

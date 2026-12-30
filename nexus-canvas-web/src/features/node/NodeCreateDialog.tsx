@@ -4,7 +4,7 @@ import { Button } from '@/design/Button'
 import { Select, TextInput } from '@/design/inputs'
 import { Modal } from '@/design/Modal'
 import { nameWithTags } from '@/design/userTags'
-import { spaceOfNodeId, useMe, useNodes, useSpaces, useUsers } from '@/domain/api'
+import { useAllNodes, useMe, useNodes, useSpaces, useUsers } from '@/domain/api'
 import { ancestorsOf, descendantsOf, isDone, rootsOf } from '@/domain/nodeRules'
 import { MarkdownEditor } from '@/shared/MarkdownEditor'
 import type { NodeCreateRequest } from '@/stores/dialogs'
@@ -15,7 +15,10 @@ export function NodeCreateDialog({ req, onClose }: { req: NodeCreateRequest; onC
   const spaces = useSpaces().data ?? []
   const current = useUiStore((s) => s.currentSpaceId)
   const baseId = req.wrapId ?? req.near?.id ?? req.parentId
-  const space = (baseId && spaceOfNodeId(spaces, baseId)) || spaces.find((p) => p.id === (req.spaceId ?? current)) || spaces[0]
+  const all = useAllNodes()
+  const keyOf = (id: string) => all.find((n) => n.id === id)?.key ?? id   // 화면에는 번호(NX-104)를 보인다
+  const baseSpaceId = baseId ? all.find((n) => n.id === baseId)?.spaceId : undefined
+  const space = spaces.find((p) => p.id === baseSpaceId) || spaces.find((p) => p.id === (req.spaceId ?? current)) || spaces[0]
   const nodes = useNodes(space?.id ?? '').data ?? []
   const users = useUsers().data ?? []
   const me = useMe().data
@@ -28,7 +31,7 @@ export function NodeCreateDialog({ req, onClose }: { req: NodeCreateRequest; onC
   const assignee = assigneeId || me?.id || ''
   const parent = nodes.find((n) => n.id === parentId)
   const fixedParent = !!req.wrapId || !!req.near
-  const heading = req.wrapId ? `${req.wrapId}을(를) 묶을 새 상위 노드` : req.near ? `${req.near.id} ${req.near.after ? '아래' : '위'}에 노드 추가` : parentId ? '하위 노드 추가' : '새 노드'
+  const heading = req.wrapId ? `${keyOf(req.wrapId)}을(를) 묶을 새 상위 노드` : req.near ? `${keyOf(req.near.id)} ${req.near.after ? '아래' : '위'}에 노드 추가` : parentId ? '하위 노드 추가' : '새 노드'
   const options = space ? rootsOf(nodes, space.id).flatMap((r) => [r, ...descendantsOf(nodes, r.id)]) : []
 
   const submit = async () => {
@@ -54,12 +57,12 @@ export function NodeCreateDialog({ req, onClose }: { req: NodeCreateRequest; onC
       <label>상위 노드
         <Select value={parentId ?? ''} disabled={fixedParent} onChange={(e) => setParentId(e.target.value || null)}>
           <option value="">없음 (루트 노드)</option>
-          {options.map((n) => <option key={n.id} value={n.id}>{'　'.repeat(ancestorsOf(nodes, n.id).length)}{n.id} {n.title}</option>)}
+          {options.map((n) => <option key={n.id} value={n.id}>{'　'.repeat(ancestorsOf(nodes, n.id).length)}{n.key} {n.title}</option>)}
         </Select>
       </label>
       {parent && space && isDone(space, parent) && (
         <p role="note" style={{ margin: '-6px 0 14px', color: 'var(--warn)', fontSize: 12.5 }}>
-          {parent.id}은(는) 완료된 노드라, 하위를 추가하면 상위 체인이 다시 열립니다.
+          {parent.key}은(는) 완료된 노드라, 하위를 추가하면 상위 체인이 다시 열립니다.
         </p>
       )}
       <label>담당자

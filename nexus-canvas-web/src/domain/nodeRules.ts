@@ -1,12 +1,14 @@
 // 노드 규칙 (docs/nexus-canvas-web/old/react-spec/01-domain-types.md "규칙", 목업 js/store.js 이식). 서버·클라이언트가 같이 쓰는 순수 함수
 // 입력 배열을 바꾸지 않고, 바뀐 노드만 돌려준다
 import { addDays, differenceInCalendarDays, format, parseISO } from 'date-fns'
+import { between, RANK_MAX_LENGTH, spread } from './rankKey'
 import type { IsoDate, Node, Space, Sprint, Stage } from './types'
 
-const byOrder = (a: Node, b: Node) => a.order - b.order
+/** 형제 순서: 순서 키의 문자열 사전순 (숫자·로캘 비교가 아니다. 서버와 같은 순서여야 한다) */
+export const byRank = (a: Pick<Node, 'rank'>, b: Pick<Node, 'rank'>) => (a.rank < b.rank ? -1 : a.rank > b.rank ? 1 : 0)
 
-export const childrenOf = (nodes: Node[], id: string) => nodes.filter((n) => n.parentId === id).sort(byOrder)
-export const rootsOf = (nodes: Node[], spaceId: string) => nodes.filter((n) => n.spaceId === spaceId && !n.parentId).sort(byOrder)
+export const childrenOf = (nodes: Node[], id: string) => nodes.filter((n) => n.parentId === id).sort(byRank)
+export const rootsOf = (nodes: Node[], spaceId: string) => nodes.filter((n) => n.spaceId === spaceId && !n.parentId).sort(byRank)
 
 /** 하위 전체 (손자 포함, 트리 순서) */
 export function descendantsOf(nodes: Node[], id: string): Node[] {
@@ -83,19 +85,24 @@ export function setPeriod(nodes: Node[], id: string, start: IsoDate | null, due:
   return [self, ...descendantsOf(nodes, id).map((c) => ({ ...c, start: shift(c.start, days), due: shift(c.due, days) }))]
 }
 
-/** 다음 노드 번호: 프로젝트 키 + (가장 큰 번호 + 1) */
-export function nextNodeId(nodes: Node[], space: Space) {
-  const max = nodes.filter((n) => n.spaceId === space.id)
-    .reduce((m, n) => Math.max(m, Number(n.id.split('-')[1]) || 0), 0)
-  return `${space.key}-${max + 1}`
-}
+/** 다음 노드 번호: 스페이스 안에서 가장 큰 번호 + 1 (실제 번호는 서버가 정한다. 낙관적 갱신·가짜 API용) */
+export const nextNumber = (nodes: Node[], space: Space) =>
+  nodes.filter((n) => n.spaceId === space.id).reduce((m, n) => Math.max(m, n.number), 0) + 1
 
-/** 같은 상위 형제 목록에서 node를 target 앞/뒤로 넣고 순서를 0부터 다시 매긴다 */
+/**
+ * 같은 상위 형제 목록에서 node를 target 앞/뒤로 넣는다. 옮긴 노드의 순서 키 하나만 이웃 키 사이 값으로 바뀐다.
+ * 키가 너무 길어지면 같은 상위의 형제 전체를 다시 고르게 나눈다 (드물다)
+ */
 function placeAmong(nodes: Node[], node: Node, target: Node | null, after: boolean): Node[] {
   const sibs = (node.parentId ? childrenOf(nodes, node.parentId) : rootsOf(nodes, node.spaceId)).filter((x) => x.id !== node.id)
   const at = target ? sibs.findIndex((x) => x.id === target.id) : -1
-  sibs.splice(at < 0 ? sibs.length : at + (after ? 1 : 0), 0, node)
-  return sibs.map((x, i) => ({ ...x, order: i })).filter((x) => x.id === node.id || x.order !== nodes.find((n) => n.id === x.id)?.order)
+  const i = at < 0 ? sibs.length : at + (after ? 1 : 0)
+  let rank: string | null = null
+  try { rank = between(sibs[i - 1]?.rank ?? null, sibs[i]?.rank ?? null) } catch { /* 이웃 키가 어긋나 있으면 아래에서 다시 나눈다 */ }
+  if (rank && rank.length <= RANK_MAX_LENGTH) return [{ ...node, rank }]
+  sibs.splice(i, 0, node)
+  const keys = spread(sibs.length)
+  return sibs.map((x, k) => ({ ...x, rank: keys[k]! })).filter((x) => x.id === node.id || x.rank !== nodes.find((n) => n.id === x.id)?.rank)
 }
 
 export interface NewNodeInput {
@@ -113,12 +120,14 @@ export interface CreateResult { created: Node; updated: Node[]; reopened: Node[]
  * 새 노드는 열린 상태라 완료된 상위 체인을 다시 연다.
  * updated = 새 노드 + 순서가 바뀐 형제 + 다시 열린 상위 (이 배열을 그대로 저장하면 된다)
  */
-export function createNode(nodes: Node[], space: Space, input: NewNodeInput, id = nextNodeId(nodes, space)): CreateResult {
+export function createNode(nodes: Node[], space: Space, input: NewNodeInput, id?: string): CreateResult {
+  const number = nextNumber(nodes, space), key = `${space.key}-${number}`
+  id ??= key   // 가짜 API는 내부 ID를 번호와 같게 둔다. 실제 서버는 아무 문자열을 정한다
   const base = nodes.find((n) => n.id === (input.near?.id ?? input.parentId))
   const hasPeriod = input.start != null || input.due != null
   const [start, due] = fixPeriod(hasPeriod ? input.start ?? null : base?.start ?? null, hasPeriod ? input.due ?? null : base?.due ?? null)
   const node: Node = {
-    id, spaceId: space.id, title: input.title.trim(), desc: input.desc ?? '', parentId: input.parentId, order: 0,
+    id, key, number, spaceId: space.id, title: input.title.trim(), desc: input.desc ?? '', parentId: input.parentId, rank: '',
     stageId: space.stages[0]!.id, assigneeId: input.assigneeId, priority: input.priority ?? 'mid', start, due,
   }
   const all = [...nodes, node]
@@ -148,7 +157,7 @@ export function wrapInParent(nodes: Node[], space: Space, id: string, input: Omi
   if (!node) return null
   const res = createNode(nodes, space, { ...input, spaceId: space.id, parentId: node.parentId, near: { id, after: false } })
   const all = merge(nodes, [res.created, ...res.updated])
-  const child = { ...all.find((n) => n.id === id)!, parentId: res.created.id, order: 0 }
+  const child = { ...all.find((n) => n.id === id)!, parentId: res.created.id, rank: between(null, null) }
   return { ...res, updated: [...res.updated.filter((n) => n.id !== id), child] }
 }
 

@@ -36,7 +36,7 @@ export function KanbanFilterBar({ filter: f, onChange, members, sprints, roots, 
         <option value="">스프린트 전체</option>{sprints.map((sp) => <option key={sp.id} value={sp.id}>{sp.name}</option>)}<option value="backlog">백로그</option>
       </Select>
       <Select aria-label="루트 노드" value={f.rootId ?? ''} onChange={(e) => onChange({ ...f, rootId: e.target.value || null })}>
-        <option value="">루트 노드 전체</option>{roots.map((r) => <option key={r.id} value={r.id}>{r.id} {r.title}</option>)}
+        <option value="">루트 노드 전체</option>{roots.map((r) => <option key={r.id} value={r.id}>{r.key} {r.title}</option>)}
       </Select>
       {n > 0 && <button type="button" className={s.clear} onClick={() => onChange(emptyFilter())}><X size={13} />필터 {n}개 지우기</button>}
       <span style={{ flex: 1 }} />

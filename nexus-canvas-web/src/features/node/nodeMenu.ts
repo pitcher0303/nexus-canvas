@@ -15,11 +15,11 @@ export function nodeMenuItems(a: NodeActions, node: Node, space: Space, nodes: N
     { icon: MessagesSquare, label: '노드 스레드 열기', run: () => a.openThread(node.id) },
     { icon: ListPlus, label: 'Todo로 추가…', run: () => a.addTodo(node.id, node.title) },
     { icon: CalendarRange, label: '기간 편집', run: () => a.editPeriod(node.id) },
-    { icon: Copy, label: 'ID 복사', run: () => copyText(node.id, `${node.id} 복사했어요`) },
+    { icon: Copy, label: 'ID 복사', run: () => copyText(node.key, `${node.key} 복사했어요`) },
     done
       ? { icon: RotateCcw, label: '다시 열기', run: () => void a.toggleDone(node.id) }
       : { icon: CircleCheck, label: '완료로 표시', run: () => void a.toggleDone(node.id) },
-    { icon: pinned ? PinOff : Pin, label: pinned ? `${root!.id} 가족 강조 해제` : `${root?.id ?? node.id} 가족 강조 고정`, run: () => void a.toggleFamilyFocus(node.id) },
+    { icon: pinned ? PinOff : Pin, label: pinned ? `${root!.key} 가족 강조 해제` : `${root?.id ?? node.id} 가족 강조 고정`, run: () => void a.toggleFamilyFocus(node.id) },
     'separator',
     { icon: CornerDownRight, label: '하위 노드 추가', run: () => a.addChild(node.id) },
     { icon: ArrowUpToLine, label: '위에 노드 추가', run: () => a.addSibling(node.id, false) },

@@ -6,7 +6,7 @@ import { channels, messages, notifications } from './seed/chat'
 import { activityHandlers, linksOf } from './activity'
 import { chatHandlers } from './chatMutations'
 import { fileHandlers } from './files'
-import { toSpace } from '@/domain/wire'
+import { toChannelDto, toFocusDto, toMessageDto, toNodeDto, toSpace } from '@/domain/wire'
 import { mutationHandlers, store } from './mutations'
 
 // 화면 확인용 지연 (로딩 상태가 보이도록 아주 짧게)
@@ -55,25 +55,31 @@ export const handlers = [
   }),
   http.get('/api/spaces/:pid/nodes', async ({ params }) => {
     await wait()
-    return HttpResponse.json(db.nodes.filter((n) => n.spaceId === params.pid))
+    return HttpResponse.json(db.nodes.filter((n) => n.spaceId === params.pid).map(toNodeDto))
   }),
   http.get('/api/spaces/:pid/sprints', async ({ params }) => {
     await wait()
     return HttpResponse.json(db.sprints.filter((s) => s.spaceId === params.pid))
   }),
-  http.get('/api/focuses', async () => { await wait(); return HttpResponse.json(db.focuses.filter((t) => t.ownerId === ME)) }),
+  http.get('/api/focuses', async () => { await wait(); return HttpResponse.json(db.focuses.filter((t) => t.ownerId === ME).map(toFocusDto)) }),
   http.get('/api/channels', async () => {
     await wait()
     // 숨긴 대화도 hidden: true로 함께 보낸다 (목록 맨 아래 "숨긴 대화"에서 다시 보이게 하려고)
-    return HttpResponse.json(db.channels.filter((c) => c.members.includes(ME)))
+    return HttpResponse.json(db.channels.filter((c) => c.members.includes(ME)).map(toChannelDto))
   }),
-  http.get('/api/channels/:cid/messages', async ({ params }) => {
+  // 메시지는 최근 것부터 한 쪽씩 (오래된 순). before = 이 메시지보다 오래된 것, hasNext = 더 오래된 쪽이 있다 (서버와 같다)
+  http.get('/api/channels/:cid/messages', async ({ params, request }) => {
     await wait()
+    const q = new URL(request.url).searchParams
+    const size = Math.min(Number(q.get('size')) || 50, 100), before = q.get('before')
+    const all = db.messages.filter((m) => m.channelId === params.cid)
+    const end = before ? Math.max(0, all.findIndex((m) => m.id === before)) : all.length
     // 기존 노드에 연결한 메시지는 linkedNodeIds를 붙여 보낸다
-    return HttpResponse.json(db.messages.filter((m) => m.channelId === params.cid).map((m) => {
+    const page = all.slice(Math.max(0, end - size), end).map((m) => {
       const ids = linksOf(m.id)
-      return ids.length ? { ...m, linkedNodeIds: ids } : m
-    }))
+      return toMessageDto(ids.length ? { ...m, linkedNodeIds: ids } : m)
+    })
+    return HttpResponse.json({ messages: page, hasNext: end - size > 0 })
   }),
   http.get('/api/notifications', async () => { await wait(); return HttpResponse.json(db.notifications) }),
 ]
