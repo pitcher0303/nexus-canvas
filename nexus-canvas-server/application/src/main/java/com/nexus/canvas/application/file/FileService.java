@@ -8,7 +8,6 @@ import com.nexus.canvas.domain.identity.UserId;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.time.Clock;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -42,11 +41,7 @@ public class FileService {
     /// 올린 파일을 저장한다. `size`는 바이트 수이고 1바이트 이상 100MB 이하여야 한다 (0이면 400, 넘으면 413).
     public FileView upload(UserId uploader, String name, String mime, long size, ContentSource source) {
         StoredFile file = StoredFile.upload(name, size, mime, uploader, clock.instant());
-        try (InputStream in = source.open()) {
-            storage.put(file.getStorageKey(), in, size, file.getMime());
-        } catch (IOException e) {
-            throw new UncheckedIOException("파일 내용을 읽지 못했습니다", e);
-        }
+        storage.put(file.getStorageKey(), source, size, file.getMime());
         boolean thumbnail = storeThumbnail(file, source);
         try {
             files.save(file);
@@ -89,7 +84,8 @@ public class FileService {
             if (bytes.isEmpty()) {
                 return false;
             }
-            storage.put(file.thumbnailStorageKey(), new ByteArrayInputStream(bytes.get()), bytes.get().length,
+            byte[] png = bytes.get();
+            storage.put(file.thumbnailStorageKey(), () -> new ByteArrayInputStream(png), png.length,
                     THUMBNAIL_MIME);
             file.attachThumbnail();
             return true;
