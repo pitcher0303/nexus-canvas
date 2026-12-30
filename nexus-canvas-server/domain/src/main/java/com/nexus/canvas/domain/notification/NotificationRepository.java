@@ -21,4 +21,7 @@ public interface NotificationRepository {
 
     /// 안 읽은 알림 수
     long countUnread(UserId recipientId);
+
+    /// 내 알림함: 최신순으로 limit건 (알림함 화면)
+    List<Notification> findRecentByRecipient(UserId recipientId, int limit);
 }
