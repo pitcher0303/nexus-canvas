@@ -65,6 +65,8 @@
 | POST | `/api/auth/logout` | | 204 | 세션 끝냄 |
 | POST | `/api/auth/register` | `{ loginId, email, name, password }` | 201 User | 누구나 가입. 가입하면 로그인된 상태. 중복 아이디 409. 맨 처음 계정은 `SYSTEM_ADMIN` |
 | GET | `/api/me` | | User | 로그인 사용자 (세션이 없으면 401) |
+| PATCH | `/api/me` | `{ tags? }` | User | 보낸 필드만 바꾼다. `tags`는 통째로 바꾼다: 앞의 `#`·공백을 떼고 중복·빈 값을 빼며, 10개·20자를 넘으면 400 |
+| GET | `/api/users` | | User[] | 활성 사용자 전체(이름순). 멘션·담당자·초대 목록. 비활성(퇴사) 사용자는 빠진다 |
 | GET | `/api/auth/providers` | | `{ id, name }[]` | 외부 로그인 공급자 목록 (로그인 화면의 버튼). `id`를 아래 `{공급자}`에 쓴다. 설정된 공급자가 없으면 빈 목록 |
 | GET | `/api/auth/oauth2/{공급자}?redirect-uri=` | | 302 | 외부 계정 로그인 시작(예: `nexus-keycloak`). 돌아갈 주소를 세션에 담고 `/oauth2/authorization/{공급자}`로 보낸다. 허용 목록 밖이면 400 |
 | GET | `/api/auth/pending` | | `{ provider, email, name, preferredUsername }` | 연결된 계정이 없는 외부 계정으로 처음 온 사람의 공급자 값. 세션에 없으면 404 |
