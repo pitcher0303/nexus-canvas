@@ -1,0 +1,66 @@
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  nexus-s3:
+    image: dxflrs/garage:v2.6.0
+    container_name: nexus-s3
+    environment:
+      - TZ=Asia/Seoul
+    volumes:
+      - ./garage.toml:/etc/garage/garage.toml:ro
+      - ./storage/garage-data/meta:/var/lib/garage/meta
+      - ./storage/garage-data/data:/var/lib/garage/data
+    ports:
+      - "3900:3900"
+      - "3903:3903"
+    command: /garage -c /etc/garage/garage.toml server
+    healthcheck:
+      test: [ "CMD", "/garage", "-c", "/etc/garage/garage.toml", "node", "id", "-q" ] # <-- 수정됨
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    logging: *default-logging
+    restart: always
+
+  nexus-s3-init:
+    image: docker:cli
+    container_name: nexus-s3-init
+    environment:
+      - INIT_BUCKET_NAME=nexus-canvas-files
+      - INIT_KEY_NAME=nexus-canvas-files-key
+      - INIT_ACCESS_KEY=GK6d0949d97382d6388290300c
+      - INIT_SECRET_KEY=45daa8e2f909a5167b6056908330fce0b05b7d67d3baf65c9eb0413f78fec883
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./commands:/commands:ro
+    command: sh /commands/init-garage.sh
+    depends_on:
+      nexus-s3:
+        condition: service_healthy
+    restart: "no"
+
+  nexus-s3-dashboard:
+    image: noooste/garage-ui:v0.14.0
+    container_name: nexus-s3-dashboard
+    ports:
+      - "3909:8080"
+    environment:
+      - TZ=Asia/Seoul
+      - GARAGE_UI_GARAGE_ENDPOINT=http://nexus-s3:3900
+      - GARAGE_UI_GARAGE_ADMIN_ENDPOINT=http://nexus-s3:3903
+      - GARAGE_UI_GARAGE_ADMIN_TOKEN=garage-admin
+      - GARAGE_UI_AUTH_ADMIN_USERNAME=admin
+      - GARAGE_UI_AUTH_ADMIN_PASSWORD=adminpassword
+      # 대시보드 S3 탐색용 키에도 같은 키를 넣어두면 바로 연동됨
+      - GARAGE_UI_AWS_ACCESS_KEY_ID=GK6d0949d97382d6388290300c
+      - GARAGE_UI_AWS_SECRET_ACCESS_KEY=45daa8e2f909a5167b6056908330fce0b05b7d67d3baf65c9eb0413f78fec883
+    depends_on:
+      nexus-s3-init:
+        condition: service_completed_successfully
+    logging: *default-logging
+    restart: always
