@@ -1,0 +1,68 @@
+metadata_dir = "/var/lib/garage/meta"
+data_dir = "/var/lib/garage/data"
+db_engine = "sqlite"
+replication_factor = 1
+
+rpc_bind_addr = "0.0.0.0:3901"
+rpc_public_addr = "nexus-s3:3901"
+rpc_secret = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"
+
+[s3_api]
+s3_region = "garage"
+api_bind_addr = "0.0.0.0:3900"
+#root_domain = ".s3.garage.localhost"
+#public_endpoint = "http://s3.garage.localhost:3900"
+
+#[s3_web]
+#bind_addr = "[::]:3902"
+#root_domain = ".web.garage.localhost"
+#index = "index.html"
+
+[admin]
+api_bind_addr = "0.0.0.0:3903"
+admin_token = "garage-admin"
+metrics_token = "garage-admin-metrics"
+
+# 최초 실행시 꼭해야함
+# 1. 컨테이너 내부에서 16자리 고유 Node ID 추출하기
+#window
+#docker exec op-garage //garage -c //etc/garage/garage.toml status
+#linux
+#docker exec op-garage /garage -c /etc/garage/garage.toml status
+#echo "조회된 Node ID는 [$NODE_ID] 입니다."
+
+# 2. 추출한 Node ID에 100GB 용량 및 local 지역 레이아웃 할당
+#window
+#docker exec op-garage //garage -c //etc/garage/garage.toml layout assign -z local -c 100G $NODE_ID
+#linux
+#docker exec op-garage /garage -c /etc/garage/garage.toml layout assign -z local -c 100G $NODE_ID
+
+# 3. 변경된 레이아웃 클러스터에 최종 반영 (이게 실행되어야 500 에러가 사라집니다 🎯)
+#window
+#docker exec op-garage //garage -c //etc/garage/garage.toml layout apply --version 1
+#linux
+#docker exec op-garage /garage -c /etc/garage/garage.toml layout apply --version 1
+
+# 4. 관리자 API 키 생성 (garage-admin)
+#window
+#docker exec op-garage //garage -c //etc/garage/garage.toml key create op-key
+#linux
+#docker exec op-garage /garage -c /etc/garage/garage.toml key create op-key
+
+# 5. Loki와 Tempo가 사용할 S3 버킷 생성 및 권한 매핑
+#window
+#docker exec op-garage //garage -c //etc/garage/garage.toml bucket create tempo-traces
+#linux
+#docker exec op-garage /garage -c /etc/garage/garage.toml bucket create tempo-traces
+#window
+#docker exec op-garage //garage -c //etc/garage/garage.toml bucket create loki-logs
+#linux
+#docker exec op-garage /garage -c /etc/garage/garage.toml bucket create loki-logs
+#window
+#docker exec op-garage //garage -c //etc/garage/garage.toml bucket allow --read --write --owner tempo-traces --key GK6d0949d97382d6388290300c
+#linux
+#docker exec op-garage /garage -c /etc/garage/garage.toml bucket allow --read --write --owner tempo-traces --key GK6d0949d97382d6388290300c
+#window
+#docker exec op-garage //garage -c //etc/garage/garage.toml bucket allow --read --write --owner loki-logs --key GK6d0949d97382d6388290300c
+#linux
+#docker exec op-garage /garage -c /etc/garage/garage.toml bucket allow --read --write --owner loki-logs --key GK6d0949d97382d6388290300c
