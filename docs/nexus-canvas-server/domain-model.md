@@ -427,13 +427,15 @@ file ◀── messaging, work (FileId만 참조)
 - **불변식**: 크기는 1바이트 이상 100MB 이하(0이면 400, 넘으면 413 `PayloadTooLarge`). 썸네일은 PNG·JPEG·GIF·WebP만(SVG 제외, `isThumbnailable`). mime이 없으면 `application/octet-stream`, 있으면 소문자로 맞추고 `; charset` 같은 뒷부분은 뗀다.
 - **저장 키는 도메인이 정한다 (결정)**: `StoredFile.upload(...)`가 `files/{yyyy}/{MM}/{fileId}`(UTC)를 만들고, `attachThumbnail()`이 `thumbs/{fileId}`를 정한다. 이 규칙은 업무 정책이라 S3 어댑터는 받은 키로만 일한다.
 - **포트(`application/file`)**: `FileStorage`(`put`·`get`·`delete`, `get`은 닫아야 하는 `StoredContent`를 돌려준다), `ThumbnailMaker`(이미지를 줄여 바이트로. 구현은 나중에 `infrastructure/image`). 어떤 파일이 썸네일 대상인지는 도메인, 어떻게 줄이는지는 포트 구현이 정한다.
-- **업로드 흐름(서비스, 나중에)**: 검증 → `StoredFile.upload` → `FileStorage.put` → (이미지면 `ThumbnailMaker`로 만들어 `put`, `attachThumbnail`) → 저장. 저장이 실패하면 올린 객체를 지운다. 어디에도 안 붙은 채 남은 파일은 배치가 정리한다.
+- **업로드 흐름(`FileService.upload`, 구현됨)**: 검증 → `StoredFile.upload` → `FileStorage.put` → (썸네일 대상 이미지면 `ThumbnailMaker`로 만들어 `thumbnailStorageKey()`에 `put`한 **뒤에** `attachThumbnail`) → 저장. 썸네일을 못 만들어도 올리기는 성공한다(썸네일 없이). 저장이 실패하면 올린 객체(원본·썸네일)를 지운다. 내용은 `ContentSource`로 받아 원본 저장과 썸네일 만들기에 각각 한 번씩 연다 (`MultipartFile`은 web만 안다). 어디에도 안 붙은 채 남은 파일은 배치가 정리한다 (아직 없음).
+- **썸네일 구현**: `infrastructure/image`의 `ImageIoThumbnailMaker`가 JDK `ImageIO`로 긴 변 320px PNG를 만든다 (움직이는 GIF는 첫 장). JDK는 WebP를 읽지 못해 WebP는 썸네일이 없다. 4천만 화소를 넘는 이미지는 읽지 않는다.
 - **보안**: 사용자가 올린 HTML·SVG를 그대로 보여 주면 XSS가 된다. 내려줄 때 `X-Content-Type-Options: nosniff`를 붙이고, `isThumbnailable()`인 이미지만 인라인으로 보이고 나머지는 `Content-Disposition: attachment`로 내려준다.
 - **저장소는 S3 호환 저장소**다. 서비스 전체를 컨테이너 이미지로 묶고, 그 안에 S3 호환 서버 **Garage**를 같이 띄운다. `application`이 포트(`FileStorage`: put·get·delete)만 알고, infrastructure의 `S3FileStorage`가 AWS SDK for Java v2로 Garage에 붙는다. endpoint·region·bucket·access key는 property로 받는다(Garage는 path-style 주소를 쓴다).
 - `storageKey`는 버킷 안 키(예: `files/{yyyy}/{MM}/{fileId}`), `thumbnailKey`는 `thumbs/{fileId}`. 파일 이름은 키에 넣지 않는다(이름 바꾸기·한글 문제 없음).
 - 내려받기는 서버를 거쳐 보낸다(`GET /files/:id`에서 권한 확인 후 스트리밍). Garage 포트를 밖에 열지 않아도 된다.
 - 컨테이너를 다시 만들어도 파일이 남도록 Garage 데이터·메타 디렉터리는 볼륨으로 뺀다 (이미지 안에만 두면 사라진다).
-- **읽기 권한**은 StoredFile 혼자 모른다. "이 파일이 붙은 메시지의 방 멤버이거나, 붙은 노드의 스페이스 멤버"를 애플리케이션 서비스(`FileAccessPolicy`)가 messaging·work에 물어서 정한다.
+- **읽기 권한 (구현됨)**은 StoredFile 혼자 모른다. `FileService.download`가 ① 올린 사람이면 허용하고, 아니면 ② 조회 포트 `FileAccessQueryRepository`에 묻는다: **삭제되지 않은 메시지에 붙어 있고 내가 그 방 멤버**이거나, **삭제되지 않은 노드에 직접 붙어 있고 내가 그 스페이스 멤버**이면 허용(아니면 403). 그래서 방금 올려서 아직 어디에도 안 붙인 파일은 올린 사람만 볼 수 있다. 전역 관리자도 붙은 곳의 멤버가 아니면 못 본다.
+- **노드 첨부 쓰기 (구현됨)**: `NodeFileService`. 붙이는 파일은 **내가 올린 것만**이다(남의 파일을 붙여 내용을 열어 보는 것을 막는다). 떼기·빼기는 파일을 올린 사람, 스페이스 `MANAGER`, 전역 관리자. 직접 올린 첨부는 `NodeAttachment.detach`가 권한을 확인하고 지우며, 대화 파일은 그 노드 목록에 있는 것만 `NodeFileHidden`으로 뺀다 (이미 뺐으면 아무것도 하지 않는다). 활동 기록은 첨부 이벤트를 받는 `NodeActivityListener`가 남긴다. 노드 첨부는 노드 행을 바꾸지 않아서 `node.changed`를 보내지 않는다.
 - 올리는 중 취소하면 요청이 끊긴다. 받다 만 파일은 저장하지 않고 버린다(업로드가 끝나야 StoredFile이 생긴다).
 - 어디에도 안 붙은 채 오래된 파일 정리(배치)와 썸네일 크기는 개발하면서 정한다.
 

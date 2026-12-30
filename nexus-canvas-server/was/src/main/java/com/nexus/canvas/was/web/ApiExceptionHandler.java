@@ -1,5 +1,6 @@
 package com.nexus.canvas.was.web;
 
+import com.nexus.canvas.application.file.FileStorageException;
 import com.nexus.canvas.application.identity.LoginFailedException;
 import com.nexus.canvas.domain.common.DomainException;
 import lombok.extern.slf4j.Slf4j;
@@ -12,6 +13,8 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 /// 오류를 `{ "message": "사람이 읽을 문장" }`과 상태 코드로 바꾼다 (프론트가 message를 토스트로 보여 준다).
 @Slf4j
@@ -63,6 +66,25 @@ public class ApiExceptionHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     ResponseEntity<ErrorResponse> integrity() {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(new ErrorResponse("이미 있는 값과 겹칩니다"));
+    }
+
+    /// 파일 저장소 문제 (연결·인증·버킷). 사용자 탓이 아니라 서버 설정 문제이므로 원인은 로그에만 남긴다.
+    @ExceptionHandler(FileStorageException.class)
+    ResponseEntity<ErrorResponse> storage(FileStorageException exception) {
+        log.error("파일 저장소 오류", exception);
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                .body(new ErrorResponse("파일 저장소에 문제가 있어 처리하지 못했습니다"));
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    ResponseEntity<ErrorResponse> tooLarge() {
+        return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE)
+                .body(new ErrorResponse("파일은 100MB까지 올릴 수 있습니다"));
+    }
+
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    ResponseEntity<ErrorResponse> missingPart() {
+        return ResponseEntity.badRequest().body(new ErrorResponse("올릴 파일이 필요합니다"));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

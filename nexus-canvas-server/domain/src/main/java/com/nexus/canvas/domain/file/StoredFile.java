@@ -92,12 +92,18 @@ public class StoredFile {
         return thumbnailKey != null;
     }
 
+    /// 썸네일을 저장할 키 (`thumbs/{fileId}`). 서비스가 이 키로 썸네일 내용을 먼저 올리고, 성공하면
+    /// [#attachThumbnail]로 기록한다 (올리지 못한 썸네일을 가리키지 않도록).
+    public String thumbnailStorageKey() {
+        return "thumbs/" + id.value();
+    }
+
     /// 썸네일을 저장했다고 기록한다. 만들 수 없는 종류면 400. 이미 있으면 아무것도 하지 않는다.
-    /// 썸네일 내용은 서비스가 `thumbnailKey`로 저장소에 올린다.
+    /// 썸네일 내용은 서비스가 `thumbnailStorageKey()`로 저장소에 올린다.
     public String attachThumbnail() {
         Guard.check(isThumbnailable(), "이 파일은 썸네일을 만들 수 없습니다");
         if (thumbnailKey == null) {
-            this.thumbnailKey = "thumbs/" + id.value();
+            this.thumbnailKey = thumbnailStorageKey();
         }
         return thumbnailKey;
     }

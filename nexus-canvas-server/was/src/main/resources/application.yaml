@@ -10,3 +10,8 @@ spring:
       ddl-auto: validate
   flyway:
     enabled: true
+  servlet:
+    multipart:
+      # 파일 하나 100MB까지 (StoredFile.MAX_SIZE). 앞단 프록시 제한도 같이 맞춘다.
+      max-file-size: 100MB
+      max-request-size: 101MB
