@@ -39,9 +39,9 @@ public class Node {
     @AttributeOverride(name = "value", column = @Column(name = "parent_id"))
     private NodeId parentId;
 
-    /// 같은 상위 안 형제 순서 (0부터). order는 SQL 예약어라 컬럼 이름을 따로 둔다
-    @Column(name = "sort_order", nullable = false)
-    private int order;
+    /// 같은 상위 안 형제 순서 키. 사전순이 곧 순서다 ([RankKey]). 옮길 때 옮긴 노드의 키만 바뀐다
+    @Column(name = "sort_rank", nullable = false, length = 64)
+    private String rank;
 
     @Column(nullable = false)
     private String title;
@@ -80,16 +80,16 @@ public class Node {
     @Version
     private long version;
 
-    /// 새 노드. 번호는 NodeSequence에서, 순서는 NodeTree가 정해서 넘긴다. NodeTree만 부른다.
-    static Node create(NodeDraft draft, int number, int order) {
+    /// 새 노드. 번호는 NodeSequence에서, 순서 키는 NodeTree가 정해서 넘긴다. NodeTree만 부른다.
+    static Node create(NodeDraft draft, int number, String rank) {
         Guard.check(number > 0, "노드 번호는 1 이상입니다");
-        Guard.check(order >= 0, "순서는 0 이상입니다");
+        Guard.check(RankKey.isValid(rank), "순서 키 형식이 올바르지 않습니다");
         Node node = new Node();
         node.id = NodeId.generate();
         node.spaceId = Guard.required(draft.spaceId(), "스페이스가 필요합니다");
         node.number = number;
         node.parentId = draft.parentId();
-        node.order = order;
+        node.rank = rank;
         node.title = Guard.text(draft.title(), "제목이 필요합니다");
         node.desc = draft.desc() == null ? "" : draft.desc();
         node.stageId = Guard.required(draft.stageId(), "스테이지가 필요합니다");
@@ -141,15 +141,15 @@ public class Node {
         this.period = period == null ? NodePeriod.none() : period;
     }
 
-    /// 상위와 형제 순서를 바꾼다. 형제 순서를 다시 매기는 일은 NodeTree가 한다.
-    void placeAt(NodeId parentId, int order) {
-        Guard.check(order >= 0, "순서는 0 이상입니다");
+    /// 상위와 형제 순서 키를 바꾼다. 이웃 사이에 들어갈 키를 정하는 일은 NodeTree가 한다.
+    void placeAt(NodeId parentId, String rank) {
+        Guard.check(RankKey.isValid(rank), "순서 키 형식이 올바르지 않습니다");
         Guard.check(!id.equals(parentId), "자기 자신 밑에 둘 수 없습니다");
         this.parentId = parentId;
-        this.order = order;
+        this.rank = rank;
     }
 
-    /// 소프트 삭제. 되살릴 때 쓰도록 parentId와 order는 그대로 둔다.
+    /// 소프트 삭제. 되살릴 때 쓰도록 parentId와 rank는 그대로 둔다.
     void softDelete(UserId by, Instant at) {
         this.deletedBy = Guard.required(by, "삭제한 사람이 필요합니다");
         this.deletedAt = Guard.required(at, "삭제 시각이 필요합니다");

@@ -2,6 +2,7 @@ package com.nexus.canvas.application.space;
 
 import com.nexus.canvas.application.space.query.SpaceQueryRepository;
 import com.nexus.canvas.application.space.query.SpaceView;
+import com.nexus.canvas.application.work.NodesChanged;
 import com.nexus.canvas.domain.common.DomainException;
 import com.nexus.canvas.domain.common.Guard;
 import com.nexus.canvas.domain.identity.User;
@@ -20,8 +21,8 @@ import com.nexus.canvas.domain.space.StageId;
 import com.nexus.canvas.domain.work.Node;
 import com.nexus.canvas.domain.work.NodeEvent;
 import com.nexus.canvas.domain.work.NodeRepository;
-import com.nexus.canvas.domain.work.NodeTree;
-import com.nexus.canvas.domain.work.TreeChange;
+import com.nexus.canvas.domain.work.NodeGraph;
+import com.nexus.canvas.domain.work.NodeGraphChange;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -176,10 +177,10 @@ public class SpaceCommandService {
                 .findFirst()
                 .orElseThrow(() -> new DomainException.Conflict("남는 스테이지가 없습니다"));
 
+        nodeRepository.lockSequence(id);
         List<Node> nodes = nodeRepository.findAllActiveBySpace(id);
         List<Node> inStage = nodes.stream().filter(node -> node.getStageId().equals(stageId)).toList();
         if (!inStage.isEmpty()) {
-            nodeRepository.lockSequence(id);
             moveNodes(space, nodes, inStage, target.getId(), actor);
         }
         space.removeStage(stageId);
@@ -192,12 +193,13 @@ public class SpaceCommandService {
         Set<Node> updated = new LinkedHashSet<>();
         List<NodeEvent> events = new ArrayList<>();
         for (Node node : inStage) {
-            TreeChange change = NodeTree.changeStage(space, nodes, node.getId(), targetId, actor, now);
+            NodeGraphChange change = NodeGraph.changeStage(space, nodes, node.getId(), targetId, actor, now);
             updated.addAll(change.updated());
             events.addAll(change.events());
         }
         nodeRepository.saveAll(updated);
         events.forEach(eventPublisher::publishEvent);
+        eventPublisher.publishEvent(NodesChanged.of(space.getId(), actor, updated));
     }
 
     private void pin(UserId actor, SpaceId id, boolean pinned) {

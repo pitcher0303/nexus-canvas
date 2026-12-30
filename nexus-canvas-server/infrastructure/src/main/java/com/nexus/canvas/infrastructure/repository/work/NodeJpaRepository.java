@@ -13,6 +13,9 @@ interface NodeJpaRepository extends JpaRepository<Node, NodeId> {
     @Query("select n from Node n where n.spaceId.value = :spaceId and n.number = :number")
     Optional<Node> findByNumber(@Param("spaceId") String spaceId, @Param("number") int number);
 
+    @Query("select n.spaceId.value from Node n where n.id.value = :id")
+    Optional<String> findSpaceId(@Param("id") String id);
+
     /// 삭제되지 않은 노드 전부
     @Query("select n from Node n where n.spaceId.value = :spaceId and n.deletedAt is null")
     List<Node> findAllActiveBySpace(@Param("spaceId") String spaceId);

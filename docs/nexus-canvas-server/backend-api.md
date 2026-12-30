@@ -90,11 +90,15 @@
 
 노드는 스페이스 멤버만 읽고 쓴다(아니면 403). 보관된 스페이스는 쓸 수 없다(400). 쓰기 응답은 `NodeChangesResponse` = `{ created, updated, reopened }`이고 모두 `NodeResponse[]`다. `updated`는 이번 요청으로 바뀐 노드 전부(만든 노드 포함)라서 프론트가 캐시에 그대로 합친다. `reopened`는 다시 열린 노드이고 요청한 노드 자신은 뺀다.
 
-`NodeResponse` = `{ id, spaceId, key(NX-104), number, parentId, order, title, desc, stageId, assigneeId, priority(HIGH|MID|LOW), start, due, deleted }`
+`NodeResponse` = `{ id, spaceId, key(NX-104), number, parentId, rank, title, desc, stageId, assigneeId, priority(HIGH|MID|LOW), start, due, deleted }`
+
+**`order`(숫자)는 `rank`(문자열)로 바뀌었다.** 같은 상위 안 형제는 `rank`의 **문자열 사전순**으로 정렬한다 (숫자 비교가 아니다). 노드를 옮기면 옮긴 노드의 `rank` 하나만 바뀌므로 응답의 `updated`가 작다. 키 규칙과 예시는 `domain-model.md`의 "노드 순서 키". **웹 TODO**: `nodeRules.ts`의 형제 정렬·`order` 다시 매기기를 `rank` 방식으로 바꾼다 (서버를 붙일 때).
+
+노드 쓰기는 스페이스 단위로 줄을 세워 처리한다. 같은 노드의 서로 다른 필드를 동시에 고치면 둘 다 반영되고, 같은 필드는 마지막 요청이 이긴다 (409가 나지 않는다). 앞 요청이 5초 넘게 끝나지 않으면 뒤 요청은 409("다른 사람이 같은 스페이스를 바꾸는 중입니다")를 받는다. 이때는 잠시 뒤 다시 시도하면 된다.
 
 | 메서드 | 경로 | 요청 | 응답 | 비고 |
 |---|---|---|---|---|
-| GET | `/api/spaces/:sid/nodes` | | NodeResponse[] | 삭제되지 않은 노드 전부. 트리는 `parentId`·`order`로 만든다 |
+| GET | `/api/spaces/:sid/nodes` | | NodeResponse[] | 삭제되지 않은 노드 전부. 트리는 `parentId`로 묶고 `rank`(문자열 사전순)로 정렬해 만든다 |
 | GET | `/api/spaces/:sid/nodes/deleted` | | NodeResponse[] | 삭제된 노드(되살리기 화면) |
 | POST | `/api/spaces/:sid/nodes` | `{ parentId?, title, desc?, assigneeId, priority?, start?, due?, nearId?, nearAfter? }` | NodeChangesResponse (201) | 첫 스테이지에서 시작. `nearId`가 있으면 그 앞(`nearAfter:false`)·뒤(기본)에 넣는다. 기간을 안 주면 기준 노드(near 또는 상위) 것을 물려받는다 |
 | GET | `/api/nodes/:id` | | NodeResponse | |
@@ -161,6 +165,8 @@
 | `message.linked` | `{ messageId, channelId, linkedNodeIds }` | 메시지 아래 노드 칩, 노드 활동 다시 읽기 |
 | `channel.updated` | ChannelResponse (내 기준) | 새 방·이름·멤버·종료·숨김 반영 |
 | `channel.removed` | `{ channelId }` | 내가 나가거나 내보내진 방. 대화 목록에서 빼고 열려 있으면 닫는다 (다른 탭 포함) |
+| `node.changed` | `{ spaceId, actorId, nodes: NodeResponse[] }` | 바뀐 노드 전부를 캐시에 합친다 (캔버스·타임라인·포커스가 같이 바뀐다). 삭제된 노드는 `deleted: true`로 온다. 스페이스 키가 바뀌면 그 스페이스의 노드 전부가 온다 (`actorId`는 null). 스페이스 멤버 전원에게 간다 |
+| `node.presence` | `{ spaceId, nodeId, userId, mode(MOVE\|EDIT), active }` | 누가 그 노드를 옮기거나 편집 중이다 (`active:false`면 끝). 표시만 하고 막지 않는다. 그 노드의 `node.changed`가 오면 표시를 지워도 된다 |
 
 - 보낸 사람에게도 온다(다른 탭용). **내 탭에서 보낸 것은 REST 응답으로 이미 반영했으니 메시지 ID로 거른다.**
 - 시스템 메시지("…님이 나갔습니다", 스레드 종료 등)도 `message.created`로 온다 (`userId`가 null). 내보내진 사람은 이 메시지를 받지 못하고 `channel.removed`만 받는다.
@@ -168,7 +174,22 @@
 - 인증: CONNECT 프레임에서 정한다. 로그인 세션이 있으면 그 사용자, `local` 프로파일에서는 CONNECT 헤더 `X-User-Id`. 없거나 비활성 사용자면 연결이 거부된다. `/user/queue/events` 말고 다른 목적지를 구독하면 거부된다.
 - 개발 서버(`:5173`)에서 직접 연결하려면 `nexus.websocket.allowed-origin-patterns`(기본 `http://localhost:*`)에 출처가 들어 있어야 한다.
 
+#### 노드 접속 표시 (누가 이 노드를 옮기거나 편집 중인가)
+
+서버는 **표시만** 한다 (같은 노드를 동시에 고치는 것을 막지 않는다. 충돌은 서버가 줄을 세우고 순서 키로 푼다). 클라이언트가 서버로 보내는 유일한 STOMP 메시지다.
+
+- **보내기**: `SEND /app/spaces/{spaceId}/presence`, `content-type: application/json`, 본문 `{ "nodeId": "...", "mode": "MOVE"|"EDIT", "action": "START"|"STOP" }`.
+  - `START`: 노드를 끌기 시작하거나 편집창을 열 때. 끝날 때까지 **10초마다 같은 메시지를 다시 보낸다** (하트비트). 서버는 30초 동안 하트비트가 없으면 만료시킨다.
+  - `STOP`: 드롭·취소·편집창 닫기. 연결이 끊기면 서버가 알아서 지운다.
+  - 잘못된 신호(없는 노드, 멤버 아님)는 오류를 돌려주지 않고 무시한다.
+- **받기**: `node.presence`(위 표). 새로 시작했거나 모드가 바뀔 때, 끝났을 때만 온다 (하트비트마다 오지 않는다). 보낸 사람의 다른 탭에도 간다.
+- **처음 열 때**: `GET /api/spaces/:sid/presence` → `[{ nodeId, userId, mode }]` (지금 표시 중인 것). 그 뒤 변화는 `node.presence`로 받는다.
+- **웹 TODO (아직 웹에 없다)**: 내가 보낸 신호와 `node.presence` 수신을 화면에 연결한다 — 다른 사람이 옮기거나 편집 중인 노드에 "이서연님이 이동 중/편집 중" 표시를 붙이고, 내가 보낸 것은 내 화면에서 무시한다. 같은 노드에 `node.changed`가 오면 그 노드의 표시를 지운다. 서버는 이 표시와 무관하게 동작한다.
+- 저장소는 서버 메모리다 (`PresenceStore` 포트, 나중에 Redis로 교체). 서버가 재시작하면 표시가 사라지고 클라이언트의 다음 하트비트로 다시 채워진다.
+
 ## 5. 노드
+
+> 이 장은 웹의 가짜 API(MSW) 기준이다. 서버는 형제 순서를 `order`(숫자) 대신 `rank`(문자열 키)로 한다 (4-2).
 
 | 메서드 | 경로 | 요청 | 응답 | 규칙 |
 |---|---|---|---|---|
@@ -273,7 +294,7 @@
 | `message.deleted` | 메시지 ID, 방 | 그 방 목록에서 빼기 |
 | `message.linked` | 메시지 ID, 방, linkedNodeIds | 메시지 아래 노드 칩, 노드 활동 다시 읽기 |
 | `channel.updated` | Channel | 이름·멤버·closed 반영 |
-| `node.changed` | Node[] (바뀐 노드 전부) | 노드 캐시에 합치기 (캔버스·타임라인·포커스 같이 바뀜) |
+| `node.changed` | Node[] (바뀐 노드 전부) | 노드 캐시에 합치기 (캔버스·타임라인·포커스 같이 바뀜). **구현됨: 4-5** |
 | `notification.created` | Notification | 알림함에 넣고 벨 흔들기. 탭이 뒤에 있으면 브라우저 알림 |
 
 - 같은 대화방 알림은 카드 하나로 묶는다 ("이서연 외 2건"). 누르면 작은 창, 채팅 화면이면 그 방으로 (결정됨)

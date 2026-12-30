@@ -1,6 +1,7 @@
 package com.nexus.canvas.application.space;
 
 import com.nexus.canvas.application.work.NodeView;
+import com.nexus.canvas.application.work.NodesChanged;
 import com.nexus.canvas.domain.common.DateRange;
 import com.nexus.canvas.domain.common.DomainException;
 import com.nexus.canvas.domain.common.Guard;
@@ -12,14 +13,15 @@ import com.nexus.canvas.domain.space.SprintId;
 import com.nexus.canvas.domain.space.SprintRepository;
 import com.nexus.canvas.domain.work.Node;
 import com.nexus.canvas.domain.work.NodeRepository;
-import com.nexus.canvas.domain.work.NodeTree;
+import com.nexus.canvas.domain.work.NodeGraph;
 import com.nexus.canvas.domain.work.SprintRemovalMode;
-import com.nexus.canvas.domain.work.TreeChange;
+import com.nexus.canvas.domain.work.NodeGraphChange;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,6 +34,7 @@ public class SprintService {
     private final SprintRepository sprintRepository;
     private final NodeRepository nodeRepository;
     private final SpaceAccess access;
+    private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
 
     public record SprintView(SprintId id, SpaceId spaceId, String name, LocalDate start, LocalDate end) {
@@ -76,9 +79,10 @@ public class SprintService {
         if (mode != SprintRemovalMode.KEEP) {
             nodeRepository.lockSequence(space.getId());
             List<Node> active = nodeRepository.findAllActiveBySpace(space.getId());
-            TreeChange change = NodeTree.applySprintRemoval(space, active, sprint,
+            NodeGraphChange change = NodeGraph.applySprintRemoval(space, active, sprint,
                     sprintRepository.findAllBySpace(space.getId()), mode, actor, clock.instant());
             nodeRepository.saveAll(change.updated());
+            eventPublisher.publishEvent(NodesChanged.of(space.getId(), actor, change.updated()));
             changed = change.updated().stream().map(node -> NodeView.of(space.getKey(), node)).toList();
         }
         SprintView removed = SprintView.of(sprint);

@@ -210,7 +210,7 @@ file ◀── messaging, work (FileId만 참조)
 | parentId | NodeId? | null = 루트 노드 |
 | deletedAt, deletedBy | Instant?, UserId? | 소프트 삭제. 값이 있으면 삭제된 노드 (아래 "노드 삭제·되살리기") |
 | originMessageId | MessageId? | 이 노드를 만들게 된 메시지 (채팅 `/node` 등). 활동의 `ORIGIN`. 그 밖의 방법으로 만들면 null |
-| order | int | 같은 상위 안 형제 순서 (0부터) |
+| rank | String | 같은 상위 안 형제 순서 키. 문자열 사전순이 곧 순서다 (아래 "노드 순서 키") |
 | title, desc | String, Markdown | |
 | stageId | StageId | Space의 Stage를 ID로 참조 |
 | assigneeId | UserId | |
@@ -223,34 +223,34 @@ file ◀── messaging, work (FileId만 참조)
 
 노드 규칙은 여러 노드를 같이 바꾼다(상위 재오픈, 형제 순서 다시 매기기, 하위 기간 같이 옮기기). 두 가지 방법이 있다.
 
-| | A. Node 각각 AR + `NodeTree` 도메인 서비스 | B. 스페이스 전체 노드를 하나의 AR(`NodeTree`) |
+| | A. Node 각각 AR + `NodeGraph` 도메인 서비스 | B. 스페이스 전체 노드를 하나의 AR(`NodeGraph`) |
 |---|---|---|
-| 규칙 위치 | `NodeTree`가 한 스페이스(또는 관련 노드)를 받아 바뀐 노드 목록을 돌려준다 | AR 메서드 |
+| 규칙 위치 | `NodeGraph`가 한 스페이스(또는 관련 노드)를 받아 바뀐 노드 목록을 돌려준다 | AR 메서드 |
 | 지금 프론트 규칙과 | 같은 모양 (`nodes[] → 바뀐 노드[]`) | 같은 모양 |
 | 단점 | 여러 AR을 한 트랜잭션에 저장 (DDD 원칙 예외) | 노드가 많아지면 매번 전부 읽고 잠근다 |
 
 **A를 권한다.** `nodeRules.ts`가 이미 "노드 목록을 받아 바뀐 노드만 돌려주는" 순수 함수라 그대로 옮기기 쉽고, 응답(`updated`, `reopened`)도 같은 모양이다. 트랜잭션 예외는 "같은 스페이스 노드 트리 안"으로만 허용한다.
 
-**우회 방지(결정)**: 트리·스페이스 규칙과 얽힌 `Node` 메서드(`create`, `assign`, `changeStage`, `changePeriod`, `placeAt`, `softDelete`, `restore`)는 package-private이라 같은 패키지의 `NodeTree`만 부를 수 있다. public으로 남는 것은 트리와 무관한 `retitle`, `describe`, `prioritize`뿐이다.
+**우회 방지(결정)**: 트리·스페이스 규칙과 얽힌 `Node` 메서드(`create`, `assign`, `changeStage`, `changePeriod`, `placeAt`, `softDelete`, `restore`)는 package-private이라 같은 패키지의 `NodeGraph`만 부를 수 있다. public으로 남는 것은 트리와 무관한 `retitle`, `describe`, `prioritize`뿐이다.
 
-`NodeTree`(도메인 서비스, 상태 없음, 정적 메서드) — `nodeRules.ts`에서 옮겼다. 모든 메서드는 `nodes`(삭제되지 않은 그 스페이스의 노드 전부)를 받아 직접 바꾸고 `TreeChange`를 돌려준다. 저장은 서비스가 한다. 쓰기 메서드는 마지막 인자로 `actor`(행동한 사용자)와 `at`(시각)을 받아 이벤트에 붙인다 (표에서는 생략했다).
+`NodeGraph`(도메인 서비스, 상태 없음, 정적 메서드) — `nodeRules.ts`에서 옮겼다. 모든 메서드는 `nodes`(삭제되지 않은 그 스페이스의 노드 전부)를 받아 직접 바꾸고 `NodeGraphChange`를 돌려준다. 저장은 서비스가 한다. 쓰기 메서드는 마지막 인자로 `actor`(행동한 사용자)와 `at`(시각)을 받아 이벤트에 붙인다 (표에서는 생략했다).
 
 | 메서드 | 원본 | 하는 일 |
 |---|---|---|
-| `create(space, nodes, draft, number, near)` | `createNode` | 기간 상속, 형제 순서 재배치, 상위 재오픈 |
+| `create(space, nodes, draft, number, near)` | `createNode` | 기간 상속, 이웃 사이 순서 키, 상위 재오픈 |
 | `changeStage(space, nodes, id, stageId)` | `setStatus` | 열린 스테이지로 가면 상위 재오픈 |
 | `changePeriod(space, nodes, id, start, due, withChildren)` | `setPeriod` | 시작일이 움직인 날 수만큼 하위 이동 |
 | `move(space, nodes, movedId, targetId, after)` | `moveNode` | 자기 하위로는 400, 상위가 바뀌면 재오픈 |
-| `wrap(space, nodes, id, draft, number)` | `wrapInParent` | id 자리에 새 노드를 두고 id를 그 아래로 (형제 순서는 건드리지 않는다) |
+| `wrap(space, nodes, id, draft, number)` | `wrapInParent` | id 자리에 새 노드를 두고 id를 그 아래로 (새 노드가 id의 순서 키를 이어받고, 다른 형제는 건드리지 않는다) |
 | `assign(space, node, userId)` | (새로) | 담당자는 스페이스 멤버만 |
 | `delete(space, nodes, id, by, at)` | (새로) | 하위를 한 단계 올림 |
 | `restore(space, activeNodes, deleted)` | (새로) | 원래 자리로, 없어진 스테이지면 첫 스테이지로 |
 | `applySprintRemoval(space, nodes, removed, sprints, mode)` | `DELETE /sprints` | 스프린트 삭제 시 노드 처리(`KEEP`/`NEXT`/`BACKLOG`) |
 | `progressOf(space, nodes, id)` / `sprintOf(sprints, node)` | `progressOf` / `sprintOf` | 조회용 계산 |
 
-- **결과 `TreeChange`**: `updated`(바뀐 노드 전부, 그대로 저장), `created`, `reopened`(완료에서 열린 노드. 변경한 노드 자신 포함. API 응답용은 서비스가 자신을 뺀다), `completed`, `deleted`, `restored`. `events`는 `NodeTree`가 만든 `NodeEvent` 목록이다. `Node`에 기록하지 않는다(완료 여부를 `Node`가 모르므로). 서비스가 저장한 뒤 그대로 발행한다.
+- **결과 `NodeGraphChange`**: `updated`(바뀐 노드 전부, 그대로 저장), `created`, `reopened`(완료에서 열린 노드. 변경한 노드 자신 포함. API 응답용은 서비스가 자신을 뺀다), `completed`, `deleted`, `restored`. `events`는 `NodeGraph`가 만든 `NodeEvent` 목록이다. `Node`에 기록하지 않는다(완료 여부를 `Node`가 모르므로). 서비스가 저장한 뒤 그대로 발행한다.
 - **공통 검사**: 보관된 스페이스는 거부(400). 노드와 `nodes`는 같은 스페이스여야 하고, 담당자는 그 스페이스의 멤버여야 하며, 스테이지는 그 스페이스의 것이어야 한다. 담당자가 활성 사용자인지(`User.isActive`)는 identity 쪽이라 서비스가 확인한다.
-- **순서**: 같은 상위 아래 형제를 0부터 빈틈없이 매긴다. 삭제된 노드는 다시 매기기에서 뺀다. 트리 깊이는 제한하지 않고 순환만 막는다.
+- **순서**: 같은 상위 아래 형제는 순서 키(`rank`, 문자열)로 정렬한다. 옮기거나 끼워 넣으면 **그 노드의 키 하나만** 이웃 키 사이 값으로 바뀐다 (아래 "노드 순서 키"). 삭제된 노드는 형제 정렬에서 뺀다. 트리 깊이는 제한하지 않고 순환만 막는다.
 - 노드 하나만 보면 되는 규칙(제목·설명·우선순위 바꾸기)은 Node 메서드로 둔다.
 - **쓰기 권한**: 노드 만들기·고치기·옮기기·삭제·되살리기, 댓글, 노드 첨부는 그 스페이스 멤버만(아니면 403). 애플리케이션 서비스가 Space.members로 확인한다. 조회도 멤버만.
 - 완료 여부는 Node만으로 알 수 없다(스테이지가 Space에 있음). `isDone(space, node)`처럼 Space를 같이 넘긴다.
@@ -258,16 +258,40 @@ file ◀── messaging, work (FileId만 참조)
 **노드 쓰기의 동시성**
 
 - **번호**: `nextNodeId`(최대 번호 + 1)를 그대로 쓰면 동시에 만들 때 같은 번호가 나온다. 스페이스별 카운터(`NodeSequence`: spaceId, lastNumber)를 두고 `SELECT … FOR UPDATE`나 원자적 `UPDATE … RETURNING`으로 받는다. 번호 규칙(스페이스 키 + 숫자)은 그대로다.
-- **트리 쓰기**(만들기·옮기기·묶기·상태·기간·담당자·삭제·되살리기, `NodeTree`를 부르는 것 전부)만 트랜잭션 시작에 그 스페이스의 `NodeSequence` 행을 잠가(`lockSequence`) 줄을 세운다. 제목·설명·우선순위처럼 트리와 무관한 변경은 잠그지 않고 `Node`의 `version`(낙관적 잠금)만 쓴다. 잠그지 않은 변경과 트리 쓰기가 겹치면 낙관적 잠금 충돌(409)이 나고 다시 시도한다.
+- **노드 쓰기는 모두 그 스페이스의 `NodeSequence` 행을 잠가(`lockSequence`) 줄을 세운다** (만들기·옮기기·묶기·수정·스테이지·기간·담당자·삭제·되살리기, 스테이지 삭제, 스프린트 삭제). **잠근 뒤에 노드를 읽는다.** 기다리는 동안 다른 요청이 커밋한 값 위에 자기가 바꾸는 필드만 쓰므로, 제목과 담당자를 동시에 바꾸면 둘 다 반영되고 같은 필드는 마지막 요청이 이긴다 (Jira와 같다). 잠그기 전에 읽으면 낡은 노드로 낙관적 잠금(`version`)에 걸려 409가 난다. `version`은 잠그지 않은 경로가 생겼을 때의 안전장치로 남겨 둔다. 잠금은 **스페이스 단위**라 같은 스페이스에서 서로 다른 노드를 동시에 써도 줄을 선다 (다른 스페이스와 조회는 기다리지 않는다). 대기는 최대 5초(`jakarta.persistence.lock.timeout` 힌트, 실제 적용은 DB 방언에 따른다)이고 넘기면 `PessimisticLockingFailureException`을 `ApiExceptionHandler`가 409("다른 사람이 같은 스페이스를 바꾸는 중입니다")로 돌려준다. 드래그·편집 **시작**은 잠그지 않고 쓰기 요청이 도는 동안만 잠근다.
+
+**노드 순서 키 (`RankKey`)**
+
+형제 순서는 정수가 아니라 문자열 키(`rank`)다. 키는 소수 `0.d1d2…`의 자릿수 열이고 **문자열 사전순이 곧 순서**다. 두 이웃 키 사이에 새 키를 끼울 수 있어서, 노드를 옮겨도 **옮긴 노드의 키 하나만** 바뀐다 (정수 순서는 뒤따르는 형제를 모두 다시 써서 바뀐 노드와 알림이 커졌다). Jira의 LexoRank와 같은 계열이다.
+
+- 자릿수는 `0-9a-z`(36진, 소문자와 숫자만이라 DB 정렬 규칙에 영향받지 않는다). 키는 비어 있지 않고 **끝 자리가 `0`이면 안 된다** (`1`과 `10`이 같은 값이 되므로).
+- `between(before, after)`: 두 키 사이의 키. 둘 다 `null`이면 `"i"`. 한쪽이 `null`이면 그쪽에 이웃이 없다는 뜻이다. `before < after`가 아니면 400.
+- `betweenMany(before, after, n)`: 사이에 `n`개를 순서대로 (삭제한 노드의 하위를 끼울 때). `spread(n)`: 형제 `n`개를 고르게 다시 나눈 키.
+- 키가 24자를 넘거나 이웃 키가 어긋나 있으면 **같은 상위의 형제 전체를 `spread`로 다시 나눈다** (드물다. 배치 작업은 필요 없고, 그 노드 쓰기와 같은 트랜잭션에서 한다).
+- 마이그레이션(V2): 기존 정수 `n`은 `lpad(2n+1, 8, '0')`으로 옮긴다 (홀수라 끝이 `0`이 아니고 사이에 끼울 틈이 있다).
+- **웹의 `nodeRules.ts`도 같은 알고리즘과 같은 예시를 쓴다.** 아래는 서버 구현이 따르는 기준이다.
+
+| 호출 | 결과 |
+|---|---|
+| `between(null, null)` | `i` |
+| `between("i", null)` | `r` |
+| `between(null, "i")` | `9` |
+| `between("i", "r")` | `n` |
+| `between("i", "j")` | `ii` |
+| `between("i", "ii")` | `i9` |
+| `between(null, "1")` | `0i` |
+| `between("z", null)` | `zi` |
+| `spread(3)` | `9`, `i`, `r` |
+| `spread(10)`의 앞 세 개 | `39`, `6i`, `9r` |
 
 **노드 삭제 (소프트 삭제)**
 
-`NodeTree.delete(space, nodes, id, by, at)`가 한 번에 처리한다. 결과는 `TreeChange`(`deleted`, `updated`, `reopened`)다.
+`NodeGraph.delete(space, nodes, id, by, at)`가 한 번에 처리한다. 결과는 `NodeGraphChange`(`deleted`, `updated`, `reopened`)다.
 
 | 대상 | 처리 |
 |---|---|
-| 삭제하는 노드 | `deletedAt`·`deletedBy`를 채운다. 행은 남긴다. 번호는 다시 쓰지 않는다. 되살릴 때 쓰려고 원래 상위(`parentId`)와 `order`는 그대로 둔다 |
-| 하위 노드 | 삭제된 노드의 **바로 상위로 한 단계 올린다**. 삭제된 노드가 있던 자리에 순서대로 끼우고 형제 `order`를 0부터 다시 매긴다. 삭제한 노드가 루트 노드였다면 하위가 루트 노드가 된다. 열린 하위가 완료된 상위 밑으로 가면 `moveNode`처럼 상위 체인을 다시 연다 |
+| 삭제하는 노드 | `deletedAt`·`deletedBy`를 채운다. 행은 남긴다. 번호는 다시 쓰지 않는다. 되살릴 때 쓰려고 원래 상위(`parentId`)와 `rank`는 그대로 둔다 |
+| 하위 노드 | 삭제된 노드의 **바로 상위로 한 단계 올린다**. 삭제된 노드가 있던 자리(앞뒤 형제의 키 사이)에 순서대로 끼운다. 올라온 하위의 키만 바뀌고 다른 형제는 그대로다. 삭제한 노드가 루트 노드였다면 하위가 루트 노드가 된다. 열린 하위가 완료된 상위 밑으로 가면 `moveNode`처럼 상위 체인을 다시 연다 |
 | 스레드 | 닫는다(`closed = true`)고 시스템 메시지를 남긴다. 삭제된 동안은 다시 열 수 없다 |
 | 메시지의 연결·`#언급`, 스레드 링크 | 그대로 둔다. 화면에는 **"삭제된 노드"**로 보인다 |
 | 포커스(Focus.nodeIds) | 연결을 그대로 둔다. "삭제된 노드"로 보인다 |
@@ -276,9 +300,9 @@ file ◀── messaging, work (FileId만 참조)
 - **권한**: 스페이스 멤버 누구나 지우고 되살릴 수 있다 (소프트 삭제라 되돌릴 수 있으므로). 활동에 `노드를 삭제했습니다` / `노드를 되살렸습니다`를 남긴다.
 - `NodeDeleted` 이벤트 → messaging(스레드 닫기). 하위가 올라간 노드는 `updated`로 돌려주고 `node.changed`로 보낸다.
 
-**노드 되살리기** — `NodeTree.restore(space, activeNodes, deleted)`, 결과 `TreeChange`(`restored`, `updated`, `reopened`)
+**노드 되살리기** — `NodeGraph.restore(space, activeNodes, deleted)`, 결과 `NodeGraphChange`(`restored`, `updated`, `reopened`)
 
-- `deletedAt`을 비운다. 원래 상위가 살아 있으면 그 아래 원래 `order` 자리에, 원래 상위도 삭제됐으면 루트 노드로 맨 뒤에 둔다.
+- `deletedAt`을 비운다. 원래 상위가 살아 있으면 그 아래 원래 `rank` 자리에(같은 키를 가진 형제가 생겼으면 그 뒤에 새 키로), 원래 상위도 삭제됐으면 루트 노드로 맨 뒤에 둔다.
 - 삭제 때 위로 올라간 하위는 **다시 데려오지 않는다** (그 사이 옮기거나 고쳤을 수 있다). 필요하면 사용자가 옮긴다.
 - 되살린 노드가 열린 상태면 상위 체인을 다시 연다(`reopenAncestors`). 스레드는 노드 완료 여부에 맞춰 `closed`를 다시 맞춘다.
 - "삭제된 노드"로 보이던 메시지 연결·언급·포커스는 그대로 다시 살아난다(참조를 지운 적이 없으므로).
@@ -288,7 +312,7 @@ file ◀── messaging, work (FileId만 참조)
 
 - 추가만 하고 고치지 않는다. 작성자(`actorId`)가 null이면 시스템이 남긴 기록이다. 댓글은 `NodeActivity.comment(...)`로 직접 남기고, 시스템 기록은 아래 리스너가 남긴다. 문구는 `backend-api.md` 5장 "활동 기록".
 - **노드 활동 리스너 (결정)**: 활동 기록은 노드를 바꾸는 코드가 직접 하지 않고, 이벤트를 받는 리스너 **하나**(`NodeActivityListener`)가 남긴다.
-  - **이벤트**: `NodeTree`가 `NodeEvent`(`StageChanged`, `Assigned`, `Completed`, `Reopened`, `Deleted`, `Restored`)를 만들어 `TreeChange.events`에 담고, 애플리케이션 서비스가 저장한 뒤 그대로 발행한다. 각 이벤트에 행동한 사람(`actor`)과 시각이 붙는다.
+  - **이벤트**: `NodeGraph`가 `NodeEvent`(`StageChanged`, `Assigned`, `Completed`, `Reopened`, `Deleted`, `Restored`)를 만들어 `NodeGraphChange.events`에 담고, 애플리케이션 서비스가 저장한 뒤 그대로 발행한다. 각 이벤트에 행동한 사람(`actor`)과 시각이 붙는다.
   - **받는 이벤트**: `StageChanged`(`상태를 {이전} → {다음}(으)로 바꿨습니다`), `Assigned`(`담당자를 {이름}님으로 바꿨습니다`), `Deleted`(`노드를 삭제했습니다`), `Restored`(`노드를 되살렸습니다`). `Completed`·`Reopened`는 채팅 스레드가 쓰므로 이 리스너는 받지 않는다. 규칙으로 다시 열린 상위 노드의 스테이지 변경도 행동한 사람의 이름으로 남긴다. 노드 첨부 활동(파일 첨부·떼기)은 `NodeAttachment`를 바꾸는 쪽이 같은 방식으로 이벤트를 낸다.
   - **시점**: `@TransactionalEventListener(phase = BEFORE_COMMIT)`. 노드 변경과 활동이 한 트랜잭션으로 커밋되거나 함께 롤백된다 (다른 이벤트는 커밋 뒤).
   - **문장은 남길 때 만든다**: 스테이지·사용자 이름을 `Space`·`User`에서 읽어 문장을 만들어 `text`에 저장한다. 이름이 나중에 바뀌어도 기록은 그때 그대로다.
@@ -482,7 +506,7 @@ file ◀── messaging, work (FileId만 참조)
 | SpaceMembersChanged | Space | messaging(스페이스 채널·스레드 멤버 맞추기) | `channel.updated` |
 | StagesReplaced(removedIds) | Space | work(그 스테이지 노드 → 첫 스테이지, 응답 `moved`) | `node.changed` |
 | SprintRemoved(mode) | Sprint | work(keep/next/backlog) | `node.changed` |
-| NodesChanged(nodes) | NodeTree 결과 | 실시간 | `node.changed` |
+| NodesChanged(spaceId, actor, nodeIds) | 응용 이벤트. 노드를 쓰는 서비스(노드·스테이지 삭제·스프린트 삭제)가 저장한 뒤 발행 | work(`NodeRealtimeListener`, AFTER_COMMIT: 커밋된 최신 노드를 읽어 스페이스 멤버 전원에게) | `node.changed` |
 | SpaceKeyChanged | Space | 실시간(표시 키가 바뀐 노드 다시 읽기) | `node.changed` |
 | NodeDeleted / NodeRestored | NodeTree (`NodeEvent`) | work(`NodeActivityListener`: 활동 기록) | `node.changed` |
 | NodeCompleted / NodeReopened | NodeTree (`NodeEvent`) | 지금은 받는 곳 없음 (알림 등을 위해 낸다. 스레드는 노드 상태와 무관) | |
@@ -493,10 +517,11 @@ file ◀── messaging, work (FileId만 참조)
 | MessageLinksReplaced | Message | 색인 | `message.linked` |
 | NotificationCreated | Notification | 실시간 | `notification.created` |
 
-- `Node*` 이벤트(`NodeEvent`의 `StageChanged`, `Assigned`, `Completed`, `Reopened`, `Deleted`, `Restored`)는 애그리거트가 기록하지 않고 `NodeTree`가 만들어 `TreeChange.events`에 담는다. 서비스가 노드를 저장한 뒤 그대로 발행한다.
+- `Node*` 이벤트(`NodeEvent`의 `StageChanged`, `Assigned`, `Completed`, `Reopened`, `Deleted`, `Restored`)는 애그리거트가 기록하지 않고 `NodeGraph`가 만들어 `NodeGraphChange.events`에 담는다. 서비스가 노드를 저장한 뒤 그대로 발행한다.
 - 첨부 이벤트(`NodeEvent`의 `FileAttached`, `FileDetached`, `FileHidden`)는 `NodeAttachment`·`NodeFileHidden`이 직접 기록하고 저장·삭제할 때 Spring Data가 발행한다. `NodeActivityListener`가 같은 방식(BEFORE_COMMIT)으로 받는다.
 - 응답에 결과가 들어가야 하는 것(StagesReplaced → `moved`, SprintRemoved → `changed`)은 이벤트로 미루지 말고 애플리케이션 서비스가 같은 트랜잭션에서 바로 부른다. 이벤트는 실시간 알림용으로만 낸다.
 - 웹소켓 발송은 커밋 뒤(`AFTER_COMMIT`)에 한다. 롤백된 변경이 화면에 가지 않게.
+- **노드 접속 표시(presence)**: 누가 어느 노드를 옮기거나 편집 중인지는 도메인 이벤트가 아니라 휘발성 상태다. `application/presence`의 `PresenceService`가 `PresenceStore` 포트(지금은 `infrastructure`의 메모리 구현, 나중에 Redis로 교체)에 두고 스페이스 멤버에게 `node.presence`로 알린다. **표시만 하고 막지 않는다** (충돌은 위 잠금·키가 푼다). TTL 30초(`nexus.presence.ttl`), 10초마다 만료 정리(`nexus.presence.sweep-interval`), STOMP 연결이 끊기면 그 연결의 표시를 지운다. 여러 서버로 늘릴 때는 저장소 교체와 함께 STOMP 브로커도 외부 브로커 중계로 바꿔야 한다.
 - **나중에 비동기로 바꾼다면 (참고, 지금은 하지 않는다)**: 지금 리스너는 모두 같은 프로세스·같은 트랜잭션이다. 컨텍스트 사이를 맞춰야 하는 요구(예: 노드 완료에 스레드를 맞추기)가 다시 나오면 단계적으로 간다. 1) `@TransactionalEventListener(AFTER_COMMIT)` + 비동기 실행(결과적 일관성), 2) 유실이 문제면 이벤트를 DB에 남기는 아웃박스(재시도·재발행), 3) 서비스를 나누거나 소비자가 크게 늘면 Kafka(아웃박스를 읽어 발행). Kafka는 DB 커밋과 발행이 한 트랜잭션이 아니라 아웃박스가 사실상 필요하고, 소비자는 멱등이어야 하며(이벤트 ID), 같은 노드의 순서는 `nodeId`로 파티션을 잡아 지킨다. 활동 기록·색인처럼 같은 트랜잭션이어야 하는 것은 계속 `BEFORE_COMMIT`이다. 이벤트는 이미 불변 `record`이고 행동한 사람·시각을 담고 있어 내보내기 쉽다.
 
 ## 7. API → 애그리거트 대응 (요약)
@@ -598,14 +623,14 @@ nexus-canvas-server/             부모 pom (packaging = pom, <modules>)
 | 아바타 색 | 서버는 팔레트를 모르고 `#rrggbb` 형식만 검사. 없으면 웹앱이 `userId`로 계산 | 4.1 |
 | 노드 ID | API `id` = 내부 ID, 표시 키는 `key`로 따로 준다 (키 바꾸기는 나중에 만들지만 미리 나눈다) | 4.3 Node, 아래 "웹앱·API에 남은 일" |
 | 즐겨찾기 | 사람마다 따로, `Space` 밖의 `SpacePreference`에 둔다 (1.1 "자주 바뀐다") | 4.2 |
-| 노드 트리 경계 | 노드마다 애그리거트 + `NodeTree` 도메인 서비스. 트리와 얽힌 `Node` 메서드는 package-private이라 `NodeTree`만 부른다. 결과는 `TreeChange`, 이벤트는 서비스가 낸다. 담당자는 스페이스 멤버만, 깊이 제한 없음(순환만 막음), 삭제된 노드는 순서 다시 매기기에서 뺀다. 트리 쓰기만 `NodeSequence` 잠금 | 4.3 |
+| 노드 트리 경계 | 노드마다 애그리거트 + `NodeGraph` 도메인 서비스. 트리와 얽힌 `Node` 메서드는 package-private이라 `NodeGraph`만 부른다. 결과는 `NodeGraphChange`, 이벤트는 서비스가 낸다. 담당자는 스페이스 멤버만, 깊이 제한 없음(순환만 막음), 삭제된 노드는 형제 정렬에서 뺀다. 형제 순서는 문자열 키(`RankKey`)라 옮길 때 그 노드만 바뀐다. 노드 쓰기는 모두 `NodeSequence` 잠금 뒤에 읽는다 | 4.3 |
 | 대화방과 멤버 | `Channel`과 `ChannelMember`를 별도 애그리거트로 둔다 (안 읽은 수는 원자 갱신). `CHANNEL`은 항상 스페이스에 속하고, `#KEY-general`·스레드는 스페이스 멤버를 따라간다(직접 못 나감, 숨기기만). 수동 스레드 종료·열기는 방 멤버 누구나. 이름 변경은 그 방 멤버 | 4.5 |
 | 메시지 | `Message`는 파일·연결을 자식 엔티티(`MessageFile`, `MessageLink`)로 둔다. 색인(`MessageNodeRef`, `MessageMention`)은 `Posted`·`LinksReplaced`로 통째로 다시 만들고 `BEFORE_COMMIT`으로 같은 트랜잭션에서 갱신. 이벤트를 또 만들어 내는 리스너가 생기면 그것은 동기 `@EventListener`로 둔다 |
 | 파일 | `StoredFile`은 정보만 갖고 내용은 저장소에 둔다. 저장 키(`files/{yyyy}/{MM}/{fileId}`, `thumbs/{fileId}`)는 도메인이 정한다. 100MB 초과는 413. 포트 `FileStorage`·`ThumbnailMaker`는 `application`에 두고 구현은 `infrastructure`. 썸네일 이미지 처리는 나중 | 4.6 |
 | 스레드 상태 | 스레드의 `closed`는 스레드 자신의 상태다. 노드 완료·재오픈과 무관하게 열려 있고 방 멤버가 직접 닫고 연다. 삭제된 노드의 스레드는 목록에서 숨기고 쓰기를 막는다 (`ThreadListener`와 노드→스레드 동기화는 두지 않는다) | 4.5 | 4.5, 6 |
 | 노드 첨부 | `NodeAttachment`(직접 올린 파일)와 `NodeFileHidden`(숨긴 대화 파일)을 별도 애그리거트로 둔다. 이벤트는 애그리거트가 기록. 떼기·숨기기는 올린 사람·스페이스 `MANAGER`·전역 `ADMIN`. 숨김 되돌리기는 없다 | 4.3 |
 | 로그인 수단 분리 | `User`(프로필·역할·활성)와 `UserCredential`(비밀번호 해시, 외부 계정, 마지막 로그인)을 나눈다. 로그인 때마다 바뀌는 값과 해시를 사용자 목록 읽기에서 떼기 위해서 | 4.1 |
-| 노드 활동 기록 | 이벤트를 받는 리스너 하나(`NodeActivityListener`, BEFORE_COMMIT)가 남긴다. 이벤트는 `NodeTree`가 `TreeChange.events`로 만든다. 문장은 남길 때 만들어 저장한다. 규칙으로 다시 열린 상위도 남긴다 | 4.3 |
+| 노드 활동 기록 | 이벤트를 받는 리스너 하나(`NodeActivityListener`, BEFORE_COMMIT)가 남긴다. 이벤트는 `NodeGraph`가 `NodeGraphChange.events`로 만든다. 문장은 남길 때 만들어 저장한다. 규칙으로 다시 열린 상위도 남긴다 | 4.3 |
 | 컬렉션 노출 | 컬렉션은 수정할 수 없는 뷰로만 내보낸다 | 1.2 |
 | 컬렉션 저장 | `@ElementCollection`·`@CollectionTable`을 쓰지 않는다. 자식 `@Entity` + `@OneToMany`(cascade ALL, orphanRemoval) | 1.2 |
 | 서버 테스트 | 도메인 단위 테스트를 만들지 않는다. 기존 도메인 테스트는 모두 지웠다 | 1.3 |
@@ -634,7 +659,7 @@ nexus-canvas-server/             부모 pom (packaging = pom, <modules>)
 | 필터(담당자·마감·스프린트) | 프론트가 거른다 | 서버 쿼리로 거른다 (`?assignee=&due=`) |
 | 낙관적 갱신 규칙(`nodeRules.ts`) | 상위 재오픈·형제 순서를 프론트가 미리 계산 | 서버 응답(`updated`)만 반영한다. 화면 반응이 응답만큼 늦다 |
 
-- 서버의 `NodeTree`는 어느 쪽이든 그 노드의 상위 체인·형제·하위만 읽으면 되므로 전부를 읽지 않아도 된다(재귀 쿼리로 관련 노드만).
+- 서버의 `NodeGraph`는 어느 쪽이든 그 노드의 상위 체인·형제·하위만 읽으면 되므로 전부를 읽지 않아도 된다(재귀 쿼리로 관련 노드만).
 - 사내 도구에서 한 스페이스 노드가 수천 개 안쪽이면 전부 받는 쪽이 단순하고 빠르다(노드 하나 ≈ 300바이트, 2천 개 ≈ 0.6MB, gzip이면 더 작음). 바꿀 때는 위 표 순서(루트 먼저 → 서버 계산 값 → 서버 필터)로 한다.
 
 ### 웹앱·API에 남은 일

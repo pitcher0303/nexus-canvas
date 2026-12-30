@@ -3,7 +3,7 @@ package com.nexus.canvas.application.work;
 import com.nexus.canvas.domain.space.SpaceKey;
 import com.nexus.canvas.domain.work.Node;
 import com.nexus.canvas.domain.work.NodeId;
-import com.nexus.canvas.domain.work.TreeChange;
+import com.nexus.canvas.domain.work.NodeGraphChange;
 import java.util.List;
 
 /// 노드를 쓴 결과. 프론트는 `updated`를 캐시에 그대로 합치므로, 이번 요청으로 바뀐 노드를 전부 담는다
@@ -14,7 +14,7 @@ import java.util.List;
 /// - reopened: 완료에서 다시 열린 노드. 요청한 노드 자신은 뺀다 ("상위 노드 NX-130이 다시 열렸어요")
 public record NodeChanges(List<NodeView> created, List<NodeView> updated, List<NodeView> reopened) {
 
-    static NodeChanges of(SpaceKey spaceKey, TreeChange change, NodeId self) {
+    static NodeChanges of(SpaceKey spaceKey, NodeGraphChange change, NodeId self) {
         return new NodeChanges(
                 views(spaceKey, change.created()),
                 views(spaceKey, change.updated()),

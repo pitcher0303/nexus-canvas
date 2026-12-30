@@ -44,18 +44,19 @@ public final class NodeDtos {
     public record SprintRequest(String name, LocalDate start, LocalDate end) {
     }
 
-    public record NodeResponse(String id, String spaceId, String key, int number, String parentId, int order,
+    /// `rank`는 같은 상위 안 형제 순서 키다. 문자열 사전순으로 정렬한다 (숫자가 아니다).
+    public record NodeResponse(String id, String spaceId, String key, int number, String parentId, String rank,
                                String title, String desc, String stageId, String assigneeId, String priority,
                                LocalDate start, LocalDate due, boolean deleted) {
 
-        static NodeResponse from(NodeView view) {
+        public static NodeResponse from(NodeView view) {
             return new NodeResponse(view.id().value(), view.spaceId().value(), view.key(), view.number(),
-                    view.parentId() == null ? null : view.parentId().value(), view.order(), view.title(),
+                    view.parentId() == null ? null : view.parentId().value(), view.rank(), view.title(),
                     view.desc(), view.stageId().value(), view.assigneeId().value(), view.priority().name(),
                     view.start(), view.due(), view.deleted());
         }
 
-        static List<NodeResponse> from(List<NodeView> views) {
+        public static List<NodeResponse> from(List<NodeView> views) {
             return views.stream().map(NodeResponse::from).toList();
         }
     }
