@@ -1,10 +1,12 @@
 package com.nexus.canvas.infrastructure.storage.s3;
 
 import com.nexus.canvas.application.file.FileStorage;
+import com.nexus.canvas.application.file.FileStorageException;
 import com.nexus.canvas.application.file.StoredContent;
 import com.nexus.canvas.domain.common.DomainException;
 import lombok.AllArgsConstructor;
 import software.amazon.awssdk.core.ResponseInputStream;
+import software.amazon.awssdk.core.exception.SdkException;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
@@ -29,7 +31,11 @@ public class S3FileStorage implements FileStorage {
                 .contentType(contentType)
                 .contentLength(length)
                 .build();
-        this.s3Client.putObject(request, RequestBody.fromInputStream(content, length));
+        try {
+            this.s3Client.putObject(request, RequestBody.fromInputStream(content, length));
+        } catch (SdkException e) {
+            throw new FileStorageException("파일을 저장소에 올리지 못했습니다: " + key, e);
+        }
     }
 
     @Override
@@ -45,15 +51,21 @@ public class S3FileStorage implements FileStorage {
             return new StoredContent(response, length, head.contentType());
         } catch (NoSuchKeyException e) {
             throw new DomainException.NotFound("파일을 찾을 수 없습니다");
+        } catch (SdkException e) {
+            throw new FileStorageException("저장소에서 파일을 읽지 못했습니다: " + key, e);
         }
     }
 
     /// 없는 키를 지워도 S3는 오류 없이 끝난다.
     @Override
     public void delete(String key) {
-        this.s3Client.deleteObject(DeleteObjectRequest.builder()
-                .bucket(this.properties.getBucket())
-                .key(key)
-                .build());
+        try {
+            this.s3Client.deleteObject(DeleteObjectRequest.builder()
+                    .bucket(this.properties.getBucket())
+                    .key(key)
+                    .build());
+        } catch (SdkException e) {
+            throw new FileStorageException("저장소에서 파일을 지우지 못했습니다: " + key, e);
+        }
     }
 }

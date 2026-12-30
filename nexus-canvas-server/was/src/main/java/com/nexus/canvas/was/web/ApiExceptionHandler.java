@@ -1,5 +1,6 @@
 package com.nexus.canvas.was.web;
 
+import com.nexus.canvas.application.file.FileStorageException;
 import com.nexus.canvas.application.identity.LoginFailedException;
 import com.nexus.canvas.domain.common.DomainException;
 import lombok.extern.slf4j.Slf4j;
@@ -65,6 +66,14 @@ public class ApiExceptionHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     ResponseEntity<ErrorResponse> integrity() {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(new ErrorResponse("이미 있는 값과 겹칩니다"));
+    }
+
+    /// 파일 저장소 문제 (연결·인증·버킷). 사용자 탓이 아니라 서버 설정 문제이므로 원인은 로그에만 남긴다.
+    @ExceptionHandler(FileStorageException.class)
+    ResponseEntity<ErrorResponse> storage(FileStorageException exception) {
+        log.error("파일 저장소 오류", exception);
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                .body(new ErrorResponse("파일 저장소에 문제가 있어 처리하지 못했습니다"));
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
