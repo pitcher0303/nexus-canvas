@@ -4,6 +4,7 @@ import com.nexus.canvas.domain.common.DomainException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -35,6 +36,14 @@ public class ApiExceptionHandler {
     ResponseEntity<ErrorResponse> optimisticLock() {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(new ErrorResponse("다른 사람이 먼저 바꿨습니다. 새로 불러온 뒤 다시 시도하세요"));
+    }
+
+    /// 스페이스 잠금을 기다리다 시간이 지났거나 교착으로 밀렸다. 잠시 뒤 다시 시도하면 된다.
+    @ExceptionHandler(PessimisticLockingFailureException.class)
+    ResponseEntity<ErrorResponse> pessimisticLock(PessimisticLockingFailureException exception) {
+        log.warn("잠금을 얻지 못했습니다", exception);
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ErrorResponse("다른 사람이 같은 스페이스를 바꾸는 중입니다. 잠시 뒤 다시 시도하세요"));
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
