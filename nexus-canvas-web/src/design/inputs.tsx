@@ -15,11 +15,6 @@ export function TextInput({ onEnter, onKeyDown, className, ...rest }: TextInputP
   return <input type="text" className={cx(s.input, className)} onKeyDown={handleKey} {...rest} />
 }
 
-export function DateInput({ onEnter, onKeyDown, className, ...rest }: TextInputProps) {
-  const handleKey = useComposition(onEnter, onKeyDown)
-  return <input type="date" className={cx(s.input, className)} onKeyDown={handleKey} {...rest} />
-}
-
 export function SearchInput({ onEnter, onKeyDown, className, style, ...rest }: TextInputProps) {
   const handleKey = useComposition(onEnter, onKeyDown)
   return (
@@ -32,6 +27,8 @@ export function SearchInput({ onEnter, onKeyDown, className, style, ...rest }: T
 
 /** 드롭다운은 네이티브 <select> 대신 Select.tsx (상단 스페이스 전환과 같은 모양). 쓰는 법은 같다 */
 export { Select } from './Select'
+/** 날짜 입력도 네이티브 대신 DatePicker.tsx */
+export { DateInput } from './DatePicker'
 
 interface CheckProps extends Omit<InputBase, 'onChange' | 'checked'> {
   checked: boolean
