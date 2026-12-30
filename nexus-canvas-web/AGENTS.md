@@ -10,7 +10,7 @@ React 19 + TypeScript 6.0 + Vite 8 웹앱. 지금은 가짜 API(MSW)로 동작�
 | `pnpm dev` | 개발 서버 http://localhost:5173 (가짜 API). `VITE_MOCK=off`면 실제 `/api`로 요청 |
 | `pnpm typecheck` | 타입 검사 (`tsc -b`). 테스트는 타입을 검사하지 않는다 |
 | `pnpm lint` | ESLint |
-| `pnpm test` | 전체 테스트 (개발자가 실행). 하나만: `pnpm test src/design/Select.test.tsx`, 이름으로: `-t "스테이지 색"` |
+| `pnpm test` | 전체 테스트 (직접 실행해 확인한다. 5분 넘게 걸리니 백그라운드로 돌리고 로그를 읽는다). 하나만: `pnpm test src/design/Select.test.tsx`, 이름으로: `-t "스테이지 색"` |
 | `pnpm build` | 타입 검사 + 배포 빌드 |
 
 pnpm이 `Permission denied`로 실패하면 `./node_modules/.bin/tsc -b`, `eslint .`, `vitest run`을 직접 쓴다.
