@@ -6,21 +6,24 @@
   <title>Keycloak 초기 설정 자동화 가이드 (Docker Compose)</title>
   <style>
     :root {
-      --bg: #f8fafc;
-      --surface: #ffffff;
-      --border: #e2e8f0;
-      --text: #0f172a;
-      --muted: #475569;
+      --bg-color: #f8fafc;
+      --card-bg: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border-color: #e2e8f0;
       --primary: #2563eb;
-      --primary-soft: #eff6ff;
+      --primary-light: #eff6ff;
       --code-bg: #1e293b;
+      --code-header: #0f172a;
       --code-text: #f8fafc;
-      --warn-bg: #fffbeb;
-      --warn-border: #f59e0b;
-      --warn-text: #92400e;
-      --ok-bg: #f0fdf4;
-      --ok-border: #22c55e;
-      --ok-text: #166534;
+      --warn-bg: #fefce8;
+      --warn-border: #fef08a;
+      --warn-text: #854d0e;
+      --info-bg: #f0f9ff;
+      --info-border: #bae6fd;
+      --info-text: #075985;
+      --success-text: #15803d;
+      --danger-text: #b91c1c;
     }
 
     * {
@@ -28,163 +31,186 @@
     }
 
     body {
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", "Malgun Gothic", sans-serif;
-      background-color: var(--bg);
-      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-main);
       line-height: 1.65;
+      margin: 0;
+      padding: 2rem 1rem;
     }
 
     .container {
-      max-width: 960px;
+      max-width: 900px;
       margin: 0 auto;
-      padding: 40px 24px 80px;
+      background: var(--card-bg);
+      padding: 2.5rem 3rem;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+      border: 1px solid var(--border-color);
     }
 
-    header {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 32px;
-      margin-bottom: 28px;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    @media (max-width: 640px) {
+      .container {
+        padding: 1.5rem 1.25rem;
+      }
+    }
+
+    .badge-group {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
     }
 
     .badge {
-      display: inline-block;
-      background: var(--primary-soft);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.25rem 0.65rem;
+      border-radius: 9999px;
+      background: var(--primary-light);
       color: var(--primary);
-      font-weight: 700;
-      font-size: 12px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      margin-bottom: 12px;
     }
 
     h1 {
-      margin: 0 0 10px;
-      font-size: 28px;
+      font-size: 1.875rem;
+      font-weight: 800;
+      margin: 0 0 0.75rem 0;
       letter-spacing: -0.02em;
     }
 
-    header p {
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .toc {
+      background: #f1f5f9;
+      border-radius: 8px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 2.5rem;
+      border: 1px solid var(--border-color);
+    }
+
+    .toc h2 {
+      font-size: 1rem;
+      margin: 0 0 0.75rem 0;
+      border: none;
+      padding: 0;
+      color: var(--text-main);
+    }
+
+    .toc ul {
+      list-style: none;
+      padding: 0;
       margin: 0;
-      color: var(--muted);
-      font-size: 15px;
-    }
-
-    nav.toc {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 20px 24px;
-      margin-bottom: 28px;
-    }
-
-    nav.toc h2 {
-      margin: 0 0 10px;
-      font-size: 15px;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-
-    nav.toc ul {
-      margin: 0;
-      padding-left: 20px;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 6px 20px;
+      gap: 0.4rem;
     }
 
-    nav.toc a {
+    .toc a {
       color: var(--primary);
       text-decoration: none;
       font-weight: 500;
-      font-size: 14px;
+      font-size: 0.95rem;
     }
 
-    nav.toc a:hover {
+    .toc a:hover {
       text-decoration: underline;
     }
 
     section {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 28px 32px;
-      margin-bottom: 24px;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+      margin-bottom: 3rem;
     }
 
-    h2.step-title {
-      margin: 0 0 14px;
-      font-size: 20px;
+    h2 {
+      font-size: 1.375rem;
+      font-weight: 700;
+      padding-bottom: 0.5rem;
+      border-bottom: 2px solid var(--border-color);
+      margin-top: 0;
+      margin-bottom: 1.25rem;
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 0.5rem;
     }
 
-    .step-num {
+    h2 .num {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       width: 28px;
       height: 28px;
-      border-radius: 8px;
       background: var(--primary);
-      color: #ffffff;
-      font-size: 14px;
+      color: #fff;
+      border-radius: 6px;
+      font-size: 0.9rem;
       font-weight: 700;
-      flex-shrink: 0;
     }
 
     h3 {
-      margin: 22px 0 8px;
-      font-size: 16px;
-      color: #1e293b;
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin: 1.5rem 0 0.75rem 0;
     }
 
     p {
-      margin: 0 0 12px;
-      font-size: 15px;
+      margin: 0 0 1rem 0;
     }
 
-    ul, ol {
-      margin: 0 0 14px;
-      padding-left: 22px;
-      font-size: 15px;
+    code:not(pre code) {
+      background: #f1f5f9;
+      color: #dc2626;
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      font-family: "Fira Code", Consolas, Monaco, monospace;
+      font-size: 0.875em;
+    }
+
+    ol, ul {
+      padding-left: 1.4rem;
+      margin-bottom: 1rem;
     }
 
     li {
-      margin-bottom: 6px;
+      margin-bottom: 0.45rem;
     }
 
-    code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-      background: #f1f5f9;
-      color: #0f172a;
-      padding: 2px 6px;
-      border-radius: 5px;
-      font-size: 13.5px;
+    .callout {
+      padding: 1rem 1.25rem;
+      border-radius: 8px;
+      margin: 1.25rem 0;
+      font-size: 0.95rem;
+    }
+
+    .callout-info {
+      background: var(--info-bg);
+      border: 1px solid var(--info-border);
+      color: var(--info-text);
+    }
+
+    .callout-warn {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
     }
 
     .code-wrapper {
-      position: relative;
-      margin: 12px 0 16px;
+      background: var(--code-bg);
+      border-radius: 8px;
+      overflow: hidden;
+      margin: 1.25rem 0;
+      border: 1px solid #334155;
     }
 
     .code-header {
+      background: var(--code-header);
+      color: #94a3b8;
+      padding: 0.5rem 1rem;
+      font-size: 0.8rem;
+      font-weight: 600;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      background: #0f172a;
-      color: #94a3b8;
-      font-size: 12px;
-      padding: 8px 14px;
-      border-top-left-radius: 10px;
-      border-top-right-radius: 10px;
       border-bottom: 1px solid #334155;
     }
 
@@ -192,10 +218,11 @@
       background: #334155;
       color: #f8fafc;
       border: none;
-      border-radius: 6px;
-      padding: 4px 10px;
-      font-size: 12px;
+      padding: 0.25rem 0.6rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
       cursor: pointer;
+      transition: background 0.15s;
     }
 
     .copy-btn:hover {
@@ -204,107 +231,91 @@
 
     pre {
       margin: 0;
-      background: var(--code-bg);
-      color: var(--code-text);
-      padding: 16px;
-      border-bottom-left-radius: 10px;
-      border-bottom-right-radius: 10px;
+      padding: 1rem 1.25rem;
       overflow-x: auto;
-      font-size: 13.5px;
+      color: var(--code-text);
+      font-family: "Fira Code", Consolas, Monaco, monospace;
+      font-size: 0.875rem;
       line-height: 1.55;
-    }
-
-    pre code {
-      background: transparent;
-      color: inherit;
-      padding: 0;
-      border-radius: 0;
-    }
-
-    .callout {
-      border-left: 4px solid var(--primary);
-      background: var(--primary-soft);
-      padding: 14px 16px;
-      border-radius: 0 8px 8px 0;
-      margin: 14px 0;
-      font-size: 14px;
-    }
-
-    .callout.warn {
-      border-left-color: var(--warn-border);
-      background: var(--warn-bg);
-      color: var(--warn-text);
-    }
-
-    .callout.ok {
-      border-left-color: var(--ok-border);
-      background: var(--ok-bg);
-      color: var(--ok-text);
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
-      margin: 14px 0;
-      font-size: 14px;
+      margin: 1.25rem 0;
+      font-size: 0.925rem;
     }
 
     th, td {
-      border: 1px solid var(--border);
-      padding: 10px 12px;
+      border: 1px solid var(--border-color);
+      padding: 0.75rem 1rem;
       text-align: left;
       vertical-align: top;
     }
 
     th {
-      background: #f1f5f9;
+      background: #f8fafc;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .status-ok {
+      color: var(--success-text);
+      font-weight: 700;
+    }
+
+    .status-no {
+      color: var(--danger-text);
       font-weight: 700;
     }
 
     footer {
+      margin-top: 3rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border-color);
       text-align: center;
-      color: var(--muted);
-      font-size: 13px;
-      margin-top: 40px;
+      color: var(--text-muted);
+      font-size: 0.85rem;
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <span class="badge">Keycloak 26+ · Docker Compose</span>
-      <h1>Keycloak 초기 설정 자동화 가이드</h1>
-      <p>
-        Keycloak 컨테이너를 최초로 띄워 UI에서 설정을 완료한 뒤, Realm과 User 정보를 JSON으로 추출(Export)하여
-        <code>docker-compose</code> 실행 시 자동으로 적용(<code>--import-realm</code>)하는 전체 워크플로우 문서입니다.
-      </p>
-    </header>
+<div class="container">
+  <div class="badge-group">
+    <span class="badge">Keycloak 26+</span>
+    <span class="badge">Docker Compose</span>
+  </div>
 
-    <nav class="toc">
-      <h2>목차 (Contents)</h2>
-      <ul>
-        <li><a href="#step1">1. 최초 임시 컨테이너 실행 및 UI 설정</a></li>
-        <li><a href="#step2">2. Valid Redirect URIs 설정 주의사항</a></li>
-        <li><a href="#step3">3. 컨테이너 정지 후 Realm &amp; User JSON 추출</a></li>
-        <li><a href="#step4">4. 자동 Import용 Docker Compose 최종 구성</a></li>
-        <li><a href="#step5">5. 핵심 개념 및 트러블슈팅 요약</a></li>
-      </ul>
-    </nav>
+  <h1>Keycloak 초기 설정 자동화 가이드</h1>
+  <p class="subtitle">
+    Keycloak 컨테이너를 최초로 띄워 UI에서 설정을 완료한 뒤, Realm과 User 정보를 JSON으로 추출(Export)하여 <code>docker-compose</code> 실행 시 자동으로 적용(<code>--import-realm</code>)하는 전체 워크플로우 문서입니다.
+  </p>
 
-    <!-- STEP 1 -->
-    <section id="step1">
-      <h2 class="step-title"><span class="step-num">1</span>최초 임시 컨테이너 실행 및 UI 설정</h2>
-      <p>
-        최신 Keycloak(v26 이상)에서는 구버전 변수(<code>KEYCLOAK_ADMIN</code>) 대신
-        <code>KC_BOOTSTRAP_ADMIN_*</code> 환경변수를 사용합니다. 또한 추후 Export를 위해 데이터 폴더(<code>./kc-data</code>)와 추출 폴더(<code>./kc-export</code>)를 호스트에 마운트합니다.
-      </p>
+  <nav class="toc">
+    <h2>목차 (Contents)</h2>
+    <ul>
+      <li><a href="#step-1">1. 최초 임시 컨테이너 실행 및 UI 설정</a></li>
+      <li><a href="#step-2">2. Valid Redirect URIs 설정 주의사항</a></li>
+      <li><a href="#step-3">3. Client 보안 설정 (Full scope allowed 해제 및 Role 매핑)</a></li>
+      <li><a href="#step-4">4. 컨테이너 정지 후 Realm &amp; User JSON 추출</a></li>
+      <li><a href="#step-5">5. 자동 Import용 Docker Compose 최종 구성</a></li>
+      <li><a href="#step-6">6. 핵심 개념 및 트러블슈팅 요약</a></li>
+    </ul>
+  </nav>
 
-      <div class="code-wrapper">
-        <div class="code-header">
-          <span>docker-compose.yml (최초 설정 및 Export 추출용)</span>
-          <button class="copy-btn" onclick="copyCode(this)">복사</button>
-        </div>
-        <pre><code>services:
+  <!-- 1 -->
+  <section id="step-1">
+    <h2><span class="num">1</span> 최초 임시 컨테이너 실행 및 UI 설정</h2>
+    <p>
+      최신 Keycloak(v26 이상)에서는 구버전 변수(<code>KEYCLOAK_ADMIN</code>) 대신 <code>KC_BOOTSTRAP_ADMIN_*</code> 환경변수를 사용합니다. 또한 추후 Export를 위해 데이터 폴더(<code>./kc-data</code>)와 추출 폴더(<code>./kc-export</code>)를 호스트에 마운트합니다.
+    </p>
+
+    <div class="code-wrapper">
+      <div class="code-header">
+        <span>docker-compose.yml (최초 설정 및 Export 추출용)</span>
+        <button class="copy-btn" onclick="copyCode(this)">복사</button>
+      </div>
+      <pre><code>services:
   nexus-keycloak-init:
     image: quay.io/keycloak/keycloak:latest
     command: start-dev
@@ -316,121 +327,135 @@
     volumes:
       - ./kc-data:/opt/keycloak/data
       - ./kc-export:/opt/keycloak/data/export</code></pre>
+    </div>
+
+    <ol>
+      <li><code>docker compose up -d</code> 로 컨테이너를 실행합니다.</li>
+      <li>브라우저에서 <code>http://localhost:8080</code> 접속 후 <code>admin</code> / <code>admin</code> 으로 로그인합니다.</li>
+      <li>사용할 <strong>Realm 생성</strong>, <strong>Client 등록</strong>, <strong>Role 및 초기 User 생성</strong>을 UI에서 모두 완료합니다.</li>
+    </ol>
+
+    <div class="callout callout-info">
+      <strong>Linux / WSL 권한 참고:</strong> 호스트 마운트 폴더에 컨테이너 내부 유저(UID 1000)가 쓸 수 있도록 필요 시 <code>sudo chown -R 1000:1000 ./kc-data ./kc-export</code> 권한을 부여합니다.
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section id="step-2">
+    <h2><span class="num">2</span> Valid Redirect URIs 설정 주의사항</h2>
+    <p>
+      Client 설정 시 보안 정책(Open Redirect 방지)에 따라 와일드카드(<code>*</code>)는 <strong>도메인 뒤 경로(Path) 끝부분에만</strong> 허용됩니다.
+    </p>
+
+    <table>
+      <thead>
+      <tr>
+        <th>입력 패턴</th>
+        <th>허용 여부</th>
+        <th>비고</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+        <td><code>http://localhost:3000/*</code></td>
+        <td><span class="status-ok">가능</span></td>
+        <td>호스트와 포트가 고정된 상태에서 하위 경로만 허용할 때 유효</td>
+      </tr>
+      <tr>
+        <td><code>*</code> 또는 <code>https://*</code></td>
+        <td><span class="status-no">불가</span></td>
+        <td>전체 와일드카드 및 호스트 전체 와일드카드 차단</td>
+      </tr>
+      <tr>
+        <td><code>https://*.example.com/*</code></td>
+        <td><span class="status-no">불가</span></td>
+        <td>서브도메인 위치 와일드카드 사용 불가</td>
+      </tr>
+      <tr>
+        <td><code>http://localhost:*/*</code></td>
+        <td><span class="status-no">불가</span></td>
+        <td>포트 번호 위치 와일드카드 사용 불가</td>
+      </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 3 -->
+  <section id="step-3">
+    <h2><span class="num">3</span> Client 보안 설정 (Full scope allowed 해제 및 Role 매핑)</h2>
+    <p>
+      Keycloak v26 이상에서는 Client 생성 시 기본으로 켜져 있는 <code>Full scope allowed</code> 스위치가 <strong>Deprecated(향후 제거 예정)</strong> 처리되어, 토큰 발급 시 로그에 경고(<code>WARN</code>)가 발생합니다. 최소 권한 원칙과 향후 업그레이드 호환성을 위해 JSON 추출 전 미리 설정을 변경해 둡니다.
+    </p>
+
+    <ol>
+      <li>좌측 메뉴에서 <strong>Clients</strong> 클릭 후 생성한 클라이언트(예: <code>nexus-canvas</code>)를 선택합니다.</li>
+      <li>상단 <strong>Client scopes</strong> 탭으로 이동한 뒤, 리스트에 있는 전용 스코프(예: <code>nexus-canvas-dedicated</code>)를 클릭합니다.</li>
+      <li><strong>Scope</strong> 탭으로 이동하여 <strong>Full scope allowed</strong> 스위치를 <strong>Off (비활성화)</strong>로 변경합니다.</li>
+      <li>활성화된 <strong>Assign role</strong> 버튼을 클릭하여 해당 클라이언트 애플리케이션이 실제로 필요로 하는 <strong>Realm Role 또는 Client Role만 선택해 할당</strong>합니다.</li>
+    </ol>
+
+    <div class="callout callout-info">
+      <strong>참고:</strong> 이 설정을 완료한 상태에서 아래 4단계 Export를 진행하면, 추출된 JSON 파일의 <code>"fullScopeAllowed": false</code> 속성 및 매핑된 Role 정보가 그대로 저장됩니다.
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section id="step-4">
+    <h2><span class="num">4</span> 컨테이너 정지 후 Realm &amp; User JSON 추출</h2>
+    <p>
+      웹 UI의 <code>Partial export</code> 는 사용자(User) 계정과 Client Secret을 제외하고 추출합니다. <strong>사용자 데이터와 Secret까지 모두 포함</strong>하려면 CLI(<code>kc.sh export</code>)를 사용해야 합니다.
+    </p>
+
+    <div class="callout callout-warn">
+      <strong>중요 (H2 DB Lock 방지):</strong> 내장 H2 DB를 사용하는 <code>start-dev</code> 상태에서는 실행 중인 컨테이너가 DB 파일을 점유(Lock)하고 있습니다. 반드시 <strong>컨테이너를 먼저 정지(<code>stop</code>)</strong> 한 뒤 일회성 컨테이너(<code>run --rm</code>)로 추출해야 합니다.
+    </div>
+
+    <h3>1단계: 실행 중인 Keycloak 정지</h3>
+    <div class="code-wrapper">
+      <div class="code-header">
+        <span>Terminal</span>
+        <button class="copy-btn" onclick="copyCode(this)">복사</button>
       </div>
+      <pre><code>docker compose stop nexus-keycloak-init</code></pre>
+    </div>
 
-      <ol>
-        <li><code>docker compose up -d</code>로 컨테이너를 실행합니다.</li>
-        <li>브라우저에서 <code>http://localhost:8080</code> 접속 후 <code>admin / admin</code>으로 로그인합니다.</li>
-        <li>사용할 <strong>Realm 생성</strong>, <strong>Client 등록</strong>, <strong>Role 및 초기 User 생성</strong>을 UI에서 모두 완료합니다.</li>
-      </ol>
+    <h3>2단계: 일회성 컨테이너로 Realm + User 일괄 추출</h3>
+    <p>
+      <code>--realm</code> 옵션만 지정하면 해당 Realm의 모든 설정과 소속 사용자(User)가 하나의 JSON 파일(<code>&lt;Realm명&gt;-realm.json</code>)로 함께 추출됩니다.
+    </p>
 
-      <div class="callout">
-        <strong>Linux / WSL 권한 참고:</strong> 호스트 마운트 폴더에 컨테이너 내부 유저(UID 1000)가 쓸 수 있도록 필요 시
-        <code>sudo chown -R 1000:1000 ./kc-data ./kc-export</code> 권한을 부여합니다.
+    <div class="code-wrapper">
+      <div class="code-header">
+        <span>Windows Git Bash (MINGW) 환경 — 경로 자동 변환 방지 필수</span>
+        <button class="copy-btn" onclick="copyCode(this)">복사</button>
       </div>
-    </section>
+      <pre><code>MSYS_NO_PATHCONV=1 docker compose run --rm nexus-keycloak-init export --dir /opt/keycloak/data/export --realm &lt;생성한_Realm명&gt;</code></pre>
+    </div>
 
-    <!-- STEP 2 -->
-    <section id="step2">
-      <h2 class="step-title"><span class="step-num">2</span>Valid Redirect URIs 설정 주의사항</h2>
-      <p>
-        Client 설정 시 보안 정책(Open Redirect 방지)에 따라 와일드카드(<code>*</code>)는 <strong>도메인 뒤 경로(Path) 끝부분에만</strong> 허용됩니다.
-      </p>
-
-      <table>
-        <thead>
-          <tr>
-            <th>입력 패턴</th>
-            <th>허용 여부</th>
-            <th>비고</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><code>http://localhost:3000/*</code></td>
-            <td><strong>가능</strong></td>
-            <td>호스트와 포트가 고정된 상태에서 하위 경로만 허용할 때 유효</td>
-          </tr>
-          <tr>
-            <td><code>*</code> 또는 <code>https://*</code></td>
-            <td><strong>불가</strong></td>
-            <td>전체 와일드카드 및 호스트 전체 와일드카드 차단</td>
-          </tr>
-          <tr>
-            <td><code>https://*.example.com/*</code></td>
-            <td><strong>불가</strong></td>
-            <td>서브도메인 위치 와일드카드 사용 불가</td>
-          </tr>
-          <tr>
-            <td><code>http://localhost:*/*</code></td>
-            <td><strong>불가</strong></td>
-            <td>포트 번호 위치 와일드카드 사용 불가</td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
-
-    <!-- STEP 3 -->
-    <section id="step3">
-      <h2 class="step-title"><span class="step-num">3</span>컨테이너 정지 후 Realm &amp; User JSON 추출</h2>
-      <p>
-        웹 UI의 <code>Partial export</code>는 사용자(User) 계정과 Client Secret을 제외하고 추출합니다.
-        <strong>사용자 데이터와 Secret까지 모두 포함</strong>하려면 CLI(<code>kc.sh export</code>)를 사용해야 합니다.
-      </p>
-
-      <div class="callout warn">
-        <strong>중요 (H2 DB Lock 방지):</strong> 내장 H2 DB를 사용하는 <code>start-dev</code> 상태에서는 실행 중인 컨테이너가 DB 파일을 점유(Lock)하고 있습니다. 반드시 <strong>컨테이너를 먼저 정지(<code>stop</code>)</strong>한 뒤 일회성 컨테이너(<code>run --rm</code>)로 추출해야 합니다.
+    <div class="code-wrapper">
+      <div class="code-header">
+        <span>Windows PowerShell / CMD / Linux / macOS 환경</span>
+        <button class="copy-btn" onclick="copyCode(this)">복사</button>
       </div>
+      <pre><code>docker compose run --rm nexus-keycloak-init export --dir /opt/keycloak/data/export --realm &lt;생성한_Realm명&gt;</code></pre>
+    </div>
 
-      <h3>1단계: 실행 중인 Keycloak 정지</h3>
-      <div class="code-wrapper">
-        <div class="code-header">
-          <span>Terminal</span>
-          <button class="copy-btn" onclick="copyCode(this)">복사</button>
-        </div>
-        <pre><code>docker compose stop nexus-keycloak-init</code></pre>
+    <p><em>(선택) Realm 설정 파일과 User 파일을 분리해서 추출하고 싶다면 끝에 <code>--users different_files</code> 옵션을 추가합니다.</em></p>
+  </section>
+
+  <!-- 5 -->
+  <section id="step-5">
+    <h2><span class="num">5</span> 자동 Import용 Docker Compose 최종 구성</h2>
+    <p>
+      <code>./kc-export</code> 폴더 안에 <code>&lt;Realm명&gt;-realm.json</code> 파일이 생성된 것을 확인한 뒤, 임시로 사용했던 <code>./kc-data</code> 볼륨을 제거하고 <code>--import-realm</code> 옵션과 <strong>읽기 전용(<code>:ro</code>)</strong> 볼륨 마운트를 적용합니다.
+    </p>
+
+    <div class="code-wrapper">
+      <div class="code-header">
+        <span>docker-compose.yml (최종 자동화 배포용)</span>
+        <button class="copy-btn" onclick="copyCode(this)">복사</button>
       </div>
-
-      <h3>2단계: 일회성 컨테이너로 Realm + User 일괄 추출</h3>
-      <p>
-        <code>--realm</code> 옵션만 지정하면 해당 Realm의 모든 설정과 소속 사용자(User)가 하나의 JSON 파일(<code>&lt;Realm명&gt;-realm.json</code>)로 함께 추출됩니다.
-      </p>
-
-      <div class="code-wrapper">
-        <div class="code-header">
-          <span>Windows Git Bash (MINGW) 환경 — 경로 자동 변환 방지 필수</span>
-          <button class="copy-btn" onclick="copyCode(this)">복사</button>
-        </div>
-        <pre><code>MSYS_NO_PATHCONV=1 docker compose run --rm nexus-keycloak-init export --dir /opt/keycloak/data/export --realm &lt;생성한_Realm명&gt;</code></pre>
-      </div>
-
-      <div class="code-wrapper">
-        <div class="code-header">
-          <span>Windows PowerShell / CMD / Linux / macOS 환경</span>
-          <button class="copy-btn" onclick="copyCode(this)">복사</button>
-        </div>
-        <pre><code>docker compose run --rm nexus-keycloak-init export --dir /opt/keycloak/data/export --realm &lt;생성한_Realm명&gt;</code></pre>
-      </div>
-
-      <p>
-        (선택) Realm 설정 파일과 User 파일을 분리해서 추출하고 싶다면 끝에 <code>--users different_files</code> 옵션을 추가합니다.
-      </p>
-    </section>
-
-    <!-- STEP 4 -->
-    <section id="step4">
-      <h2 class="step-title"><span class="step-num">4</span>자동 Import용 Docker Compose 최종 구성</h2>
-      <p>
-        <code>./kc-export</code> 폴더 안에 <code>&lt;Realm명&gt;-realm.json</code> 파일이 생성된 것을 확인한 뒤,
-        임시로 사용했던 <code>./kc-data</code> 볼륨을 제거하고 <code>--import-realm</code> 옵션과 <strong>읽기 전용(<code>:ro</code>)</strong> 볼륨 마운트를 적용합니다.
-      </p>
-
-      <div class="code-wrapper">
-        <div class="code-header">
-          <span>docker-compose.yml (최종 자동화 배포용)</span>
-          <button class="copy-btn" onclick="copyCode(this)">복사</button>
-        </div>
-        <pre><code>services:
+      <pre><code>services:
   nexus-keycloak:
     image: quay.io/keycloak/keycloak:latest
     command:
@@ -444,71 +469,68 @@
     volumes:
       # 추출된 JSON 폴더를 읽기 전용(:ro)으로 바인드 마운트
       - ./kc-export:/opt/keycloak/data/import:ro</code></pre>
-      </div>
+    </div>
 
-      <div class="callout ok">
-        <strong>Read-Only(<code>:ro</code>) 권장 이유:</strong> Keycloak은 시작 시 <code>/opt/keycloak/data/import</code> 경로의 JSON 파일을 읽기만 하고 수정하지 않습니다. <code>:ro</code>를 붙이면 컨테이너 내부에서 초기 설정 파일이 변경되는 것을 안전하게 방지할 수 있습니다.
-      </div>
-    </section>
+    <div class="callout callout-info">
+      <strong>Read-Only(<code>:ro</code>) 권장 이유:</strong> Keycloak은 시작 시 <code>/opt/keycloak/data/import</code> 경로의 JSON 파일을 읽기만 하고 수정하지 않습니다. <code>:ro</code> 를 붙이면 컨테이너 내부에서 초기 설정 파일이 변경되는 것을 안전하게 방지할 수 있습니다.
+    </div>
+  </section>
 
-    <!-- STEP 5 -->
-    <section id="step5">
-      <h2 class="step-title"><span class="step-num">5</span>핵심 개념 및 트러블슈팅 요약</h2>
+  <!-- 6 -->
+  <section id="step-6">
+    <h2><span class="num">6</span> 핵심 개념 및 트러블슈팅 요약</h2>
+    <table>
+      <thead>
+      <tr>
+        <th>항목 / 오류 상황</th>
+        <th>원인 및 해결 방법</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+        <td><code>start-dev</code> vs <code>start</code></td>
+        <td>
+          <strong>start-dev:</strong> 개발용. HTTP 허용, 도메인 검증 완화, 내장 H2 DB 사용.<br />
+          <strong>start:</strong> 운영용. HTTPS 필수, <code>KC_HOSTNAME</code> 지정 필수, 외부 DB(PostgreSQL 등) 권장.
+        </td>
+      </tr>
+      <tr>
+        <td><code>use the server mode DB</code> 오류</td>
+        <td>실행 중인 컨테이너가 내장 H2 DB 파일을 점유 중일 때 발생. <code>docker compose stop nexus-keycloak-init</code> 후 <code>run --rm</code> 으로 추출해야 함.</td>
+      </tr>
+      <tr>
+        <td><code>Full scope allowed</code> 경고 로그</td>
+        <td>v26+에서 Deprecated된 옵션. Client scopes &rarr; 전용 스코프 &rarr; Scope 탭에서 스위치를 끄고 필요한 Role만 수동 매핑 후 재추출 필요.</td>
+      </tr>
+      <tr>
+        <td>Windows Git Bash 경로 깨짐<br /><small>(<code>kc-export;C / mount path must be absolute</code>)</small></td>
+        <td>Git Bash가 리눅스 경로(<code>/opt/...</code>)를 Windows 경로로 자동 변환해 발생. 명령어 앞에 <code>MSYS_NO_PATHCONV=1</code> 을 붙이고 볼륨은 <code>docker-compose.yml</code> 에 정의해 해결.</td>
+      </tr>
+      <tr>
+        <td>JSON 수정 후 재시작 시 미반영</td>
+        <td><code>--import-realm</code> 은 DB에 <strong>해당 이름의 Realm이 없을 때만</strong> 동작함. 기존 Realm이 이미 생성되어 있으면 덮어쓰지 않고 건너뜀(Skip).</td>
+      </tr>
+      </tbody>
+    </table>
+  </section>
 
-      <table>
-        <thead>
-          <tr>
-            <th>항목 / 오류 상황</th>
-            <th>원인 및 해결 방법</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><code>start-dev</code> vs <code>start</code></td>
-            <td>
-              <strong>start-dev:</strong> 개발용. HTTP 허용, 도메인 검증 완화, 내장 H2 DB 사용.<br />
-              <strong>start:</strong> 운영용. HTTPS 필수, <code>KC_HOSTNAME</code> 지정 필수, 외부 DB(PostgreSQL 등) 권장.
-            </td>
-          </tr>
-          <tr>
-            <td><code>use the server mode</code> DB 오류</td>
-            <td>
-              실행 중인 컨테이너가 내장 H2 DB 파일을 점유 중일 때 발생. <code>docker compose stop keycloak</code> 후 <code>run --rm</code>으로 추출해야 함.
-            </td>
-          </tr>
-          <tr>
-            <td>Windows Git Bash 경로 깨짐<br />(<code>kc-export;C</code> / <code>mount path must be absolute</code>)</td>
-            <td>
-              Git Bash가 리눅스 경로(<code>/opt/...</code>)를 Windows 경로로 자동 변환해 발생. 명령어 앞에 <code>MSYS_NO_PATHCONV=1</code>을 붙이고 볼륨은 <code>docker-compose.yml</code>에 정의해 해결.
-            </td>
-          </tr>
-          <tr>
-            <td>JSON 수정 후 재시작 시 미반영</td>
-            <td>
-              <code>--import-realm</code>은 DB에 <strong>해당 이름의 Realm이 없을 때만</strong> 동작함. 기존 Realm이 이미 생성되어 있으면 덮어쓰지 않고 건너뜀(Skip).
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
+  <footer>
+    Keycloak Initial Setup Automation Guide · Generated for Docker Compose Workflow
+  </footer>
+</div>
 
-    <footer>
-      Keycloak Initial Setup Automation Guide · Generated for Docker Compose Workflow
-    </footer>
-  </div>
-
-  <script>
-    function copyCode(button) {
-      const pre = button.closest('.code-wrapper').querySelector('pre');
-      const text = pre.innerText;
-      navigator.clipboard.writeText(text).then(() => {
-        const original = button.innerText;
-        button.innerText = '복사됨!';
-        setTimeout(() => {
-          button.innerText = original;
-        }, 1500);
-      });
-    }
-  </script>
+<script>
+  function copyCode(btn) {
+    const pre = btn.closest('.code-wrapper').querySelector('pre');
+    const text = pre.innerText;
+    navigator.clipboard.writeText(text).then(() => {
+      const original = btn.innerText;
+      btn.innerText = '복사됨!';
+      setTimeout(() => {
+        btn.innerText = original;
+      }, 1500);
+    });
+  }
+</script>
 </body>
 </html>
