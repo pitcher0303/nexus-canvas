@@ -4,10 +4,14 @@ import { Client } from '@stomp/stompjs'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { applyEvent, type RealtimeEvent } from '@/domain/realtime'
+import type { NotificationType } from '@/domain/types'
 import { usePresenceStore } from '@/stores/presence'
+import { pushNotice } from './shell/pushStore'
 
-/** 테스트(jsdom)에서는 연결하지 않는다 */
-const enabled = import.meta.env.MODE !== 'test'
+const NOTICE_TITLE: Record<NotificationType, string> = { mention: '멘션', thread: '스레드', node: '노드', assign: '담당 지정', due: '마감 임박' }
+
+/** 테스트(jsdom)와 가짜 API로 개발할 때(pnpm dev)는 연결하지 않는다. 서버에 붙여 개발할 때는 pnpm dev:server */
+const enabled = import.meta.env.MODE !== 'test' && !(import.meta.env.DEV && import.meta.env.VITE_MOCK !== 'off')
 
 export function useRealtime() {
   const qc = useQueryClient()
@@ -21,7 +25,7 @@ export function useRealtime() {
         client.subscribe('/user/queue/events', (frame) => {
           try {
             const event = JSON.parse(frame.body) as RealtimeEvent, presence = usePresenceStore.getState()
-            applyEvent(qc, event, presence.apply)
+            applyEvent(qc, event, { onPresence: presence.apply, onNotice: (n, signal) => { if (signal) pushNotice(NOTICE_TITLE[n.type], n.text, n.target) } })
             if (event.type === 'node.changed') presence.clearNodes(event.payload.nodes.map((n) => n.id))   // 저장됐으니 "옮기는 중" 표시를 지운다
           } catch (e) { console.error('실시간 알림을 읽지 못했어요', e) }
         })

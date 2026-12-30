@@ -2,8 +2,8 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/design/toast'
 import { errorText, fetchMessagePage, qk, refreshNodeFiles, send, useMe } from './api'
-import type { Channel, FileRef, Message, Notification } from './types'
-import { fromChannel, fromMessage, type ChannelDto, type MessageDto, type OpenedDto } from './wire'
+import type { Channel, FileRef, Message } from './types'
+import { fromChannel, fromMessage, fromNotification, type ChannelDto, type MessageDto, type NotificationDto, type OpenedDto } from './wire'
 
 export function useChatActions() {
   const qc = useQueryClient()
@@ -124,9 +124,12 @@ export function useChatActions() {
       qc.setQueryData<Message[]>(qk.messages(channelId), (old) => (old ?? []).map((m) => (m.id === messageId ? { ...m, text: '', files: [], deleted: true } : m)))
       await send('DELETE', `/messages/${messageId}`).catch((e: unknown) => { toast(errorText(e, '메시지를 지우지 못했어요'), { kind: 'warn' }); void qc.invalidateQueries({ queryKey: qk.messages(channelId) }) })
     },
+    /** 알림 읽음 (id 또는 'all'). 응답은 알림함 전체다 */
     async readNotification(id: string | 'all') {
-      const list = await send<Notification[]>('POST', `/notifications/${id}/read`)
-      qc.setQueryData(qk.notifications, list)
+      try {
+        const list = await send<NotificationDto[]>('POST', `/notifications/${id}/read`)
+        qc.setQueryData(qk.notifications, list.map(fromNotification))
+      } catch (e) { toast(errorText(e, '알림을 읽음으로 바꾸지 못했어요'), { kind: 'warn' }) }
     },
   }
 }

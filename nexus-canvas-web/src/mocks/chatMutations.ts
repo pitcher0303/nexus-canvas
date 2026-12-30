@@ -2,7 +2,7 @@
 import { http, HttpResponse, delay } from 'msw'
 import { isDone } from '@/domain/nodeRules'
 import type { Channel, Message } from '@/domain/types'
-import { toChannelDto, toMessageDto } from '@/domain/wire'
+import { toChannelDto, toMessageDto, toNotificationDto } from '@/domain/wire'
 import { uploadedRef } from './files'
 import { ME, spaces, users } from './seed/base'
 import { channels, messages, notifications } from './seed/chat'
@@ -130,7 +130,7 @@ export const chatHandlers = [
   http.post<{ id: string }>('/api/notifications/:id/read', async ({ params }) => {
     await wait()
     for (const n of notifications) if (params.id === 'all' || n.id === params.id) n.read = true
-    return HttpResponse.json(notifications)
+    return HttpResponse.json(notifications.map(toNotificationDto))
   }),
   // 메시지 검색 (실제 서버는 PostgreSQL 전문 검색 예정). 내가 속한 대화만
   http.get('/api/search/messages', async ({ request }) => {

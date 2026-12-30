@@ -1,9 +1,9 @@
 // API 클라이언트 + TanStack Query 훅. 화면은 fetch를 직접 쓰지 않고 여기 훅만 쓴다
 import { useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
-import type { Message, Node, Notification, Space, Sprint } from './types'
+import type { Message, Node, Space, Sprint } from './types'
 import {
-  fromChannel, fromFocus, fromMessage, fromNode, fromNodeFile, fromSpace, fromUser,
-  type ChannelDto, type FocusDto, type MessageDto, type MessagePageDto, type NodeDto, type NodeFileDto, type SpaceDto, type UserDto,
+  fromChannel, fromFocus, fromMessage, fromNode, fromNodeFile, fromNotification, fromSpace, fromUser,
+  type ChannelDto, type FocusDto, type MessageDto, type MessagePageDto, type NodeDto, type NodeFileDto, type NotificationDto, type SpaceDto, type UserDto,
 } from './wire'
 
 /** 메시지를 한 번에 읽는 개수 (서버 기본 50, 최대 100) */
@@ -133,4 +133,4 @@ export const useNodeFiles = (nodeId: string) =>
 /** 노드별 첨부 수 { 'NX-104': 2 } (없는 노드는 빠진다) */
 export const useFileCounts = (spaceId: string | undefined) =>
   useQuery({ queryKey: qk.fileCounts(spaceId ?? ''), queryFn: () => api<{ nodeId: string; count: number }[]>(`/spaces/${spaceId}/file-counts`).then((list) => Object.fromEntries(list.map((c) => [c.nodeId, c.count]))), enabled: !!spaceId })
-export const useNotifications = () => useQuery({ queryKey: qk.notifications, queryFn: () => api<Notification[]>('/notifications') })
+export const useNotifications = () => useQuery({ queryKey: qk.notifications, queryFn: () => api<NotificationDto[]>('/notifications').then((list) => list.map(fromNotification)) })

@@ -1,6 +1,8 @@
 // 서버 응답(wire)과 화면 도메인 타입 사이의 변환. 서버와 맞춰야 하는 이름·모양·대소문자는 여기에서만 다룬다.
 // 규칙: 서버 → 화면은 fromXxx, 화면 → 서버(가짜 API 응답, 요청 본문)는 toXxx. 서버 모양은 docs/nexus-canvas-server/backend-api.md
-import type { Activity, Channel, ChannelType, FileRef, Focus, Id, IsoDate, IsoDateTime, Message, Node, NodeFile, Priority, Space, Stage, User } from './types'
+import type {
+  Activity, Channel, ChannelType, FileRef, Focus, Id, IsoDate, IsoDateTime, Message, Node, NodeFile, Notification, NotificationType, Priority, Space, Stage, User,
+} from './types'
 
 // ── 사용자 ──────────────────────────────────────────────
 export interface UserDto { id: Id; loginId: string; name: string; role: 'admin' | 'user'; color: string | null; tags?: string[] }
@@ -119,6 +121,21 @@ export const toMessageDto = (m: Message): MessageDto => ({
   id: m.id, channelId: m.channelId, userId: m.userId === 'system' ? null : m.userId, at: m.at, text: m.text, files: m.files.map(toFileRefDto),
   replyTo: m.replyTo, replyToDeleted: !!m.replyToDeleted, fromThreadNodeId: m.fromThreadNodeId ?? null, sharedFrom: m.sharedFrom ?? null,
   sharedFromDeleted: !!m.sharedFromDeleted, linkedNodeIds: m.linkedNodeIds ?? [], readBy: m.readBy, deleted: !!m.deleted,
+})
+
+// ── 알림 ────────────────────────────────────────────────
+export interface NotificationDto {
+  id: Id; type: 'MENTION' | 'THREAD' | 'NODE' | 'ASSIGN' | 'DUE'; text: string; at: IsoDateTime; read: boolean
+  target: { kind: 'ROOM' | 'THREAD' | 'NODE'; id: Id }
+}
+/** notification.created: signal = 소리·팝업(브라우저 알림)을 보내도 된다 (알림 설정의 browser가 켜져 있고 방해 금지 시간이 아닐 때) */
+export interface NotificationCreatedDto { notification: NotificationDto; signal: boolean }
+
+export const fromNotification = (d: NotificationDto): Notification => ({
+  ...d, type: d.type.toLowerCase() as NotificationType, target: { kind: d.target.kind.toLowerCase() as Notification['target']['kind'], id: d.target.id },
+})
+export const toNotificationDto = (n: Notification): NotificationDto => ({
+  ...n, type: n.type.toUpperCase() as NotificationDto['type'], target: { kind: n.target.kind.toUpperCase() as NotificationDto['target']['kind'], id: n.target.id },
 })
 
 /** 화면 모델에는 역할이 없다. 첫 멤버를 관리자로 본다 (가짜 API 전용) */

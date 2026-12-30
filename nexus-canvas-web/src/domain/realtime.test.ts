@@ -3,7 +3,7 @@ import { QueryClient } from '@tanstack/react-query'
 import { describe, expect, it } from 'vitest'
 import { qk } from './api'
 import { applyEvent, type RealtimeEvent } from './realtime'
-import type { Channel, Message, Node } from './types'
+import type { Channel, Message, Node, Notification } from './types'
 
 const dto = (id: string, extra = {}) => ({ id, channelId: 'c1', userId: 'u2', at: '2025-03-14T00:00:00Z', text: id, files: [], replyTo: null, replyToDeleted: false, fromThreadNodeId: null, sharedFrom: null, sharedFromDeleted: false, linkedNodeIds: [], readBy: 0, deleted: false, ...extra })
 const msg = (id: string): Message => ({ id, channelId: 'c1', userId: 'u2', at: '2025-03-14T00:00:00Z', text: id, files: [], replyTo: null, readBy: 0 })
@@ -45,5 +45,17 @@ describe('applyEvent', () => {
     const d = (id: string, deleted: boolean) => ({ id, spaceId: 's1', key: id, number: 1, parentId: null, rank: 'i', title: `${id}!`, desc: '', stageId: 'g', assigneeId: 'u1', priority: 'MID' as const, start: null, due: null, deleted })
     applyEvent(qc, { type: 'node.changed', payload: { spaceId: 's1', actorId: 'u2', nodes: [d('n1', false), d('n2', true)] } })
     expect(qc.getQueryData<Node[]>(qk.nodes('s1'))!.map((n) => [n.id, n.title])).toEqual([['n1', 'n1!']])
+  })
+
+  it('notification.created: 알림함 맨 앞에 넣고 새 알림을 알린다. 같은 알림은 겹치지 않는다', () => {
+    const qc = new QueryClient()
+    qc.setQueryData(qk.notifications, [])
+    const seen: boolean[] = []
+    const e: RealtimeEvent = { type: 'notification.created', payload: { signal: true, notification: { id: 'n1', type: 'MENTION', text: '멘션', at: '2025-03-14T00:00:00Z', read: false, target: { kind: 'ROOM', id: 'c1' } } } }
+    applyEvent(qc, e, { onNotice: (n, signal) => seen.push(signal && n.type === 'mention') })
+    applyEvent(qc, e)
+    expect(qc.getQueryData<Notification[]>(qk.notifications)).toHaveLength(1)
+    expect(qc.getQueryData<Notification[]>(qk.notifications)![0]!.target).toEqual({ kind: 'room', id: 'c1' })
+    expect(seen).toEqual([true])
   })
 })

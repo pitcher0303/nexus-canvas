@@ -3,8 +3,8 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { qk } from './api'
 import { patchNodes } from './cache'
-import type { Channel, Message, Node } from './types'
-import { fromChannel, fromMessage, fromNode, type ChannelDto, type MessageDto, type NodeDto } from './wire'
+import type { Channel, Message, Node, Notification } from './types'
+import { fromChannel, fromMessage, fromNode, fromNotification, type ChannelDto, type MessageDto, type NodeDto, type NotificationCreatedDto } from './wire'
 
 export type RealtimeEvent =
   | { type: 'message.created'; payload: { message: MessageDto; unread: number } }
@@ -14,12 +14,20 @@ export type RealtimeEvent =
   | { type: 'channel.removed'; payload: { channelId: string } }
   | { type: 'node.changed'; payload: { spaceId: string; actorId: string | null; nodes: NodeDto[] } }
   | { type: 'node.presence'; payload: { spaceId: string; nodeId: string; userId: string; mode: 'MOVE' | 'EDIT'; active: boolean } }
+  | { type: 'notification.created'; payload: NotificationCreatedDto }
+
+/** 화면 쪽에서 해 줄 일 (캐시가 아닌 것). 도메인은 화면을 모른다 */
+export interface RealtimeHooks {
+  onPresence?: (p: Extract<RealtimeEvent, { type: 'node.presence' }>['payload']) => void
+  /** 새 알림. signal이 true면 카드·브라우저 알림을 띄워도 된다 */
+  onNotice?: (n: Notification, signal: boolean) => void
+}
 
 const mapMessages = (qc: QueryClient, channelId: string, fn: (m: Message) => Message) =>
   qc.setQueryData<Message[]>(qk.messages(channelId), (old) => old?.map(fn))
 
 /** 알림 하나를 캐시에 반영한다. 받아 둔(열어 본) 것만 고치고, 없는 것은 열 때 서버에서 읽는다 */
-export function applyEvent(qc: QueryClient, e: RealtimeEvent, onPresence?: (p: Extract<RealtimeEvent, { type: 'node.presence' }>['payload']) => void) {
+export function applyEvent(qc: QueryClient, e: RealtimeEvent, hooks: RealtimeHooks = {}) {
   switch (e.type) {
     case 'message.created': {
       const m = fromMessage(e.payload.message)
@@ -48,6 +56,12 @@ export function applyEvent(qc: QueryClient, e: RealtimeEvent, onPresence?: (p: E
       return patchNodes(qc, nodes.filter((n) => !gone.has(n.id)))
     }
     case 'node.presence':
-      return onPresence?.(e.payload)
+      return hooks.onPresence?.(e.payload)
+    case 'notification.created': {
+      const n = fromNotification(e.payload.notification)
+      // 알림함을 열어 본 적이 없으면 캐시가 없다. 그때는 열 때 서버에서 읽는다
+      qc.setQueryData<Notification[]>(qk.notifications, (old) => (old && !old.some((x) => x.id === n.id) ? [n, ...old] : old))
+      return hooks.onNotice?.(n, e.payload.signal)
+    }
   }
 }

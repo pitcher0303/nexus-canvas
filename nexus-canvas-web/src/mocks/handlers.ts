@@ -6,7 +6,7 @@ import { channels, messages, notifications } from './seed/chat'
 import { activityHandlers, linksOf } from './activity'
 import { chatHandlers } from './chatMutations'
 import { fileHandlers } from './files'
-import { toChannelDto, toFocusDto, toMessageDto, toNodeDto, toSpace } from '@/domain/wire'
+import { toChannelDto, toFocusDto, toMessageDto, toNodeDto, toNotificationDto, toSpace } from '@/domain/wire'
 import { mutationHandlers, store } from './mutations'
 
 // 화면 확인용 지연 (로딩 상태가 보이도록 아주 짧게)
@@ -81,5 +81,5 @@ export const handlers = [
     })
     return HttpResponse.json({ messages: page, hasNext: end - size > 0 })
   }),
-  http.get('/api/notifications', async () => { await wait(); return HttpResponse.json(db.notifications) }),
+  http.get('/api/notifications', async () => { await wait(); return HttpResponse.json(db.notifications.map(toNotificationDto)) }),
 ]

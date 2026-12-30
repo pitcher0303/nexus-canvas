@@ -188,6 +188,7 @@
 | `channel.removed` | `{ channelId }` | 내가 나가거나 내보내진 방. 대화 목록에서 빼고 열려 있으면 닫는다 (다른 탭 포함) |
 | `node.changed` | `{ spaceId, actorId, nodes: NodeResponse[] }` | 바뀐 노드 전부를 캐시에 합친다 (캔버스·타임라인·포커스가 같이 바뀐다). 삭제된 노드는 `deleted: true`로 온다. 스페이스 키가 바뀌면 그 스페이스의 노드 전부가 온다 (`actorId`는 null). 스페이스 멤버 전원에게 간다 |
 | `node.presence` | `{ spaceId, nodeId, userId, mode(MOVE\|EDIT), active }` | 누가 그 노드를 옮기거나 편집 중이다 (`active:false`면 끝). 표시만 하고 막지 않는다. 그 노드의 `node.changed`가 오면 표시를 지워도 된다 |
+| `notification.created` | `{ notification: NotificationResponse, signal }` | 알림함 맨 앞에 넣고 벨을 흔든다. `signal`이 true면 카드·브라우저 알림도 띄운다 (알림 설정의 browser가 켜져 있고 방해 금지 시간이 아닐 때) |
 
 - 보낸 사람에게도 온다(다른 탭용). **내 탭에서 보낸 것은 REST 응답으로 이미 반영했으니 메시지 ID로 거른다.**
 - 시스템 메시지("…님이 나갔습니다", 스레드 종료 등)도 `message.created`로 온다 (`userId`가 null). 내보내진 사람은 이 메시지를 받지 못하고 `channel.removed`만 받는다.
@@ -303,8 +304,25 @@
 
 | 메서드 | 경로 | 요청 | 응답 | 규칙 |
 |---|---|---|---|---|
-| GET | `/notifications` | | Notification[] | 내 알림 (최신순 권장) |
+| GET | `/notifications` | | Notification[] | 내 알림 (최신순) |
 | POST | `/notifications/:id/read` | | Notification[] | `:id`가 `all`이면 모두 읽음. 응답은 전체 목록 |
+
+### 9-1. 알림 API (서버가 실제로 제공하는 모양)
+
+경로는 `/api/notifications`, `/api/notifications/{id|all}/read`다. 응답은 최신순 최대 100건이고, 직접 만드는 API는 없다.
+
+`NotificationResponse` = `{ id, type(MENTION|THREAD|NODE|ASSIGN|DUE), text, at, read, target: { kind(ROOM|THREAD|NODE), id } }`. `target.id`는 ROOM = 방 ID, THREAD = 스레드가 달린 노드 ID, NODE = 노드 ID다. 남의 알림을 읽음으로 하면 403, 없으면 404.
+
+서버가 알림을 만드는 때 (받는 사람의 알림 설정으로 알림함에 넣을지 정한다. 보낸 사람 자신에게는 만들지 않는다):
+
+| 일 | 알림 |
+|---|---|
+| 메시지에서 멘션(`@[이름](ID)`) | 멘션된 방 멤버에게 MENTION |
+| 스레드에 새 글 | 그 스레드에 쓴 적 있는 멤버(알림을 끈 사람·멘션 받은 사람 제외)에게 THREAD |
+| 노드 담당자 지정 | 새 담당자에게 ASSIGN |
+| 노드 스테이지 변경 | 담당자에게 NODE (설정의 "노드 상태 변경"을 끄면 알림함에도 넣지 않는다) |
+
+마감 임박(DUE)·메일은 예약 작업 모듈이 생긴 뒤에 붙인다. 새 알림은 STOMP `notification.created`로도 온다 (4-5).
 
 ## 10. 실시간 (6단계에서 만든다)
 
