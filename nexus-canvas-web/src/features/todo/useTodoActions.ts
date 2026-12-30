@@ -12,6 +12,8 @@ import { useUiStore } from '@/stores/ui'
 
 export const todayIso = () => format(new Date(), 'yyyy-MM-dd')
 export const tomorrowIso = () => format(addDays(new Date(), 1), 'yyyy-MM-dd')
+/** Todo별로 마지막에 보낸 저장의 번호 (늦게 온 옛 응답을 가려내는 데 쓴다) */
+const patchSeq = new Map<string, number>()
 
 export function useTodoActions() {
   const qc = useQueryClient()
@@ -42,9 +44,14 @@ export function useTodoActions() {
   /** 서버에 보내기 전에 중복인지 미리 보기 (창에서 안내용) */
   const wouldDuplicate = (input: NewTodoInput) => addTodo(list(), me?.id ?? '', input, 'preview').duplicated
 
-  // 서버 응답으로 바꿔 넣는다 (서버가 만든 체크리스트 항목 ID 등을 받아 온다)
-  const patch = (id: string, fields: Partial<Focus>, next: Focus) =>
-    run([next], () => send<FocusDto>('PATCH', `/focuses/${id}`, fields).then(fromFocus), [], (res) => patchTodos(qc, [res]))
+  // 서버 응답으로 바꿔 넣는다 (서버가 만든 체크리스트 항목 ID 등을 받아 온다).
+  // 같은 Todo에 더 새로운 저장이 이미 나갔으면 늦게 온 옛 응답은 반영하지 않는다. 반영하면 새 변경(낙관적 갱신)이 캐시에서 지워지고,
+  // 그 상태를 바탕으로 만든 다음 저장이 서버의 체크리스트를 통째로 덮어써서 항목이 사라진다
+  const patch = (id: string, fields: Partial<Focus>, next: Focus) => {
+    const seq = (patchSeq.get(id) ?? 0) + 1
+    patchSeq.set(id, seq)
+    return run([next], () => send<FocusDto>('PATCH', `/focuses/${id}`, fields).then(fromFocus), [], (res) => { if (patchSeq.get(id) === seq) patchTodos(qc, [res]) })
+  }
 
   async function toggleDone(id: string) {
     const t = find(id)
@@ -72,10 +79,15 @@ export function useTodoActions() {
     if (t && memo !== (t.memo ?? '')) await patch(id, { memo }, { ...t, memo })
   }
 
-  /** 체크리스트 통째로 바꾸기 (추가·체크·이름 변경·삭제·순서 모두 이것으로) */
-  async function setChecklist(id: string, checklist: ChecklistItem[]) {
+  /**
+   * 체크리스트 통째로 바꾸기 (추가·체크·이름 변경·삭제·순서 모두 이것으로).
+   * 함수를 넘기면 "지금 캐시의 목록"을 받아 새 목록을 만든다. 화면이 다시 그려지기 전에 Enter를 연달아 눌러도 앞의 변경이 사라지지 않는다
+   */
+  async function setChecklist(id: string, next: ChecklistItem[] | ((current: ChecklistItem[]) => ChecklistItem[])) {
     const t = find(id)
-    if (t) await patch(id, { checklist }, { ...t, checklist })
+    if (!t) return
+    const checklist = typeof next === 'function' ? next(t.checklist ?? []) : next
+    await patch(id, { checklist }, { ...t, checklist })
   }
 
   async function setLinks(id: string, nodeIds: string[]) {

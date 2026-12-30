@@ -16,11 +16,12 @@ export function TodoChecklist({ todo }: { todo: Focus }) {
   const items = todo.checklist ?? []
   const [text, setText] = useState('')
   const [edit, setEdit] = useState<{ id: string; text: string } | null>(null)
-  const save = (next: ChecklistItem[]) => void actions.setChecklist(todo.id, next)
-  const add = () => { if (!text.trim()) return; save([...items, { id: newId(), text: text.trim(), done: false }]); setText('') }
+  const save = (next: (current: ChecklistItem[]) => ChecklistItem[]) => void actions.setChecklist(todo.id, next)
+  const add = () => { if (!text.trim()) return; const added = { id: newId(), text: text.trim(), done: false }; save((cur) => [...cur, added]); setText('') }
   const rename = () => {
     if (!edit) return
-    save(edit.text.trim() ? items.map((c) => (c.id === edit.id ? { ...c, text: edit.text.trim() } : c)) : items.filter((c) => c.id !== edit.id))
+    const { id, text: next } = edit
+    save((cur) => (next.trim() ? cur.map((c) => (c.id === id ? { ...c, text: next.trim() } : c)) : cur.filter((c) => c.id !== id)))
     setEdit(null)
   }
   const doneCount = items.filter((c) => c.done).length
@@ -31,12 +32,12 @@ export function TodoChecklist({ todo }: { todo: Focus }) {
       <ul className={s.cl} aria-label="체크리스트">
         {items.map((c) => (
           <li key={c.id} className={cx(c.done && s.clDone)}>
-            <Checkbox size="sm" checked={c.done} aria-label={`${c.text} 완료`} onChange={() => save(items.map((x) => (x.id === c.id ? { ...x, done: !x.done } : x)))} />
+            <Checkbox size="sm" checked={c.done} aria-label={`${c.text} 완료`} onChange={() => save((cur) => cur.map((x) => (x.id === c.id ? { ...x, done: !x.done } : x)))} />
             {edit?.id === c.id
               ? <input autoFocus className={s.clInput} value={edit.text} aria-label="단계 고치기" onChange={(e) => setEdit({ id: c.id, text: e.target.value })} onBlur={rename}
                   onKeyDown={(e) => { if (isComposing(e)) return; if (e.key === 'Enter') rename(); if (e.key === 'Escape') setEdit(null) }} />
               : <span className={s.clText} onClick={() => setEdit({ id: c.id, text: c.text })}>{c.text}</span>}
-            <IconButton icon={X} size="sm" label={`${c.text} 삭제`} onClick={() => save(items.filter((x) => x.id !== c.id))} />
+            <IconButton icon={X} size="sm" label={`${c.text} 삭제`} onClick={() => save((cur) => cur.filter((x) => x.id !== c.id))} />
           </li>
         ))}
       </ul>
