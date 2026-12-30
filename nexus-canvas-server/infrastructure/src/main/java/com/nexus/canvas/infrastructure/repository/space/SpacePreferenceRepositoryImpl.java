@@ -29,4 +29,10 @@ public class SpacePreferenceRepositoryImpl implements SpacePreferenceRepository 
     public List<SpacePreference> findAllByUser(UserId userId) {
         return spacePreferenceJpaRepository.findAllByUser(userId.value());
     }
+
+    @Override
+    public List<UserId> findUsersWhoPinned(SpaceId spaceId) {
+        return spacePreferenceJpaRepository.findPinnedBySpace(spaceId.value()).stream()
+                .map(SpacePreference::getUserId).toList();
+    }
 }

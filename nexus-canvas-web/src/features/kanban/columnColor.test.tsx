@@ -2,7 +2,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { projects } from '@/mocks/seed/base'
+import { spaces } from '@/mocks/seed/base'
 import { renderRoute } from '@/test/render'
 
 describe('스테이지 색', () => {
@@ -17,6 +17,6 @@ describe('스테이지 색', () => {
     expect(within(dialog).queryByRole('radiogroup')).not.toBeInTheDocument()
     await userEvent.click(within(dialog).getByRole('button', { name: '저장' }))
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'NX 스테이지 관리' })).not.toBeInTheDocument())
-    expect(projects.find((p) => p.key === 'NX')!.statuses.find((st) => st.name === '진행 중')!.color).toBe('#c07595')
+    expect(spaces.find((p) => p.key === 'NX')!.stages.find((st) => st.name === '진행 중')!.color).toBe('#c07595')
   })
 })

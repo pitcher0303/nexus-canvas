@@ -2,18 +2,17 @@
 import { format, parseISO } from 'date-fns'
 import { useQueries } from '@tanstack/react-query'
 import { EmptyState } from '@/design/display'
-import { api, qk, useChannels, useUsers } from '@/domain/api'
-import type { Message } from '@/domain/types'
+import { fetchMessagePage, qk, useChannels, useUsers } from '@/domain/api'
 import { mdPlain } from '@/shared/renderMarkdown'
 import { filesLabel } from '@/features/files/upload'
 import { openRoom } from '@/shared/openRoom'
 import s from './home.module.css'
 
-export function RecentChatCard({ projectId }: { projectId: string }) {
-  const chans = (useChannels().data ?? []).filter((c) => c.projectId === projectId && c.type === 'channel')
+export function RecentChatCard({ spaceId }: { spaceId: string }) {
+  const chans = (useChannels().data ?? []).filter((c) => c.spaceId === spaceId && c.type === 'channel')
   const users = useUsers().data ?? []
   const msgs = useQueries({
-    queries: chans.map((c) => ({ queryKey: qk.messages(c.id), queryFn: () => api<Message[]>(`/channels/${c.id}/messages`) })),
+    queries: chans.map((c) => ({ queryKey: qk.messages(c.id), queryFn: () => fetchMessagePage(c.id).then((p) => p.messages) })),
     combine: (rs) => rs.flatMap((r) => r.data ?? []),
   }).filter((m) => m.userId !== 'system').sort((a, b) => b.at.localeCompare(a.at)).slice(0, 5)
   return (

@@ -9,6 +9,7 @@ import { IconButton } from '@/design/Button'
 import { AvatarWithTag } from '@/design/display'
 import { api, send, useChannels, useMe, useUsers } from '@/domain/api'
 import type { Activity, Node } from '@/domain/types'
+import { fromActivity, type ActivityDto } from '@/domain/wire'
 import { roomName } from '@/features/chat/room'
 import { isComposing } from '@/hooks/useComposition'
 import { Markdown } from '@/shared/Markdown'
@@ -43,8 +44,8 @@ function LinkedChat({ a, user, room, meName, onJump, onNode }: LinkedChatProps) 
 }
 
 export function NodeActivity({ node }: { node: Node }) {
-  const key = ['nodes', node.id, 'activity', node.statusId, node.assigneeId]
-  const list = useQuery({ queryKey: key, queryFn: () => api<Activity[]>(`/nodes/${node.id}/activity`) }).data ?? []
+  const key = ['nodes', node.id, 'activity', node.stageId, node.assigneeId]
+  const list = useQuery({ queryKey: key, queryFn: () => api<ActivityDto[]>(`/nodes/${node.id}/activities`).then((l) => l.map(fromActivity)) }).data ?? []
   const users = useUsers().data ?? []
   const channels = useChannels().data ?? []
   const me = useMe().data
@@ -69,7 +70,7 @@ export function NodeActivity({ node }: { node: Node }) {
         {chats.length ? chats.map((a) => (
           <LinkedChat key={a.id} a={a} user={who(a.userId)} room={roomName(channels.find((c) => c.id === a.channelId), users, me?.id)} meName={me?.name}
             onJump={() => jump(a)} onNode={(id) => actions.open(id)} />
-        )) : <p className={s.muted}>이 노드를 #{node.id}로 언급한 대화가 없어요</p>}
+        )) : <p className={s.muted}>이 노드를 #{node.key}로 언급한 대화가 없어요</p>}
       </section>
       <section className={s.sec}>
         <h3><ActivityIcon size={14} className={s.hIc} />최근 활동</h3>

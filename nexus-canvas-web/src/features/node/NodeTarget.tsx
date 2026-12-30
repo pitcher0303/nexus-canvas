@@ -37,23 +37,23 @@ export function NodeTarget({ nodeId, context, as = 'div', onPrimary, className, 
   const info = useNodeInfo(nodeId)
   const actions = useNodeActions()
   const familyFocus = useUiStore((s) => s.familyFocus)
-  const title = info.node ? `${info.node.id} ${info.node.title}` : nodeId
+  const title = info.node ? `${info.node.key} ${info.node.title}` : nodeId
   const hint = useMemo<Hint>(() => ({ title, keys: KEYS[context] }), [title, context])
   const ref = useHintRef(hint)
 
   const primary = () => (onPrimary ? onPrimary() : actions.open(nodeId))
   const menu = (e: MouseEvent) => {
-    if (!info.node || !info.project) return
-    openMenu(e, nodeMenuItems(actions, info.node, info.project, info.nodes, familyFocus), title)
+    if (!info.node || !info.space) return
+    openMenu(e, nodeMenuItems(actions, info.node, info.space, info.nodes, familyFocus), title)
   }
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     if (e.target !== e.currentTarget) return
     if (e.key === 'Enter' || (e.key === ' ' && as !== 'button')) { e.preventDefault(); primary() }
     if ((e.key === 'F10' && e.shiftKey) || e.key === 'ContextMenu') {
-      if (!info.node || !info.project) return
+      if (!info.node || !info.space) return
       e.preventDefault()
       const r = e.currentTarget.getBoundingClientRect()
-      useContextMenuStore.getState().show({ x: r.left, y: r.bottom + 4, items: nodeMenuItems(actions, info.node, info.project, info.nodes, familyFocus), title })
+      useContextMenuStore.getState().show({ x: r.left, y: r.bottom + 4, items: nodeMenuItems(actions, info.node, info.space, info.nodes, familyFocus), title })
     }
   }
   return createElement(as, {

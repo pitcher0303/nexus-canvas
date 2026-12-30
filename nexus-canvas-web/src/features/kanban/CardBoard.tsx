@@ -4,8 +4,9 @@ import { useRef, useState, type ReactNode } from 'react'
 import { useScrollMemory } from '@/hooks/useScrollMemory'
 import { cx } from '@/design/cx'
 import { isDone, rootOf } from '@/domain/nodeRules'
-import type { Node, Project } from '@/domain/types'
+import type { Node, Space } from '@/domain/types'
 import { elementAt, usePointerDrag } from '@/hooks/usePointerDrag'
+import { presenceDragEnd, presenceDragStart } from '@/shared/presenceSignal'
 import { useUiStore } from '@/stores/ui'
 import { FamilyLines, type FamilyLink } from './FamilyLines'
 import { scrollToCard } from './kanbanFilter'
@@ -16,7 +17,7 @@ export interface BoardColumn { key: string; title: ReactNode; color?: string; co
 export interface BoardLane { key: string; title: ReactNode; columns: BoardColumn[] }
 
 interface Props {
-  project: Project
+  space: Space
   nodes: Node[]          // 프로젝트 전체 노드 (가족·하위 계산용)
   roots: Node[]
   mode: 'root' | 'all'
@@ -27,7 +28,7 @@ interface Props {
   scrollKey: string
 }
 
-export function CardBoard({ project, nodes, roots, mode, lanes, lines, onDrop, scrollKey }: Props) {
+export function CardBoard({ space, nodes, roots, mode, lanes, lines, onDrop, scrollKey }: Props) {
   const scroller = useRef<HTMLDivElement>(null)
   useScrollMemory(scrollKey, scroller)
   const familyFocus = useUiStore((st) => st.familyFocus)
@@ -51,11 +52,14 @@ export function CardBoard({ project, nodes, roots, mode, lanes, lines, onDrop, s
       onDrop(id, target.data.col, target.data.lane)
       requestAnimationFrame(() => scrollToCard(id, false))
     },
+    // 끄는 동안 다른 사람 화면에 "이동 중"
+    onStart: (id) => presenceDragStart(space.id, id),
+    onEnd: (id) => presenceDragEnd(id),
   })
   const shown = new Set(lanes.flatMap((l) => l.columns.flatMap((c) => c.nodes.map((n) => n.id))))
   const links: FamilyLink[] = !lines || mode !== 'all' ? [] : nodes
     .filter((n) => n.parentId && shown.has(n.id) && shown.has(n.parentId))
-    .map((n) => ({ from: n.parentId!, to: n.id, done: isDone(project, n), rootId: rootOf(nodes, n.id)?.id ?? n.id }))
+    .map((n) => ({ from: n.parentId!, to: n.id, done: isDone(space, n), rootId: rootOf(nodes, n.id)?.id ?? n.id }))
 
   return (
     <div ref={scroller} className={cx(s.scroller, lines && mode === 'all' && s.withLines)}>
@@ -78,7 +82,7 @@ export function CardBoard({ project, nodes, roots, mode, lanes, lines, onDrop, s
                   </header>
                   <div className={s.cards}>
                     {col.nodes.map((n) => (
-                      <NodeCard key={n.id} node={n} project={project} nodes={nodes} roots={roots} mode={mode} highlight={highlightOf(n)}
+                      <NodeCard key={n.id} node={n} space={space} nodes={nodes} roots={roots} mode={mode} highlight={highlightOf(n)}
                         onDragStart={(e, id) => drag(e, id)} onHoverRoot={setHoverRoot} />
                     ))}
                     {!col.nodes.length && <div className={s.dropHint}>여기로 끌어 놓기</div>}

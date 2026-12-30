@@ -1,7 +1,8 @@
 // 칸반 필터 (docs/nexus-canvas-web/old/react-spec/07-kanban.md KanbanFilterBar). 순수 함수
 import { addDays, format } from 'date-fns'
 import { rootOf, sprintOf } from '@/domain/nodeRules'
-import type { Node, Priority, Sprint } from '@/domain/types'
+import type { Node, Priority, Sprint, User } from '@/domain/types'
+import { needsNewAssignee } from '@/domain/users'
 
 export type DueFilter = 'late' | 'week' | 'none'
 export interface KanbanFilter {
@@ -12,18 +13,21 @@ export interface KanbanFilter {
   /** 스프린트 ID, 'backlog' = 스프린트 밖 */
   sprint: string | null
   rootId: string | null
+  /** 담당자가 퇴사했거나 없는 노드만 (다시 맡길 사람을 정하려고) */
+  retired?: boolean
 }
 
-export const emptyFilter = (): KanbanFilter => ({ q: '', assignees: [], priorities: [], due: null, sprint: null, rootId: null })
+export const emptyFilter = (): KanbanFilter => ({ q: '', assignees: [], priorities: [], due: null, sprint: null, rootId: null, retired: false })
 
 export const activeCount = (f: KanbanFilter) =>
-  (f.q.trim() ? 1 : 0) + (f.assignees.length ? 1 : 0) + (f.priorities.length ? 1 : 0) + (f.due ? 1 : 0) + (f.sprint ? 1 : 0) + (f.rootId ? 1 : 0)
+  (f.q.trim() ? 1 : 0) + (f.assignees.length ? 1 : 0) + (f.priorities.length ? 1 : 0) + (f.due ? 1 : 0) + (f.sprint ? 1 : 0) + (f.rootId ? 1 : 0) + (f.retired ? 1 : 0)
 
 const iso = (d: Date) => format(d, 'yyyy-MM-dd')
 
-export function matches(n: Node, f: KanbanFilter, ctx: { nodes: Node[]; sprints: Sprint[]; today?: Date; done?: boolean }): boolean {
+export function matches(n: Node, f: KanbanFilter, ctx: { nodes: Node[]; sprints: Sprint[]; today?: Date; done?: boolean; users?: User[] }): boolean {
   const q = f.q.trim().toLowerCase()
-  if (q && !n.id.toLowerCase().includes(q) && !n.title.toLowerCase().includes(q)) return false
+  if (q && !n.key.toLowerCase().includes(q) && !n.title.toLowerCase().includes(q)) return false
+  if (f.retired && !needsNewAssignee(ctx.users ?? [], n.assigneeId)) return false
   if (f.assignees.length && !f.assignees.includes(n.assigneeId)) return false
   if (f.priorities.length && !f.priorities.includes(n.priority)) return false
   if (f.due) {

@@ -40,19 +40,19 @@ export function Composer({ channel, replyTo, onCancelReply, onSend, uploads: up,
   const users = useUsers().data ?? []
   const todo = useTodoActions()
   const author = replyTo && users.find((u) => u.id === replyTo.userId)?.name
-  const m = useMention(text, setText, { members: channel.members, projectId: channel.projectId, commands: true })
+  const m = useMention(text, setText, { members: channel.members, spaceId: channel.spaceId, commands: true })
 
   /** 보내기: /todo · /node · /thread 명령은 메시지 대신 바로 실행 */
   const submit = () => {
     const v = text.trim()
     if (up.busy) { toast('파일을 다 올린 뒤에 보낼 수 있어요', { kind: 'warn' }); return }
-    if (up.files.length) { onSend(v, replyTo?.id ?? null, up.files); up.clear(); setText(''); m.reset(); onCancelReply(); return }
+    if (up.files.length) { onSend(m.finalize(v), replyTo?.id ?? null, up.files); up.clear(); setText(''); m.reset(); onCancelReply(); return }
     if (!v) return
     const cmd = parseCommand(v)
     if (cmd?.cmd === 'todo') { if (cmd.arg) void todo.add({ title: cmd.arg, date: todayIso() }); else toast('/todo 뒤에 할 일을 적어 주세요', { kind: 'warn' }) }
-    else if (cmd?.cmd === 'node') openDialog('nodeCreate', { title: cmd.arg, projectId: channel.projectId ?? undefined })
+    else if (cmd?.cmd === 'node') openDialog('nodeCreate', { title: cmd.arg, spaceId: channel.spaceId ?? undefined })
     else if (cmd?.cmd === 'thread') { const id = /#?([A-Z]+-\d+)/.exec(cmd.arg)?.[1]; if (id) openThread(id); else toast('/thread 뒤에 노드 번호를 적어 주세요', { kind: 'warn' }) }
-    else onSend(v, replyTo?.id ?? null, [])
+    else onSend(m.finalize(v), replyTo?.id ?? null, [])
     setText(''); m.reset(); onCancelReply()
   }
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {

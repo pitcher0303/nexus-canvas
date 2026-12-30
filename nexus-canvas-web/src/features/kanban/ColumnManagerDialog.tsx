@@ -6,34 +6,41 @@ import { Button, IconButton } from '@/design/Button'
 import { TextInput } from '@/design/inputs'
 import { Modal } from '@/design/Modal'
 import { toast } from '@/design/toast'
-import { qk, send } from '@/domain/api'
-import { patchNodes } from '@/domain/cache'
+import { errorText, qk } from '@/domain/api'
+import { saveStages } from '@/domain/stageSave'
 import { defaultStatusColor, STATUS_COLORS, statusColor } from '@/domain/statusColors'
-import type { Node, Project, Status } from '@/domain/types'
+import type { Space, Stage } from '@/domain/types'
 import s from './kanban.module.css'
 
-export function ColumnManagerDialog({ project, onClose }: { project: Project; onClose: () => void }) {
+export function ColumnManagerDialog({ space, onClose }: { space: Space; onClose: () => void }) {
   const qc = useQueryClient()
   // 지금 보이는 색을 그대로 담아 둔다 (순서를 바꿔도 색이 따라가게)
-  const [cols, setCols] = useState<Status[]>(project.statuses.map((x) => ({ ...x, color: statusColor(project, x.id) })))
+  const initial = space.stages.map((x) => ({ ...x, color: statusColor(space, x.id) }))
+  const [cols, setCols] = useState<Stage[]>(initial)
   const [busy, setBusy] = useState(false)
   const [picking, setPicking] = useState<string | null>(null)
-  const set = (i: number, patch: Partial<Status>) => setCols(cols.map((c, j) => (j === i ? { ...c, ...patch } : patch.done ? { ...c, done: false } : c)))
+  const set = (i: number, patch: Partial<Stage>) => setCols(cols.map((c, j) => (j === i ? { ...c, ...patch } : patch.done ? { ...c, done: false } : c)))
   const move = (i: number, d: number) => { const n = [...cols]; const [x] = n.splice(i, 1); n.splice(i + d, 0, x!); setCols(n) }
   const valid = cols.length > 0 && cols.every((c) => c.name.trim()) && cols.filter((c) => c.done).length === 1
   const save = async () => {
     if (!valid || busy) return
     setBusy(true)
+    const removed = initial.filter((o) => !cols.some((c) => c.id === o.id)).length
     try {
-      const res = await send<{ project: Project; moved: Node[] }>('PUT', `/projects/${project.id}/statuses`, { statuses: cols })
-      qc.setQueryData<Project[]>(qk.projects, (old) => old?.map((p) => (p.id === project.id ? res.project : p)))
-      patchNodes(qc, res.moved)
-      toast(res.moved.length ? `스테이지를 저장했어요. 노드 ${res.moved.length}개를 '${cols[0]!.name}'(으)로 옮겼어요` : '스테이지를 저장했어요', { kind: 'ok' })
+      const saved = await saveStages(space.id, initial, cols)
+      if (saved) qc.setQueryData<Space[]>(qk.spaces, (old) => old?.map((p) => (p.id === space.id ? saved : p)))
+      // 지운 스테이지의 노드는 서버가 첫 스테이지로 옮겼다. 바뀐 노드를 다시 읽는다 (실시간 알림이 오면 거기서도 합쳐진다)
+      if (removed) void qc.invalidateQueries({ queryKey: qk.nodes(space.id) })
+      toast(removed ? `스테이지를 저장했어요. 지운 스테이지의 노드는 '${saved?.stages[0]?.name ?? cols[0]!.name}'(으)로 옮겼어요` : '스테이지를 저장했어요', { kind: 'ok' })
       onClose()
-    } catch { toast('스테이지를 저장하지 못했어요', { kind: 'warn' }) } finally { setBusy(false) }
+    } catch (e) {
+      // 일부만 반영됐을 수 있어 서버 상태를 다시 읽는다
+      void qc.invalidateQueries({ queryKey: qk.spaces }); void qc.invalidateQueries({ queryKey: qk.nodes(space.id) })
+      toast(errorText(e, '스테이지를 저장하지 못했어요'), { kind: 'warn' })
+    } finally { setBusy(false) }
   }
   return (
-    <Modal open title={`${project.key} 스테이지 관리`} onClose={onClose} onConfirm={save} width={480}
+    <Modal open title={`${space.key} 스테이지 관리`} onClose={onClose} onConfirm={save} width={480}
       footer={<><Button variant="ghost" onClick={onClose}>취소</Button><Button variant="primary" onClick={save} disabled={!valid} loading={busy}>저장</Button></>}>
       <p style={{ margin: '0 0 10px', fontSize: 12.5 }}>스테이지를 지우면 그 스테이지의 노드는 첫 스테이지로 옮겨집니다. 완료 스테이지는 하나만 지정합니다.</p>
       {cols.map((c, i) => (

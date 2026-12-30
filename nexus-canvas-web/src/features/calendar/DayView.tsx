@@ -2,13 +2,13 @@
 import { differenceInCalendarDays, parseISO } from 'date-fns'
 import { EmptyState, ProgressBar } from '@/design/display'
 import { todoOn } from '@/domain/todoRules'
-import type { Node, Project, Todo } from '@/domain/types'
+import type { Node, Space, Focus } from '@/domain/types'
 import { NodeChip } from '@/features/node/NodeChip'
 import { TodoRow } from '@/features/todo/TodoRow'
 import s from './calendar.module.css'
 
-export function DayView({ day, nodes, todos }: { day: string; nodes: Node[]; todos: Todo[]; project?: Project }) {
-  const list = todos.filter((t) => todoOn(t, day))
+export function DayView({ day, nodes, focuses }: { day: string; nodes: Node[]; focuses: Focus[]; space?: Space }) {
+  const list = focuses.filter((t) => todoOn(t, day))
   const due = nodes.filter((n) => n.due === day)
   const going = nodes.filter((n) => n.start && n.due && n.start <= day && n.due > day)
   return (

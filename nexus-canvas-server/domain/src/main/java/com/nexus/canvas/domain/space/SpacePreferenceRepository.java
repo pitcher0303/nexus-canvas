@@ -14,4 +14,7 @@ public interface SpacePreferenceRepository {
 
     /// 스페이스 목록에 즐겨찾기를 붙일 때 쓴다.
     List<SpacePreference> findAllByUser(UserId userId);
+
+    /// 이 스페이스를 즐겨찾기한 사람들. 즐겨찾기 = 노드 상태 변경 알림 구독이다.
+    List<UserId> findUsersWhoPinned(SpaceId spaceId);
 }

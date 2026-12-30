@@ -1,6 +1,6 @@
 // 스테이지(상태) 색. 캔버스 스테이지 점·카드 줄·간트 막대가 같이 쓴다.
 // 눈이 덜 피곤하도록 채도를 낮춘 색만 둔다. 스테이지 관리에서 이 중에 고른다.
-import type { Project, Status } from './types'
+import type { Space, Stage } from './types'
 
 export const STATUS_COLORS: { name: string; value: string }[] = [
   { name: '회색', value: '#8a92a6' },
@@ -21,16 +21,16 @@ const CYCLE = ['파랑', '황토', '청록', '분홍', '보라', '주황'].map(h
 export const DONE_COLOR = hex('초록')
 export const FIRST_COLOR = hex('회색')
 
-export function defaultStatusColor(statuses: Status[], index: number) {
-  const st = statuses[index]
+export function defaultStatusColor(stages: Stage[], index: number) {
+  const st = stages[index]
   if (st?.done) return DONE_COLOR
   if (index <= 0) return FIRST_COLOR
   return CYCLE[(index - 1) % CYCLE.length]!
 }
 
 /** 스테이지 색: 고른 색이 있으면 그것, 없으면 기본 */
-export function statusColor(project: Project | undefined, statusId: string) {
-  if (!project) return FIRST_COLOR
-  const i = project.statuses.findIndex((s) => s.id === statusId)
-  return project.statuses[i]?.color ?? defaultStatusColor(project.statuses, i)
+export function statusColor(space: Space | undefined, stageId: string) {
+  if (!space) return FIRST_COLOR
+  const i = space.stages.findIndex((s) => s.id === stageId)
+  return space.stages[i]?.color ?? defaultStatusColor(space.stages, i)
 }

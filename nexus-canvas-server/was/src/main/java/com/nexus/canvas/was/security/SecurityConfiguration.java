@@ -46,6 +46,8 @@ public class SecurityConfiguration {
             auth.requestMatchers("/oauth2/**", "/login/oauth2/**").permitAll();
             auth.requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register", "/api/auth/logout").permitAll();
             auth.requestMatchers(HttpMethod.GET, "/api/auth/oauth2/*", "/api/auth/providers").permitAll();
+            // 처음 실행: 사용자가 없을 때 관리자 계정 만들기 (설정 코드로 막는다)
+            auth.requestMatchers("/api/auth/setup").permitAll();
             // 선택 화면: 아직 로그인 전이다. 컨트롤러가 세션의 외부 계정 정보를 확인한다.
             auth.requestMatchers("/api/auth/pending", "/api/auth/pending/*").permitAll();
             if (local) {

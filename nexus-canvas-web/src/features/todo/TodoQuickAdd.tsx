@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Button } from '@/design/Button'
 import { DateInput, TextInput } from '@/design/inputs'
 import { Modal } from '@/design/Modal'
-import { useTodos } from '@/domain/api'
+import { useFocuses } from '@/domain/api'
 import { nodeIdsInText } from '@/domain/todoRules'
 import type { TodoAddRequest } from '@/stores/dialogs'
 import { NodePicker } from '../node/NodePicker'
@@ -14,7 +14,7 @@ const friday = () => { const d = new Date(); return format(isFriday(d) ? d : nex
 
 export function TodoQuickAdd({ req, onClose }: { req: TodoAddRequest; onClose: () => void }) {
   const actions = useTodoActions()
-  useTodos()   // 중복 안내에 쓸 목록을 받아 둔다
+  useFocuses()   // 중복 안내에 쓸 목록을 받아 둔다
   const [title, setTitle] = useState(req.title ?? '')
   const [date, setDate] = useState(req.date ?? todayIso())
   const [end, setEnd] = useState('')

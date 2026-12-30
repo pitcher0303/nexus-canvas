@@ -6,6 +6,7 @@
   "description": "Nexus Canvas 웹 프런트엔드 (React)",
   "scripts": {
     "dev": "vite",
+    "dev:server": "vite --mode server",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b",
@@ -16,6 +17,7 @@
   },
   "packageManager": "pnpm@12.30.1",
   "dependencies": {
+    "@stomp/stompjs": "^7.5.0",
     "@tanstack/react-query": "^5.108.9",
     "date-fns": "^4.4.0",
     "dompurify": "^3.5.2",

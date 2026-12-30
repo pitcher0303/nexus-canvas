@@ -100,3 +100,9 @@
 .addRoot { display: flex; align-items: center; gap: 6px; margin: 8px; border: 1px dashed var(--line); background: #fff; color: var(--muted); border-radius: 8px; padding: 6px 12px; font-size: 12.5px; cursor: pointer; position: sticky; left: 8px; }
 .addRoot:hover { color: var(--pri); border-color: #cfd1f7; }
 @keyframes grow { from { transform: scaleX(0); } }
+
+/* 다른 사람이 옮기는 중(파랑) · 편집 중(주황) */
+.busy { outline: 2px solid #5b9bdf; outline-offset: 1px; }
+.busyEdit { outline-color: #e0954b; }
+/* 담당자 퇴사·없음 */
+.retired { flex-shrink: 0; padding: 0 6px; border-radius: 999px; background: #fdecec; color: #b42318; font-size: 10.5px; font-weight: 600; white-space: nowrap; }

@@ -4,14 +4,14 @@ import { useState } from 'react'
 import { IconButton } from '@/design/Button'
 import { cx } from '@/design/cx'
 import { Checkbox } from '@/design/inputs'
-import type { ChecklistItem, Todo } from '@/domain/types'
+import type { ChecklistItem, Focus } from '@/domain/types'
 import { isComposing } from '@/hooks/useComposition'
 import { useTodoActions } from './useTodoActions'
 import s from './todo.module.css'
 
 const newId = () => `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 
-export function TodoChecklist({ todo }: { todo: Todo }) {
+export function TodoChecklist({ todo }: { todo: Focus }) {
   const actions = useTodoActions()
   const items = todo.checklist ?? []
   const [text, setText] = useState('')

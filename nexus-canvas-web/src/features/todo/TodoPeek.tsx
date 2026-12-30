@@ -6,7 +6,7 @@ import { Button, IconButton } from '@/design/Button'
 import { EmptyState } from '@/design/display'
 import { Checkbox, DateInput } from '@/design/inputs'
 import { useComposition } from '@/hooks/useComposition'
-import { useTodos } from '@/domain/api'
+import { useFocuses } from '@/domain/api'
 import { todoEnd } from '@/domain/todoRules'
 import { Markdown } from '@/shared/Markdown'
 import { MarkdownEditor } from '@/shared/MarkdownEditor'
@@ -16,7 +16,7 @@ import { useTodoActions } from './useTodoActions'
 import s from './todo.module.css'
 
 export function TodoPeek({ todoId }: { todoId: string }) {
-  const todo = (useTodos().data ?? []).find((t) => t.id === todoId)
+  const todo = (useFocuses().data ?? []).find((t) => t.id === todoId)
   const actions = useTodoActions()
   const [draft, setDraft] = useState<string | null>(null)
   const [memo, setMemo] = useState<string | null>(null)   // null = 보기, 문자열 = 편집 중

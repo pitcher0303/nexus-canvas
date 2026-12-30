@@ -2,6 +2,8 @@ package com.nexus.canvas.infrastructure.repository.notification;
 
 import com.nexus.canvas.domain.notification.Notification;
 import com.nexus.canvas.domain.notification.NotificationId;
+import java.util.List;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -18,4 +20,7 @@ interface NotificationJpaRepository extends JpaRepository<Notification, Notifica
 
     @Query("select count(n) from Notification n where n.recipientId.value = :recipientId and n.read = false")
     long countUnread(@Param("recipientId") String recipientId);
+
+    @Query("select n from Notification n where n.recipientId.value = :recipientId order by n.at desc, n.id.value desc")
+    List<Notification> findRecent(@Param("recipientId") String recipientId, Pageable pageable);
 }

@@ -1,6 +1,7 @@
 // 파일 올리기 (POST /api/files, multipart 'file'). 진행률을 받으려고 fetch 대신 XMLHttpRequest를 쓴다
 import { toast } from '@/design/toast'
 import type { FileRef } from '@/domain/types'
+import { fromFileRef, type FileRefDto } from '@/domain/wire'
 
 /** 한 파일 최대 크기 100MB (서버·프록시도 같은 값) */
 export const MAX_FILE_SIZE = 100 * 1024 * 1024
@@ -18,7 +19,7 @@ export function uploadFile(file: File, onProgress: (ratio: number) => void): { d
     xhr.onload = () => {
       let body: unknown = null
       try { body = JSON.parse(xhr.responseText) } catch { /* 본문 없음 */ }
-      if (xhr.status >= 200 && xhr.status < 300) { onProgress(1); resolve(body as FileRef) }
+      if (xhr.status >= 200 && xhr.status < 300) { onProgress(1); resolve(fromFileRef(body as FileRefDto)) }
       else reject(new UploadError(xhr.status, (body as { message?: string } | null)?.message ?? '파일을 올리지 못했어요'))
     }
     xhr.onerror = () => reject(new UploadError(0, '파일을 올리지 못했어요'))

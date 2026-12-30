@@ -2,6 +2,7 @@ package com.nexus.canvas.application.realtime;
 
 import com.nexus.canvas.application.messaging.query.ChannelView;
 import com.nexus.canvas.application.messaging.query.MessageView;
+import com.nexus.canvas.application.notification.NotificationView;
 import com.nexus.canvas.application.presence.PresenceMode;
 import com.nexus.canvas.application.work.NodeView;
 import com.nexus.canvas.domain.identity.UserId;
@@ -22,6 +23,7 @@ import java.util.List;
 /// - ChannelRemoved: 내가 방에서 나가거나 내보내짐 (목록에서 뺀다. 다른 탭도 알 수 있다)
 /// - NodeChanged: 한 스페이스에서 바뀐 노드 전부 (삭제된 노드는 `deleted`). 캐시에 합친다
 /// - NodePresence: 누가 어느 노드를 옮기거나 편집하는 중인지 (표시만)
+/// - NotificationCreated: 내 알림함에 새 알림 (소리·팝업 신호 포함)
 public sealed interface RealtimeEvent {
 
     record MessageCreated(MessageView message, int unread) implements RealtimeEvent {
@@ -47,5 +49,10 @@ public sealed interface RealtimeEvent {
     /// 누군가 노드를 옮기거나 편집하는 중이다 (`active` false면 끝났다). 표시용이고 서버는 막지 않는다.
     record NodePresence(SpaceId spaceId, NodeId nodeId, UserId userId, PresenceMode mode, boolean active)
             implements RealtimeEvent {
+    }
+
+    /// 내 알림함에 새 알림이 생김. `signal`이 true면 소리·팝업(브라우저 알림)도 보내도 된다
+    /// (알림 설정의 browser가 켜져 있고 방해 금지 시간이 아닐 때).
+    record NotificationCreated(NotificationView notification, boolean signal) implements RealtimeEvent {
     }
 }

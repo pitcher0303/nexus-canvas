@@ -92,3 +92,9 @@
 .lineOff { opacity: .12; }
 @keyframes flow { to { stroke-dashoffset: -18; } }
 @media (prefers-reduced-motion: reduce) { .line path { animation: none; } .hl_family .card { animation: none; } }
+
+/* 다른 사람이 옮기는 중(파랑) · 편집 중(주황) */
+.busy { outline: 2px solid #5b9bdf; outline-offset: 1px; }
+.busyEdit { outline-color: #e0954b; }
+/* 담당자 퇴사·없음: 다시 맡길 사람을 정하도록 눈에 띄게 */
+.retired { align-self: flex-start; margin: 4px 0 2px; padding: 1px 7px; border-radius: 999px; background: #fdecec; color: #b42318; font-size: 11px; font-weight: 600; }

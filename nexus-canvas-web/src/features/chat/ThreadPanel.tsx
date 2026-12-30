@@ -6,10 +6,9 @@ import { cx } from '@/design/cx'
 import { Avatar, DueLabel } from '@/design/display'
 import { useQueries } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
-import { api, qk, useChannels, useMessages } from '@/domain/api'
+import { fetchMessagePage, qk, searchMessages, useChannels, useMessages } from '@/domain/api'
 import { childrenOf } from '@/domain/nodeRules'
 import { useChatActions } from '@/domain/chat'
-import type { Message } from '@/domain/types'
 import { NodeStatusBadge } from '@/features/node/NodeChip'
 import { useNodeActions } from '@/features/node/useNodeActions'
 import { useNodeInfo } from '@/features/node/useNodeInfo'
@@ -32,7 +31,7 @@ export function ThreadPanel({ nodeId, variant, onClose, onMinimize, onHeadPointe
   const [starting, setStarting] = useState(false)
   const start = async () => { setStarting(true); try { await chat.ensureThread(nodeId) } finally { setStarting(false) } }
   const messages = useMessages(channel?.id ?? '').data ?? []
-  const projectChannel = channels.find((c) => c.type === 'channel' && c.projectId === info.project?.id)
+  const spaceChannel = channels.find((c) => c.type === 'channel' && c.spaceId === info.space?.id)
   const [alsoTo, setAlsoTo] = useState(false)
   // [이 노드만 / 상위·하위 포함]은 다른 노드 스레드로 옮겨 가도 유지
   const [scope, setScope] = useViewState<'self' | 'family'>('thread:scope', 'self')
@@ -40,26 +39,30 @@ export function ThreadPanel({ nodeId, variant, onClose, onMinimize, onHeadPointe
   const family = info.node ? [...info.ancestors.map((a) => a.id), nodeId, ...childrenOf(info.nodes, nodeId).map((k) => k.id)] : [nodeId]
   const familyThreads = channels.filter((c) => c.type === 'thread' && c.nodeId && family.includes(c.nodeId))
   const familyMessages = useQueries({
-    queries: familyThreads.map((c) => ({ queryKey: qk.messages(c.id), queryFn: () => api<Message[]>(`/channels/${c.id}/messages`), enabled: scope === 'family' })),
-    combine: (rs) => rs.flatMap((r, i) => (r.data ?? []).map((m) => (familyThreads[i]!.nodeId === nodeId ? m : { ...m, text: `**↳ ${familyThreads[i]!.nodeId}** ${m.text}` }))),
+    queries: familyThreads.map((c) => ({ queryKey: qk.messages(c.id), queryFn: () => fetchMessagePage(c.id).then((p) => p.messages), enabled: scope === 'family' })),
+    // 출처 노드는 번호(NX-104)로 보여 준다
+    combine: (rs) => rs.flatMap((r, i) => (r.data ?? []).map((m) => (familyThreads[i]!.nodeId === nodeId ? m : { ...m, text: `**↳ ${info.nodes.find((n) => n.id === familyThreads[i]!.nodeId)?.key ?? ''}** ${m.text}` }))),
   }).sort((a, b) => a.at.localeCompare(b.at))
   const closed = !!channel?.closed
   const navigate = useNavigate()
   /** 노드를 처음 언급한 채널(없으면 프로젝트 첫 채널)로 가서 원글 강조, 스레드는 옆에 유지 */
   const showInRoom = async () => {
-    const hits = await api<Message[]>(`/search/messages?q=${encodeURIComponent(`#${nodeId}`)}`).catch(() => [] as Message[])
+    // 서버는 노드 언급을 #[번호](노드 ID)로 저장하므로 그 꼴로 찾는다. 손으로 친 #번호(저장 전 글·가짜 API)도 같이 찾는다
+    const key = info.node?.key ?? nodeId
+    const found = await Promise.all([`#[${key}](${nodeId})`, `#${key}`].map((q) => searchMessages(q).catch(() => [])))
+    const hits = [...new Map(found.flat().map((m) => [m.id, m])).values()]
     const first = hits.filter((m) => channels.find((c) => c.id === m.channelId)?.type !== 'thread').sort((a, b) => a.at.localeCompare(b.at))[0]
-    const cid = first?.channelId ?? projectChannel?.id
+    const cid = first?.channelId ?? spaceChannel?.id
     if (!cid) return
     onMinimize?.()
     navigate(`/chat/${cid}?thread=${nodeId}${first ? `&m=${first.id}` : ''}`)
   }
   return (
-    <section className={s.thread} aria-label={`${nodeId} 스레드`}>
+    <section className={s.thread} aria-label={`${info.node?.key ?? nodeId} 스레드`}>
       <header className={s.thHead} onPointerDown={onHeadPointerDown} onDoubleClick={onHeadDoubleClick}>
         <div className={s.thTitle}>
           <small>노드 스레드{closed && ' · 종료됨'}</small>
-          <span>{nodeId} {info.node?.title}</span>
+          <span>{info.node?.key ?? nodeId} {info.node?.title}</span>
         </div>
         <IconButton icon={MessageSquareShare} label="채팅방에서 보기" onClick={() => void showInRoom()} />
         <IconButton icon={ExternalLink} label="노드 상세" onClick={() => nodeActions.open(nodeId)} />
@@ -88,15 +91,15 @@ export function ThreadPanel({ nodeId, variant, onClose, onMinimize, onHeadPointe
       )) : closed ? (
         <div className={s.closedBar}>노드가 완료되어 스레드가 종료되었어요.{channel && <Button size="sm" onClick={() => void chat.setThreadClosed(channel.id, false)}>다시 열기</Button>}</div>
       ) : (
-        <SimpleComposer full={variant === 'side'} members={channel.members} projectId={channel.projectId}
-          placeholder={alsoTo && projectChannel ? `스레드와 #${projectChannel.name}에 함께 보내기` : '스레드에 답글 (Enter 전송 · # 노드 · @ 멤버)'}
-          sendLabel={alsoTo && projectChannel ? '함께 전송' : '답글 전송'}
-          onSend={(text, files) => chat.sendMessage(channel.id, text, { alsoTo: alsoTo ? projectChannel?.id : null, files })}
-          extra={projectChannel && (
+        <SimpleComposer full={variant === 'side'} members={channel.members} spaceId={channel.spaceId}
+          placeholder={alsoTo && spaceChannel ? `스레드와 #${spaceChannel.name}에 함께 보내기` : '스레드에 답글 (Enter 전송 · # 노드 · @ 멤버)'}
+          sendLabel={alsoTo && spaceChannel ? '함께 전송' : '답글 전송'}
+          onSend={(text, files) => chat.sendMessage(channel.id, text, { alsoTo: alsoTo ? spaceChannel?.id : null, files })}
+          extra={spaceChannel && (
             // 채널에도 남기기: 체크 상자 대신 켜고 끄는 알약 버튼. 켜면 색이 바뀌고 전송 버튼 글자도 바뀐다
             <button type="button" className={cx(s.alsoChip, alsoTo && s.alsoOn)} aria-pressed={alsoTo} onClick={() => setAlsoTo(!alsoTo)}
-              data-hint={`#${projectChannel.name} 채널에도 남기기|켜면 답글이 채널에도 "스레드에서 보낸 답글"로 보입니다`}>
-              <Megaphone size={13} />#{projectChannel.name}에도{alsoTo && <Check size={12} strokeWidth={3} />}
+              data-hint={`#${spaceChannel.name} 채널에도 남기기|켜면 답글이 채널에도 "스레드에서 보낸 답글"로 보입니다`}>
+              <Megaphone size={13} />#{spaceChannel.name}에도{alsoTo && <Check size={12} strokeWidth={3} />}
             </button>
           )} />
       )}

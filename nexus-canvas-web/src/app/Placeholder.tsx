@@ -3,8 +3,8 @@ import { useNodes } from '@/domain/api'
 import { useUiStore } from '@/stores/ui'
 
 export function Placeholder({ title }: { title: string }) {
-  const projectId = useUiStore((s) => s.currentProjectId)
-  const nodes = useNodes(projectId)
+  const spaceId = useUiStore((s) => s.currentSpaceId)
+  const nodes = useNodes(spaceId)
   return (
     <div style={{ padding: '22px 26px' }}>
       <h1>{title}</h1>

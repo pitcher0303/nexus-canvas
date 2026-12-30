@@ -42,7 +42,7 @@ function EditDialog() {
 
 function DeleteDialog() {
   const sp = useSprintDialogs((s) => s.remove)!
-  const nodes = useNodes(sp.projectId).data ?? []
+  const nodes = useNodes(sp.spaceId).data ?? []
   const actions = useSprintActions()
   const [how, setHow] = useState<SprintNodePolicy>('keep')
   const count = nodes.filter((n) => sprintOf([sp], n)?.id === sp.id).length

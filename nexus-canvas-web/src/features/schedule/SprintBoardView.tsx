@@ -5,7 +5,7 @@ import { useViewState } from '@/stores/viewState'
 import { IconButton } from '@/design/Button'
 import { ProgressBar, Tag } from '@/design/display'
 import { isDone, rootsOf, sprintOf } from '@/domain/nodeRules'
-import type { Node, Project, Sprint } from '@/domain/types'
+import type { Node, Space, Sprint } from '@/domain/types'
 import { CardBoard, type BoardColumn } from '@/features/kanban/CardBoard'
 import { FamilyFocusChip } from '@/features/kanban/FamilyFocusChip'
 import { FilterChip } from '@/design/choice'
@@ -17,11 +17,11 @@ import s from './schedule.module.css'
 
 const md = (d: string) => format(parseISO(d), 'M/d')
 
-export function SprintBoardView({ project, nodes, sprints, mode }: { project: Project; nodes: Node[]; sprints: Sprint[]; mode: 'root' | 'all' }) {
+export function SprintBoardView({ space, nodes, sprints, mode }: { space: Space; nodes: Node[]; sprints: Sprint[]; mode: 'root' | 'all' }) {
   const actions = useNodeActions()
   const [lines, setLines] = useViewState('sprint:lines', true)
   const today = format(new Date(), 'yyyy-MM-dd')
-  const roots = rootsOf(nodes, project.id)
+  const roots = rootsOf(nodes, space.id)
   const shown = mode === 'root' ? roots : nodes
   const sorted = [...sprints].sort((a, b) => a.start.localeCompare(b.start))
   const inSprint = (sp: Sprint | null) => shown.filter((n) => (sprintOf(sprints, n)?.id ?? null) === (sp?.id ?? null))
@@ -35,7 +35,7 @@ export function SprintBoardView({ project, nodes, sprints, mode }: { project: Pr
         head: <span className={s.sprintHead}>
           {now && <Tag tone="pri">진행 중</Tag>}<small>{md(sp.start)}~{md(sp.end)}</small>
           <span className={s.grow} />
-          <ProgressBar value={list.length ? list.filter((n) => isDone(project, n)).length / list.length : null} width={56} />
+          <ProgressBar value={list.length ? list.filter((n) => isDone(space, n)).length / list.length : null} width={56} />
           <IconButton icon={Ellipsis} size="sm" label="스프린트 메뉴" onClick={(e) => openMenu(e, sprintMenuItems(sp), sp.name)} />
         </span>,
       }
@@ -59,7 +59,7 @@ export function SprintBoardView({ project, nodes, sprints, mode }: { project: Pr
         <span style={{ flex: 1 }} />
         {mode === 'all' && <FilterChip active={lines} onToggle={() => setLines(!lines)}>연결선</FilterChip>}
       </div>
-      <CardBoard project={project} nodes={nodes} roots={roots} mode={mode} lanes={[{ key: '', title: '', columns }]} lines={lines} onDrop={onDrop} scrollKey="sprint" />
+      <CardBoard space={space} nodes={nodes} roots={roots} mode={mode} lanes={[{ key: '', title: '', columns }]} lines={lines} onDrop={onDrop} scrollKey="sprint" />
     </>
   )
 }

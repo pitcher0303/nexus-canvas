@@ -8,7 +8,7 @@ import { FilterChip } from '@/design/choice'
 import { cx } from '@/design/cx'
 import { AvatarWithTag, CountBadge } from '@/design/display'
 import { SearchInput, Select } from '@/design/inputs'
-import { useChannels, useMe, useMessages, useProjects, useUsers } from '@/domain/api'
+import { useChannels, useMe, useMessages, useSpaces, useUsers } from '@/domain/api'
 import { mdPlain } from '@/shared/renderMarkdown'
 import { filesLabel } from '@/features/files/upload'
 import { useChatActions } from '@/domain/chat'
@@ -25,7 +25,7 @@ export function ConversationList({ current, width }: { current: string; width?: 
   const all = useChannels().data ?? []
   const channels = all.filter((c) => !c.hidden)
   const chat = useChatActions()
-  const projects = useProjects().data ?? []
+  const spaces = useSpaces().data ?? []
   const users = useUsers().data ?? []
   const me = useMe().data
   const [q, setQ] = useViewState('chat:q', '')
@@ -34,13 +34,13 @@ export function ConversationList({ current, width }: { current: string; width?: 
   const [folded, setFolded] = useViewState<Record<string, boolean>>('chat:folded', {})
   const name = (c: Channel) => roomName(c, users, me?.id)
   const keep = (c: Channel) => (!q.trim() || name(c).toLowerCase().includes(q.trim().toLowerCase())) && (!unreadOnly || c.unread > 0)
-  const personal = channels.filter((c) => !c.projectId && keep(c)).sort((a, b) => Number(b.type === 'self') - Number(a.type === 'self') || a.type.localeCompare(b.type))
+  const personal = channels.filter((c) => !c.spaceId && keep(c)).sort((a, b) => Number(b.type === 'self') - Number(a.type === 'self') || a.type.localeCompare(b.type))
   // 숨긴 1:1 · 나와의 대화: 목록 맨 아래 "숨긴 대화"에 접어 두고 다시 보이게 할 수 있다
-  const hidden = all.filter((c) => c.hidden && !c.projectId && keep(c))
+  const hidden = all.filter((c) => c.hidden && !c.spaceId && keep(c))
   const threads = channels.filter((c) => c.type === 'thread')
   // 범위: 전체 / 개인 대화만 / 스페이스 대화만 / 스페이스 하나
   const showPersonal = scope === 'all' || scope === 'personal'
-  const shownProjects = scope === 'personal' ? [] : projects.filter((p) => scope === 'all' || scope === 'spaces' || scope === p.id)
+  const shownSpaces = scope === 'personal' ? [] : spaces.filter((p) => scope === 'all' || scope === 'spaces' || scope === p.id)
   return (
     <nav className={s.list} aria-label="대화 목록" style={width ? { width } : undefined}>
       <div className={s.tools}>
@@ -50,7 +50,7 @@ export function ConversationList({ current, width }: { current: string; width?: 
       <div className={s.tools}>
         <Select aria-label="대화 범위" value={scope} onChange={(e) => setScope(e.target.value)}>
           <option value="all">전체 대화</option><option value="personal">개인 대화만</option><option value="spaces">스페이스 대화만</option>
-          {projects.map((p) => <option key={p.id} value={p.id}>{p.key} · {p.name}</option>)}
+          {spaces.map((p) => <option key={p.id} value={p.id}>{p.key} · {p.name}</option>)}
         </Select>
         <FilterChip active={unreadOnly} onToggle={() => setUnreadOnly(!unreadOnly)}>안 읽은 대화만</FilterChip>
       </div>
@@ -83,10 +83,10 @@ export function ConversationList({ current, width }: { current: string; width?: 
             ))}
           </>}
         </>}
-        {shownProjects.length > 0 && <div className={s.tier}>스페이스 대화</div>}
-        {shownProjects.map((p) => {
-          const list = channels.filter((c) => c.projectId === p.id && c.type === 'channel' && keep(c))
-          const th = threads.filter((c) => c.projectId === p.id)
+        {shownSpaces.length > 0 && <div className={s.tier}>스페이스 대화</div>}
+        {shownSpaces.map((p) => {
+          const list = channels.filter((c) => c.spaceId === p.id && c.type === 'channel' && keep(c))
+          const th = threads.filter((c) => c.spaceId === p.id)
           const unread = [...list, ...th].reduce((n, c) => n + c.unread, 0)
           const isFolded = folded[p.id] ?? !unread   // 활동(안 읽음) 없는 프로젝트는 접힌 채 시작
           return (

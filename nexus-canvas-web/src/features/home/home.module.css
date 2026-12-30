@@ -56,3 +56,14 @@
 .chat > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
 .chat > small { grid-column: 2; font-size: 11px; color: var(--muted); }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+
+/* 마감 임박 (내 노드 · 3일 이내, 지난 것 포함) */
+.dueCard { margin-bottom: 16px; padding: 14px 16px; border: 1px solid #f3d9b5; border-radius: 12px; background: #fffaf2; }
+.dueCard h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 10px; font-size: 14px; color: #8a4b0f; }
+.dueCard h3 small { color: var(--muted); font-weight: 500; }
+.dueCount { margin-left: auto; min-width: 22px; padding: 0 7px; border-radius: 999px; background: #e0954b; color: #fff; font-size: 12px; text-align: center; }
+.dueRows { display: flex; flex-direction: column; gap: 4px; }
+.dueRow { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.dueRow > :last-child { flex: 1; min-width: 0; }
+.dueNone { margin: 0; color: var(--muted); font-size: 12.5px; }
+.dueMore { display: block; margin-top: 6px; color: var(--muted); }

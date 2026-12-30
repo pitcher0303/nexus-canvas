@@ -1,10 +1,11 @@
 // Todo 동작 (docs/nexus-canvas-web/old/react-spec/05-todo.md). 중복·기간 규칙은 domain/todoRules, 서버도 같은 규칙
 import { useQueryClient } from '@tanstack/react-query'
 import { addDays, format } from 'date-fns'
-import { qk, send, useMe } from '@/domain/api'
+import { errorText, nodeIdByKey, qk, send, useMe } from '@/domain/api'
 import { optimistic, patchTodos } from '@/domain/cache'
-import { addTodo, moveTodo, overdueToToday, type AddResult, type NewTodoInput } from '@/domain/todoRules'
-import type { ChecklistItem, IsoDate, Todo } from '@/domain/types'
+import { addTodo, isNodeKey, moveTodo, nodeIdsInText, overdueToToday, type AddResult, type NewTodoInput } from '@/domain/todoRules'
+import type { ChecklistItem, IsoDate, Focus } from '@/domain/types'
+import { fromFocus, type FocusAddedDto, type FocusDto } from '@/domain/wire'
 import { toast } from '@/design/toast'
 import { openDialog } from '@/stores/dialogs'
 import { useUiStore } from '@/stores/ui'
@@ -15,21 +16,25 @@ export const tomorrowIso = () => format(addDays(new Date(), 1), 'yyyy-MM-dd')
 export function useTodoActions() {
   const qc = useQueryClient()
   const me = useMe().data
-  const list = () => qc.getQueryData<Todo[]>(qk.todos) ?? []
+  const list = () => qc.getQueryData<Focus[]>(qk.focuses) ?? []
   const find = (id: string) => list().find((t) => t.id === id)
-  const run = (changed: Todo[], request: () => Promise<unknown>, removed: string[] = []) =>
-    optimistic(qc, [qk.todos], () => patchTodos(qc, changed, removed), request)
+  const run = <T>(changed: Focus[], request: () => Promise<T>, removed: string[] = [], onDone?: (res: T) => void) =>
+    optimistic(qc, [qk.focuses], () => patchTodos(qc, changed, removed), request, onDone)
 
   /** 추가. 같은 날 같은 제목의 미완료가 있으면 연결만 합치고 duplicated=true */
   async function add(input: NewTodoInput): Promise<AddResult | undefined> {
     try {
-      const res = await send<AddResult>('POST', '/todos', input)
-      patchTodos(qc, [res.todo])
-      toast(res.duplicated ? `이미 있는 Todo라 연결 노드만 합쳤어요: ${res.todo.title}` : `Todo를 추가했어요: ${res.todo.title}`,
+      // 제목에 #NX-12로 적은 노드는 서버가 알아보는 노드 ID로 바꿔 연결에 넣는다 (서버는 #[번호](ID) 꼴만 읽는다)
+      const toId = (x: string) => (isNodeKey(x) ? nodeIdByKey(qc, x) ?? [] : x)   // 번호(NX-12)는 노드 ID로
+      const body = { ...input, nodeIds: [...new Set([...(input.nodeIds ?? []), ...nodeIdsInText(input.title)].flatMap(toId))] }
+      const res = await send<FocusAddedDto>('POST', '/focuses', body)
+      const todo = fromFocus(res.focus)
+      patchTodos(qc, [todo])
+      toast(res.duplicated ? `이미 있는 Todo라 연결 노드만 합쳤어요: ${todo.title}` : `Todo를 추가했어요: ${todo.title}`,
         { kind: res.duplicated ? 'warn' : 'ok' })
-      return res
-    } catch {
-      toast('Todo를 추가하지 못했어요', { kind: 'warn' })
+      return { todo, duplicated: res.duplicated }
+    } catch (e) {
+      toast(errorText(e, 'Todo를 추가하지 못했어요'), { kind: 'warn' })
       return undefined
     }
   }
@@ -37,7 +42,9 @@ export function useTodoActions() {
   /** 서버에 보내기 전에 중복인지 미리 보기 (창에서 안내용) */
   const wouldDuplicate = (input: NewTodoInput) => addTodo(list(), me?.id ?? '', input, 'preview').duplicated
 
-  const patch = (id: string, fields: Partial<Todo>, next: Todo) => run([next], () => send('PATCH', `/todos/${id}`, fields))
+  // 서버 응답으로 바꿔 넣는다 (서버가 만든 체크리스트 항목 ID 등을 받아 온다)
+  const patch = (id: string, fields: Partial<Focus>, next: Focus) =>
+    run([next], () => send<FocusDto>('PATCH', `/focuses/${id}`, fields).then(fromFocus), [], (res) => patchTodos(qc, [res]))
 
   async function toggleDone(id: string) {
     const t = find(id)
@@ -81,7 +88,7 @@ export function useTodoActions() {
     if (!t) return
     const ui = useUiStore.getState()
     if (ui.peek?.kind === 'todo' && ui.peek.id === id) ui.closePeek()
-    await run([], () => send('DELETE', `/todos/${id}`), [id])
+    await run([], () => send('DELETE', `/focuses/${id}`), [id])
     toast(`Todo를 삭제했어요: ${t.title}`, {
       action: { label: '되돌리기', run: () => void add({ title: t.title, date: t.date, end: t.end, nodeIds: t.nodeIds }) },
     })
@@ -91,7 +98,7 @@ export function useTodoActions() {
   async function moveOverdueToToday() {
     const moved = overdueToToday(list(), todayIso())
     if (!moved.length) return
-    await run(moved, () => send('POST', '/todos/overdue-to-today'))
+    await run(moved, () => send('POST', '/focuses/overdue-to-today'))
     toast(`밀린 할 일 ${moved.length}개를 오늘로 옮겼어요`, { kind: 'ok' })
   }
 

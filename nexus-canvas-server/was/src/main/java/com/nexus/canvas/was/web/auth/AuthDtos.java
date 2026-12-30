@@ -13,6 +13,14 @@ public final class AuthDtos {
     public record RegisterRequest(String loginId, String email, String name, String password) {
     }
 
+    /// 처음 관리자 계정 만들기. code = 서버를 시작할 때 로그에 찍힌 설정 코드
+    public record SetupRequest(String code, String loginId, String email, String name, String password) {
+    }
+
+    /// needsSetup = 사용자가 한 명도 없어 관리자 계정을 먼저 만들어야 한다
+    public record SetupStatusResponse(boolean needsSetup) {
+    }
+
     /// 외부 로그인 공급자. id는 `/api/auth/oauth2/{id}`에 쓰고, name은 버튼에 보여 준다.
     public record ProviderResponse(String id, String name) {
     }

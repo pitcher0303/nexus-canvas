@@ -1,6 +1,7 @@
 // 가짜 API: 노드 활동 (시스템 기록 · 댓글) + 노드를 언급한 대화
 import { http, HttpResponse, delay } from 'msw'
 import type { Activity } from '@/domain/types'
+import { toActivityDto } from '@/domain/wire'
 import { ME } from './seed/base'
 import { channels, messages } from './seed/chat'
 
@@ -22,7 +23,8 @@ export function logActivity(nodeId: string, text: string, userId: string = ME) {
  * withThread = 그 노드의 스레드 자체도 넣을지 (활동에서는 빼고, 첨부 파일 모으기에서는 넣는다)
  */
 export function relatedMessages(nodeId: string, withThread = false) {
-  const re = new RegExp(`#${nodeId}(?![\\d-])`)
+  // 손으로 친 #번호와 서버가 저장하는 #[번호](노드 ID)를 둘 다 언급으로 본다
+  const re = new RegExp(`#(?:${nodeId}(?![\\d-])|\\[[^\\]]*\\]\\(${nodeId}\\))`)
   const mine = new Map(channels.filter((c) => c.members.includes(ME)).map((c) => [c.id, c]))
   const linked = new Set(links.filter((l) => l.nodeId === nodeId).map((l) => l.messageId))
   return messages.filter((m) => {
@@ -50,10 +52,10 @@ export const activityHandlers = [
     links.push(...ids.map((nodeId) => ({ messageId: m.id, nodeId })))
     return HttpResponse.json(ids)
   }),
-  http.get<{ id: string }>('/api/nodes/:id/activity', async ({ params }) => {
+  http.get<{ id: string }>('/api/nodes/:id/activities', async ({ params }) => {
     await delay(50)
     const all = [...log.filter((a) => a.nodeId === params.id), ...chatOf(params.id)]
-    return HttpResponse.json(all.sort((a, b) => b.at.localeCompare(a.at)))
+    return HttpResponse.json(all.sort((a, b) => b.at.localeCompare(a.at)).map(toActivityDto))
   }),
   http.post<{ id: string }, { text: string }>('/api/nodes/:id/comments', async ({ params, request }) => {
     await delay(50)
@@ -61,7 +63,7 @@ export const activityHandlers = [
     if (!text) return HttpResponse.json({ message: '내용을 입력해 주세요' }, { status: 400 })
     const a: Activity = { id: `a${++seq}`, nodeId: params.id, userId: ME, at: new Date().toISOString(), kind: 'comment', text }
     log.push(a)
-    return HttpResponse.json(a, { status: 201 })
+    return HttpResponse.json(toActivityDto(a), { status: 201 })
   }),
 ]
 

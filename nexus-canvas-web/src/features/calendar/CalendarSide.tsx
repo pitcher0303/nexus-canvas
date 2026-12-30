@@ -7,9 +7,9 @@ import { IconButton } from '@/design/Button'
 import { cx } from '@/design/cx'
 import { EmptyState } from '@/design/display'
 import { TextInput } from '@/design/inputs'
-import { useTodos } from '@/domain/api'
+import { useFocuses } from '@/domain/api'
 import { isOverdue, todoOn } from '@/domain/todoRules'
-import type { Node, Project } from '@/domain/types'
+import type { Node, Space } from '@/domain/types'
 import { NodeChip } from '@/features/node/NodeChip'
 import { OverdueToTodayButton, TodoRow } from '@/features/todo/TodoRow'
 import { todayIso, useTodoActions } from '@/features/todo/useTodoActions'
@@ -24,18 +24,18 @@ interface Props {
   onMonth: (dir: -1 | 1) => void
   onPick: (d: string) => void
   nodes: Node[]
-  project?: Project
+  space?: Space
 }
 
 export function CalendarSide({ day, month, onMonth, onPick, nodes }: Props) {
-  const todos = useTodos().data ?? []
+  const focuses = useFocuses().data ?? []
   const ta = useTodoActions()
   const [text, setText] = useState('')
   const mon = parseISO(month).getMonth()
-  const hasItem = (d: string) => todos.some((t) => todoOn(t, d)) || nodes.some((n) => n.due === d)
-  const dayTodos = todos.filter((t) => todoOn(t, day))
+  const hasItem = (d: string) => focuses.some((t) => todoOn(t, d)) || nodes.some((n) => n.due === d)
+  const dayTodos = focuses.filter((t) => todoOn(t, day))
   const due = nodes.filter((n) => n.due === day)
-  const overdue = todos.filter((t) => isOverdue(t, todayIso()))
+  const overdue = focuses.filter((t) => isOverdue(t, todayIso()))
   const add = async () => { if (!text.trim()) return; const r = await ta.add({ title: text, date: day }); if (r) setText('') }
   return (
     <div className={s.sideBody}>

@@ -4,7 +4,7 @@ import { Flag, Plus } from 'lucide-react'
 import type { CSSProperties, PointerEvent } from 'react'
 import { Avatar } from '@/design/display'
 import { cx } from '@/design/cx'
-import type { Node, Todo, User } from '@/domain/types'
+import type { Node, Focus, User } from '@/domain/types'
 import { NodeTarget } from '@/features/node/NodeTarget'
 import { TodoTarget } from '@/features/todo/TodoTarget'
 import type { PlacedSpan } from './calendarLayout'
@@ -15,9 +15,9 @@ export interface BarGrab { kind: 'node' | 'todo'; id: string; grab: string }
 interface Props {
   week: string[]
   placed: PlacedSpan[]
-  singles: Todo[]
+  singles: Focus[]
   nodeById: Map<string, Node>
-  todoById: Map<string, Todo>
+  todoById: Map<string, Focus>
   userById: Map<string, User>
   colorOf: (n: Node) => string
   isDoneNode: (n: Node) => boolean
@@ -66,7 +66,7 @@ export function WeekRow(p: Props) {
         return (
           <NodeTarget key={`n-${x.id}`} nodeId={x.id} context="calendarBar" className={cx(cls, p.isDoneNode(n) && s.barDone)}
             style={{ ...style, '--c': p.colorOf(n) } as CSSProperties} extra={{ onPointerDown: down, 'data-cal-bar': '' }}>
-            <b>{n.id}</b><span className={s.barTitle}>{n.title}</span>
+            <b>{n.key}</b><span className={s.barTitle}>{n.title}</span>
             {!x.cutEnd && n.due && <Flag size={11} className={s.flag} />}
             {u && <Avatar user={u} size={16} />}
           </NodeTarget>

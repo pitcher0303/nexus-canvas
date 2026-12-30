@@ -1,7 +1,10 @@
 package com.nexus.canvas.was.web.auth;
 
 import com.nexus.canvas.application.identity.AuthService;
+import com.nexus.canvas.application.identity.SetupService;
 import com.nexus.canvas.application.identity.UserView;
+import com.nexus.canvas.was.web.auth.AuthDtos.SetupRequest;
+import com.nexus.canvas.was.web.auth.AuthDtos.SetupStatusResponse;
 import com.nexus.canvas.domain.common.DomainException;
 import com.nexus.canvas.was.security.NexusAuthProperties;
 import com.nexus.canvas.was.security.PendingExternalIdentity;
@@ -43,6 +46,7 @@ public class AuthController {
     private static final String REDIRECT_PARAM = "redirect-uri";
 
     private final AuthService authService;
+    private final SetupService setupService;
     private final SessionLogin sessionLogin;
     private final NexusAuthProperties properties;
     private final ObjectProvider<ClientRegistrationRepository> clients;
@@ -59,6 +63,22 @@ public class AuthController {
     @ResponseStatus(HttpStatus.CREATED)
     UserResponse register(@RequestBody RegisterRequest body, HttpServletRequest request, HttpServletResponse response) {
         UserView user = authService.register(
+                new AuthService.Register(body.loginId(), body.email(), body.name(), body.password()));
+        sessionLogin.login(request, response, user);
+        return UserResponse.from(user);
+    }
+
+    /// 처음 실행인가 (사용자가 한 명도 없다). 웹앱이 로그인 화면 대신 관리자 계정 만들기 화면을 보인다.
+    @GetMapping("setup")
+    SetupStatusResponse setupStatus() {
+        return new SetupStatusResponse(setupService.needsSetup());
+    }
+
+    /// 처음 관리자 계정 만들기. 서버 로그의 설정 코드가 맞아야 한다. 만들면 로그인한 상태가 된다.
+    @PostMapping("setup")
+    @ResponseStatus(HttpStatus.CREATED)
+    UserResponse setup(@RequestBody SetupRequest body, HttpServletRequest request, HttpServletResponse response) {
+        UserView user = setupService.createFirstAdmin(body.code(),
                 new AuthService.Register(body.loginId(), body.email(), body.name(), body.password()));
         sessionLogin.login(request, response, user);
         return UserResponse.from(user);

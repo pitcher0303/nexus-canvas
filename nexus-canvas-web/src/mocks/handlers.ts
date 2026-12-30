@@ -1,25 +1,30 @@
 // 가짜 API (MSW). 백엔드가 생기면 이 파일만 끄고 같은 경로를 Spring이 응답한다
 // 경로 규칙: /api/<자원>. 응답은 도메인 타입 그대로 (docs/nexus-canvas-web/old/react-spec/01-domain-types.md)
 import { http, HttpResponse, delay } from 'msw'
-import { ME, projects, sprints, users } from './seed/base'
+import { ME, spaces, sprints, users } from './seed/base'
 import { channels, messages, notifications } from './seed/chat'
 import { activityHandlers, linksOf } from './activity'
 import { chatHandlers } from './chatMutations'
 import { fileHandlers } from './files'
+import { toChannelDto, toFocusDto, toMessageDto, toNodeDto, toNotificationDto, toSpace } from '@/domain/wire'
 import { mutationHandlers, store } from './mutations'
 
 // 화면 확인용 지연 (로딩 상태가 보이도록 아주 짧게)
 const wait = () => delay(80)
 // 노드·Todo는 쓰기가 반영되는 store에서 읽는다
 const db = {
-  users, projects, sprints, channels, messages, notifications,
+  users, spaces, sprints, channels, messages, notifications,
   get nodes() { return store.nodes },
-  get todos() { return store.todos },
+  get focuses() { return store.focuses },
 }
 
 /** 테스트용: 사용자 태그를 처음으로 */
 const initialTags = new Map(users.map((u) => [u.id, [...(u.tags ?? [])]]))
-export function resetUsers() { for (const u of users) u.tags = [...(initialTags.get(u.id) ?? [])] }
+const initialUserCount = users.length
+export function resetUsers() {
+  users.splice(initialUserCount)   // 테스트에서 가입한 사용자 빼기
+  for (const u of users) u.tags = [...(initialTags.get(u.id) ?? [])]
+}
 
 export const handlers = [
   ...mutationHandlers,
@@ -31,7 +36,21 @@ export const handlers = [
     await wait()
     const b = (await request.json()) as { loginId?: string; password?: string }
     const u = db.users.find((x) => x.loginId === b.loginId)
-    return u && b.password ? HttpResponse.json(u) : HttpResponse.json({ message: '로그인 실패' }, { status: 401 })
+    return u && b.password ? HttpResponse.json(u) : HttpResponse.json({ message: '아이디 또는 비밀번호가 맞지 않아요' }, { status: 401 })
+  }),
+  http.post('/api/auth/logout', () => new HttpResponse(null, { status: 204 })),
+  // 가짜 API는 사용자가 이미 있다 (처음 실행 아님). 외부 로그인 공급자는 없다
+  http.get('/api/auth/setup', () => HttpResponse.json({ needsSetup: false })),
+  http.get('/api/auth/providers', () => HttpResponse.json([])),
+  http.get('/api/auth/pending', () => HttpResponse.json({ message: '외부 로그인 정보가 없습니다' }, { status: 404 })),
+  http.post<never, { loginId?: string; email?: string; name?: string; password?: string }>('/api/auth/register', async ({ request }) => {
+    await wait()
+    const b = await request.json()
+    if (!b.loginId?.trim() || !b.email?.trim() || !b.name?.trim() || !b.password) return HttpResponse.json({ message: '모든 칸을 채워 주세요' }, { status: 400 })
+    if (db.users.some((u) => u.loginId === b.loginId)) return HttpResponse.json({ message: '이미 사용 중인 아이디입니다' }, { status: 409 })
+    const u = { id: `u${db.users.length + 1}`, loginId: b.loginId.trim(), name: b.name.trim(), role: 'user' as const, color: '#6366f1', tags: [] }
+    db.users.push(u)
+    return HttpResponse.json(u, { status: 201 })
   }),
   http.get('/api/me', async () => { await wait(); return HttpResponse.json(db.users.find((u) => u.id === ME)) }),
   // 내 태그 바꾸기: 앞의 # 떼고, 공백 정리, 중복 제거, 한 개 20자 · 최대 10개
@@ -47,31 +66,37 @@ export const handlers = [
     return HttpResponse.json(me)
   }),
   http.get('/api/users', async () => { await wait(); return HttpResponse.json(db.users) }),
-  http.get('/api/projects', async () => {
+  http.get('/api/spaces', async () => {
     await wait()
-    return HttpResponse.json(db.projects.filter((p) => p.members.includes(ME)))
+    return HttpResponse.json(db.spaces.filter((p) => p.members.includes(ME)).map(toSpace))
   }),
-  http.get('/api/projects/:pid/nodes', async ({ params }) => {
+  http.get('/api/spaces/:pid/nodes', async ({ params }) => {
     await wait()
-    return HttpResponse.json(db.nodes.filter((n) => n.projectId === params.pid))
+    return HttpResponse.json(db.nodes.filter((n) => n.spaceId === params.pid && !n.deleted).map(toNodeDto))
   }),
-  http.get('/api/projects/:pid/sprints', async ({ params }) => {
+  http.get('/api/spaces/:pid/sprints', async ({ params }) => {
     await wait()
-    return HttpResponse.json(db.sprints.filter((s) => s.projectId === params.pid))
+    return HttpResponse.json(db.sprints.filter((s) => s.spaceId === params.pid))
   }),
-  http.get('/api/todos', async () => { await wait(); return HttpResponse.json(db.todos.filter((t) => t.ownerId === ME)) }),
+  http.get('/api/focuses', async () => { await wait(); return HttpResponse.json(db.focuses.filter((t) => t.ownerId === ME).map(toFocusDto)) }),
   http.get('/api/channels', async () => {
     await wait()
     // 숨긴 대화도 hidden: true로 함께 보낸다 (목록 맨 아래 "숨긴 대화"에서 다시 보이게 하려고)
-    return HttpResponse.json(db.channels.filter((c) => c.members.includes(ME)))
+    return HttpResponse.json(db.channels.filter((c) => c.members.includes(ME)).map(toChannelDto))
   }),
-  http.get('/api/channels/:cid/messages', async ({ params }) => {
+  // 메시지는 최근 것부터 한 쪽씩 (오래된 순). before = 이 메시지보다 오래된 것, hasNext = 더 오래된 쪽이 있다 (서버와 같다)
+  http.get('/api/channels/:cid/messages', async ({ params, request }) => {
     await wait()
+    const q = new URL(request.url).searchParams
+    const size = Math.min(Number(q.get('size')) || 50, 100), before = q.get('before')
+    const all = db.messages.filter((m) => m.channelId === params.cid)
+    const end = before ? Math.max(0, all.findIndex((m) => m.id === before)) : all.length
     // 기존 노드에 연결한 메시지는 linkedNodeIds를 붙여 보낸다
-    return HttpResponse.json(db.messages.filter((m) => m.channelId === params.cid).map((m) => {
+    const page = all.slice(Math.max(0, end - size), end).map((m) => {
       const ids = linksOf(m.id)
-      return ids.length ? { ...m, linkedNodeIds: ids } : m
-    }))
+      return toMessageDto(ids.length ? { ...m, linkedNodeIds: ids } : m)
+    })
+    return HttpResponse.json({ messages: page, hasNext: end - size > 0 })
   }),
-  http.get('/api/notifications', async () => { await wait(); return HttpResponse.json(db.notifications) }),
+  http.get('/api/notifications', async () => { await wait(); return HttpResponse.json(db.notifications.map(toNotificationDto)) }),
 ]

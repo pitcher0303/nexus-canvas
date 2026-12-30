@@ -19,14 +19,15 @@ export function UserTags({ user, max = MAX_SHOWN_TAGS }: { user?: Pick<User, 'ta
   )
 }
 
-type AvatarUser = Pick<User, 'name' | 'color'> & Pick<Partial<User>, 'tags'>
+type AvatarUser = Pick<User, 'name' | 'color'> & Pick<Partial<User>, 'tags' | 'active' | 'unknown'>
 
-/** 아바타. 마우스를 올리면 이름 + 태그(최대 3개) */
+/** 아바타. 마우스를 올리면 이름 + 태그(최대 3개). 퇴사자·지워진 계정은 흐리게 */
 export function Avatar({ user, size = 24 }: { user: AvatarUser; size?: number }) {
-  const text = avatarText(user.name, size)
+  const text = user.unknown ? '?' : avatarText(user.name, size)
+  const faded = user.active === false
   return (
-    <span className={s.avatar} title={nameWithTags(user)} aria-label={user.name}
-      style={{ width: size, height: size, fontSize: Math.round(size * (text.length > 1 ? 0.36 : 0.45)), background: user.color }}>
+    <span className={s.avatar} title={nameWithTags(user)} aria-label={nameWithTags(user, 0)}
+      style={{ width: size, height: size, fontSize: Math.round(size * (text.length > 1 ? 0.36 : 0.45)), background: user.color, ...(faded ? { opacity: 0.45, filter: 'grayscale(1)' } : {}) }}>
       {text}
     </span>
   )

@@ -10,7 +10,18 @@ export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
-  server: { port: 5173 },
+  server: {
+    port: 5173,
+    // VITE_MOCK=off 로 실행하면 실제 서버(Spring, 기본 8080)로 보낸다. 세션 쿠키가 같은 출처로 가도록 프록시를 쓴다.
+    // 서버 주소를 바꾸려면 NEXUS_SERVER=http://호스트:포트 로 실행한다
+    proxy: {
+      '/api': { target: process.env.NEXUS_SERVER ?? 'http://localhost:8080', changeOrigin: false },
+      '/ws': { target: process.env.NEXUS_SERVER ?? 'http://localhost:8080', ws: true, changeOrigin: false },
+      // 외부 로그인(OAuth2/OIDC): 공급자로 보내는 주소와 공급자가 돌려보내는 주소. 웹 화면 /login/select 는 넘기지 않는다
+      '/oauth2': { target: process.env.NEXUS_SERVER ?? 'http://localhost:8080', changeOrigin: false },
+      '/login/oauth2': { target: process.env.NEXUS_SERVER ?? 'http://localhost:8080', changeOrigin: false },
+    },
+  },
   test: {
     environment: 'jsdom',
     globals: true,

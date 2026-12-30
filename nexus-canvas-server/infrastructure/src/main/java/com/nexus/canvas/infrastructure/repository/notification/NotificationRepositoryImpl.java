@@ -5,6 +5,7 @@ import com.nexus.canvas.domain.notification.Notification;
 import com.nexus.canvas.domain.notification.NotificationId;
 import com.nexus.canvas.domain.notification.NotificationRepository;
 import lombok.AllArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -43,5 +44,10 @@ public class NotificationRepositoryImpl implements NotificationRepository {
     @Override
     public long countUnread(UserId recipientId) {
         return notificationJpaRepository.countUnread(recipientId.value());
+    }
+
+    @Override
+    public List<Notification> findRecentByRecipient(UserId recipientId, int limit) {
+        return notificationJpaRepository.findRecent(recipientId.value(), PageRequest.of(0, limit));
     }
 }

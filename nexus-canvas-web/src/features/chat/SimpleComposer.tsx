@@ -22,7 +22,7 @@ export interface SimpleComposerProps {
   disabled?: boolean
   /** @ 메뉴에 보일 멤버, # 메뉴 새 노드의 프로젝트 */
   members?: string[]
-  projectId?: string | null
+  spaceId?: string | null
   /** 전송 버튼 옆에 붙는 것 (채널에도 보내기 토글 등) */
   extra?: ReactNode
   full?: boolean
@@ -30,9 +30,9 @@ export interface SimpleComposerProps {
   sendLabel?: string
 }
 
-export function SimpleComposer({ onSend, placeholder = '메시지 입력 (Enter 전송 · # 노드 · @ 멤버)', disabled, members = [], projectId, extra, full, sendLabel = '전송' }: SimpleComposerProps) {
+export function SimpleComposer({ onSend, placeholder = '메시지 입력 (Enter 전송 · # 노드 · @ 멤버)', disabled, members = [], spaceId, extra, full, sendLabel = '전송' }: SimpleComposerProps) {
   const [text, setText] = useState('')
-  const m = useMention(text, setText, { members, projectId })
+  const m = useMention(text, setText, { members, spaceId })
   // 첨부: 이 입력창에 끌어다 놓기 · 붙여넣기 · 클립 버튼. Enter로 글과 함께 보낸다
   const up = useUploads()
   const drop = useFileDrop(up.add, !disabled)
@@ -40,7 +40,7 @@ export function SimpleComposer({ onSend, placeholder = '메시지 입력 (Enter 
   const canSend = !disabled && !up.busy && (!!text.trim() || up.files.length > 0)
   const submit = () => {
     if (!canSend) return
-    void onSend(text.trim(), up.files)
+    void onSend(m.finalize(text.trim()), up.files)
     setText(''); m.reset(); up.clear()
   }
   const attach = (

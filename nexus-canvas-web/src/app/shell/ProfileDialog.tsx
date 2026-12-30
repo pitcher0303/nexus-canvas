@@ -7,8 +7,9 @@ import { Avatar } from '@/design/display'
 import { Modal } from '@/design/Modal'
 import { toast } from '@/design/toast'
 import { MAX_SHOWN_TAGS } from '@/design/userTags'
-import { qk, send, useMe } from '@/domain/api'
+import { errorText, qk, send, useMe } from '@/domain/api'
 import type { User } from '@/domain/types'
+import { fromUser, type UserDto } from '@/domain/wire'
 import { isComposing } from '@/hooks/useComposition'
 import s from './ProfileDialog.module.css'
 
@@ -36,11 +37,11 @@ function ProfileForm({ me, onClose }: { me: User; onClose: () => void }) {
   const save = async () => {
     const all = text.trim() ? [...tags, clean(text)] : tags
     try {
-      const u = await send<User>('PATCH', '/me', { tags: all })
+      const u = fromUser(await send<UserDto>('PATCH', '/me', { tags: all }))
       qc.setQueryData(qk.me, u)
       qc.setQueryData<User[]>(qk.users, (old) => old?.map((x) => (x.id === u.id ? u : x)))
       toast('태그를 저장했어요', { kind: 'ok' }); onClose()
-    } catch { toast('태그를 저장하지 못했어요', { kind: 'warn' }) }
+    } catch (e) { toast(errorText(e, '태그를 저장하지 못했어요'), { kind: 'warn' }) }
   }
   return (
     <Modal open title="내 프로필" onClose={onClose} onConfirm={() => void save()} width={460}

@@ -5,7 +5,7 @@ import { persist } from 'zustand/middleware'
 export type PeekTarget = { kind: 'node' | 'todo'; id: string }
 
 interface UiState {
-  currentProjectId: string
+  currentSpaceId: string
   navCollapsed: boolean
   /** Splitter 너비 (키별, px). 없으면 기본값. 미리보기 패널은 'peek' */
   splits: Record<string, number>
@@ -15,7 +15,7 @@ interface UiState {
   familyFocus: string | null
   /** 칸반 카드 펼침 · 간트 트리 (공유) */
   expanded: Record<string, boolean>
-  setProject: (id: string) => void
+  setSpace: (id: string) => void
   toggleNav: () => void
   setSplit: (key: string, width: number | null) => void
   openPeek: (target: PeekTarget) => void
@@ -27,13 +27,13 @@ interface UiState {
 export const useUiStore = create<UiState>()(
   persist(
     (set) => ({
-      currentProjectId: 'p1',
+      currentSpaceId: 'p1',
       navCollapsed: false,
       splits: {},
       peek: null,
       familyFocus: null,
       expanded: {},
-      setProject: (id) => set({ currentProjectId: id, familyFocus: null }),
+      setSpace: (id) => set({ currentSpaceId: id, familyFocus: null }),
       toggleNav: () => set((s) => ({ navCollapsed: !s.navCollapsed })),
       setSplit: (key, width) => set((s) => {
         const splits = { ...s.splits }
@@ -47,6 +47,6 @@ export const useUiStore = create<UiState>()(
       setExpanded: (id, open) => set((s) => ({ expanded: { ...s.expanded, [id]: open } })),
     }),
     // 브라우저에 기억할 값만 저장 (사이드바 접힘, 마지막 프로젝트, 분할 너비, 펼침)
-    { name: 'nexus-ui', partialize: (s) => ({ navCollapsed: s.navCollapsed, currentProjectId: s.currentProjectId, splits: s.splits, expanded: s.expanded }) },
+    { name: 'nexus-ui', partialize: (s) => ({ navCollapsed: s.navCollapsed, currentSpaceId: s.currentSpaceId, splits: s.splits, expanded: s.expanded }) },
   ),
 )
