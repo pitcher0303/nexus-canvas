@@ -93,6 +93,7 @@
 .memberRow { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line-2); font-size: 13px; }
 .memberRow > small { color: var(--muted); }
 .pickHead { font-size: 12.5px; font-weight: 600; margin: 14px 0 8px; }
+.userSearch { display: flex; margin-bottom: 8px; }
 .pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .pill { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: #fff; border-radius: 20px; padding: 3px 10px 3px 4px; font-size: 12.5px; cursor: pointer; }
 .pillOn { border-color: #cfd1f7; background: var(--pri-soft); color: var(--pri); font-weight: 600; }

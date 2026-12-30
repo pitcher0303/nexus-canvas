@@ -15,6 +15,8 @@ import { toast } from '@/design/toast'
 import { tagText } from '@/design/userTags'
 import { parseQuery } from '@/stores/palette'
 import { useUiStore } from '@/stores/ui'
+import { useChatActions } from '@/domain/chat'
+import { isPickable } from '@/domain/users'
 
 export interface PaletteItem {
   kind: 'node' | 'room' | 'person' | 'message' | 'todo' | 'command'
@@ -56,6 +58,7 @@ export function usePaletteItems(query: string): PaletteItem[] {
   const me = useMe().data
   const na = useNodeActions()
   const ta = useTodoActions()
+  const chat = useChatActions()
   const ui = useUiStore.getState
   const searchMsgs = (scope === '$' || scope === '') && q.length >= 2
   const msgs = useQuery({ queryKey: ['search', 'messages', q], queryFn: () => searchMessages(q), enabled: searchMsgs }).data ?? []
@@ -90,9 +93,17 @@ export function usePaletteItems(query: string): PaletteItem[] {
     ],
   }))
   const dmOf = (uid: string) => channels.find((c) => c.type === 'dm' && c.members.includes(uid))
+  // 1:1이 없으면 바로 만들어 연다. 퇴사자와는 새로 만들지 않는다
+  const openDm = async (u: (typeof users)[number]) => {
+    const dm = dmOf(u.id)
+    if (dm) return openRoom(dm.id, { mini: true })
+    if (!isPickable(u)) return void toast(`${u.name}님은 퇴사해서 새 대화를 만들 수 없어요`)
+    const room = await chat.createRoom({ type: 'dm', members: [u.id] })
+    if (room) openRoom(room.id, { mini: true })
+  }
   const personItems: PaletteItem[] = !want('@') ? [] : users.filter((u) => u.id !== me?.id && has(q, u.name, u.loginId, ...(u.tags ?? []))).slice(0, limit).map((u) => ({
     kind: 'person', id: u.id, icon: User, label: u.name, sub: [tagText(u), u.loginId].filter(Boolean).join(' · '), avatar: u, count: dmOf(u.id)?.unread || undefined,
-    primary: () => { const dm = dmOf(u.id); if (dm) openRoom(dm.id, { mini: true }); else toast(`${u.name}님과의 1:1 대화는 채팅 화면에서 만들 수 있어요`) },
+    primary: () => void openDm(u),
   }))
   const msgItems: PaletteItem[] = !searchMsgs ? [] : msgs.slice(0, limit).map((m) => {
     const c = channels.find((x) => x.id === m.channelId)

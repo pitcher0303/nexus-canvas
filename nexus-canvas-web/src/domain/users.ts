@@ -20,3 +20,9 @@ export const isPickable = (u: Pick<User, 'active'>) => u.active !== false
  */
 export const needsNewAssignee = (users: User[], assigneeId: string) =>
   users.length > 0 && (!users.some((u) => u.id === assigneeId) || isRetired(userById(users, assigneeId)))
+
+/** 이름·아이디·태그로 찾기. 빈 검색어는 모두 */
+export function matchUser(u: Pick<User, 'name' | 'loginId' | 'tags'>, q: string) {
+  const query = q.trim().toLowerCase()
+  return !query || [u.name, u.loginId, ...(u.tags ?? [])].some((t) => t.toLowerCase().includes(query))
+}
