@@ -15,6 +15,7 @@ import { isManager } from '@/domain/wire'
 import { Markdown } from '@/shared/Markdown'
 import { useUiStore } from '@/stores/ui'
 import { useViewState } from '@/stores/viewState'
+import { SpaceKey } from './SpaceKey'
 import { InviteDialog, SpaceCreateDialog, SpaceEditDialog } from './SpaceDialogs'
 import { TrashDialog } from './TrashDialog'
 import s from './spaces.module.css'
@@ -40,7 +41,7 @@ export function SpacesPage() {
     const ns = nodesOf(p.id), done = ns.filter((n) => isDone(p, n)).length
     return (
       <button key={p.id} type="button" className={cx(s.card, p.id === current?.id && s.on, p.archived && s.cardArchived)} onClick={() => setSpace(p.id)} aria-pressed={p.id === current?.id}>
-        <div className={s.cardTop}><b className={s.key}>{p.key}</b><span className={s.name}>{p.name}</span>{p.archived && <Tag>보관됨</Tag>}</div>
+        <div className={s.cardTop}><SpaceKey space={p} name={false} /><span className={s.name}>{p.name}</span>{p.archived && <Tag>보관됨</Tag>}</div>
         <p className={s.desc}>{p.desc || '설명 없음'}</p>
         <AvatarStack users={users.filter((u) => p.members.includes(u.id))} max={5} size={22} />
         <div className={s.nums}><span>노드 {ns.length}</span><span>완료 {done}</span><span>스테이지 {p.stages.length}</span></div>
@@ -68,7 +69,7 @@ export function SpacesPage() {
         <div className={s.detail}>
           <section className={s.panel}>
             {current.archived && <p className={s.archivedNote} role="note">보관된 스페이스예요. 읽기만 되고 노드·대화는 바꿀 수 없어요.</p>}
-            <h3>{current.key} · {current.name}
+            <h3><SpaceKey space={current} />
               {!current.archived && <IconButton icon={Pencil} size="sm" label="이름·설명 편집" onClick={() => setEdit(true)} />}
               <span style={{ flex: 1 }} />
               <Button size="sm" variant="ghost" icon={Trash2} onClick={() => setTrash(true)}>휴지통</Button>
