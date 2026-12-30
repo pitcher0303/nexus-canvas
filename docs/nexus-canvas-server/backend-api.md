@@ -54,6 +54,25 @@
 | PATCH | `/me` | `{ tags }` | User | 내 태그 바꾸기. 앞의 `#`·공백은 지우고 중복·빈 값은 뺀다. 10개 넘거나 20자 넘으면 400 |
 | GET | `/users` | | User[] | 전체 사용자 (멘션·담당자·초대 목록) |
 
+### 3-1. 로그인 API (서버가 실제로 제공하는 모양)
+
+경로는 모두 `/api` 아래다. 서버 세션(쿠키)을 쓴다. User는 `{ id, loginId, name, role: 'admin'|'user', color, tags }`.
+로그인 실패는 이유마다 메시지가 다르고 모두 401이다 (없는 아이디 / 비밀번호 오류 / 비밀번호 없는 계정 / 비활성).
+
+| 메서드 | 경로 | 요청 | 응답 | 비고 |
+|---|---|---|---|---|
+| POST | `/api/auth/login` | `{ loginId, password }` | User | 세션 만듦. 실패 401 |
+| POST | `/api/auth/logout` | | 204 | 세션 끝냄 |
+| POST | `/api/auth/register` | `{ loginId, email, name, password }` | 201 User | 누구나 가입. 가입하면 로그인된 상태. 중복 아이디 409. 맨 처음 계정은 `SYSTEM_ADMIN` |
+| GET | `/api/me` | | User | 로그인 사용자 (세션이 없으면 401) |
+| GET | `/api/auth/providers` | | `{ id, name }[]` | 외부 로그인 공급자 목록 (로그인 화면의 버튼). `id`를 아래 `{공급자}`에 쓴다. 설정된 공급자가 없으면 빈 목록 |
+| GET | `/api/auth/oauth2/{공급자}?redirect-uri=` | | 302 | 외부 계정 로그인 시작(예: `nexus-keycloak`). 돌아갈 주소를 세션에 담고 `/oauth2/authorization/{공급자}`로 보낸다. 허용 목록 밖이면 400 |
+| GET | `/api/auth/pending` | | `{ provider, email, name, preferredUsername }` | 연결된 계정이 없는 외부 계정으로 처음 온 사람의 공급자 값. 세션에 없으면 404 |
+| POST | `/api/auth/pending/create` | `{ loginId, email?, name? }` | 201 User | 새 계정 만들기. 이메일·이름을 비우면 공급자 값. 로그인된 상태가 된다 |
+| POST | `/api/auth/pending/link` | `{ loginId, password }` | User | 기존 계정에 연결. 그 계정의 비밀번호로 확인. 이미 다른 계정에 연결된 외부 계정이면 409 |
+
+외부 로그인이 끝나면 서버가 브라우저를 웹앱으로 보낸다 (`nexus.auth.*`): 성공은 돌아갈 주소, 연결된 계정이 없으면 `pending-redirect-uri`(선택 화면), 실패는 `failure-redirect-uri?error=메시지`.
+
 ## 4. 프로젝트
 
 | 메서드 | 경로 | 요청 | 응답 | 규칙 |
@@ -83,7 +102,7 @@
 | DELETE | `/api/spaces/:id/stages/:stageId` | | 관리자 | 완료 스테이지는 400. 그 스테이지의 노드는 남은 첫 스테이지로 옮긴다 |
 | PUT / DELETE | `/api/spaces/:id/archive` | | 관리자 | 보관 / 보관 해제 |
 
-- 인증: 아직 로그인이 없다. `local` 프로파일에서는 `X-User-Id: <사용자 ID>` 헤더로 로그인한 것으로 본다(시드 사용자 `u1`~`u3`). 헤더가 없으면 401.
+- 인증: 서버 세션 로그인(3-1). 로그인하지 않았으면 401. `local` 프로파일에서는 `X-User-Id: <사용자 ID>` 헤더로도 로그인한 것으로 본다(시드 사용자 `u1`~`u3`, 비밀번호는 아이디와 같다).
 - 오류는 `{ "message": "..." }`와 400·403·404·409다 (`ApiExceptionHandler`).
 
 ### 4-2. 노드·스프린트 API (서버가 실제로 제공하는 모양)
@@ -302,7 +321,7 @@
 
 ## 11. 정해야 할 것
 
-- [ ] 인증 방식: 세션 쿠키 / JWT. 사내망 SSO 연동 여부
+- [x] 인증 방식: 서버 세션 쿠키 + 비밀번호·외부 계정(Keycloak). CSRF는 쓰지 않는다 (3-1)
 - [ ] 메시지 목록 페이지 나누기: `?before={messageId}&limit=50` 같은 커서 방식 제안
 - [ ] 노드 목록이 커질 때: 프로젝트 전체를 한 번에 주는 지금 방식을 언제까지 유지할지
 - [ ] 즐겨찾기(pinned)·muted·hidden·unread를 사용자별 테이블로 (가짜 API는 한 사람 기준)

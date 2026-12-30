@@ -47,7 +47,7 @@ class SpaceCommandServiceTest {
         when(spaceRepository.findById(space.getId())).thenReturn(Optional.of(space));
         when(spaceRepository.save(any(Space.class))).thenAnswer(call -> call.getArgument(0));
         when(userRepository.findById(any())).thenReturn(Optional.of(
-                User.register(new LoginId("plain"), "plain@example.com", "일반", Instant.EPOCH)));
+                User.register(new LoginId("plain"), "plain@example.com", "일반")));
 
         service = new SpaceCommandService(spaceRepository, mock(SpacePreferenceRepository.class), userRepository,
                 mock(NodeRepository.class), spaceQueryRepository,

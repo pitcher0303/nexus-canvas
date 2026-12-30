@@ -6,7 +6,8 @@ import com.nexus.canvas.domain.file.FileId;
 import com.nexus.canvas.domain.messaging.ChannelId;
 import com.nexus.canvas.domain.messaging.MessageId;
 import com.nexus.canvas.domain.work.NodeId;
-import com.nexus.canvas.was.security.AuthenticatedUser;
+import com.nexus.canvas.was.security.NexusUser;
+import com.nexus.canvas.was.security.NexusUserPrincipal;
 import com.nexus.canvas.was.web.messaging.MessagingDtos.LinksRequest;
 import com.nexus.canvas.was.web.messaging.MessagingDtos.MessagePageResponse;
 import com.nexus.canvas.was.web.messaging.MessagingDtos.MessageResponse;
@@ -15,7 +16,6 @@ import com.nexus.canvas.was.web.messaging.MessagingDtos.ShareRequest;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -36,7 +36,7 @@ public class MessageController {
 
     /// 최신부터 `size`개(기본 50, 최대 100). `before`(메시지 ID)가 있으면 그 메시지보다 오래된 것만.
     @GetMapping("/channels/{id}/messages")
-    MessagePageResponse messages(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable String id,
+    MessagePageResponse messages(@NexusUserPrincipal NexusUser me, @PathVariable String id,
                                  @RequestParam(required = false) String before,
                                  @RequestParam(required = false) Integer size) {
         return MessagePageResponse.from(messages.messages(me.userId(), new ChannelId(id),
@@ -45,7 +45,7 @@ public class MessageController {
 
     @PostMapping("/channels/{id}/messages")
     @ResponseStatus(HttpStatus.CREATED)
-    MessageResponse post(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable String id,
+    MessageResponse post(@NexusUserPrincipal NexusUser me, @PathVariable String id,
                          @RequestBody PostMessageRequest request) {
         return MessageResponse.from(messages.post(me.userId(), new ChannelId(id), new PostMessage(
                 request.text(),
@@ -56,21 +56,21 @@ public class MessageController {
 
     @DeleteMapping("/messages/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void delete(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable String id) {
+    void delete(@NexusUserPrincipal NexusUser me, @PathVariable String id) {
         messages.delete(me.userId(), new MessageId(id));
     }
 
     /// 다른 방에 공유한다 (원글은 그대로, `to` 방에 새 메시지 201)
     @PostMapping("/messages/{id}/share")
     @ResponseStatus(HttpStatus.CREATED)
-    MessageResponse share(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable String id,
+    MessageResponse share(@NexusUserPrincipal NexusUser me, @PathVariable String id,
                           @RequestBody ShareRequest request) {
         return MessageResponse.from(messages.share(me.userId(), new MessageId(id), new ChannelId(request.to())));
     }
 
     /// 메시지를 기존 노드에 연결한다 (통째로 교체, 빈 배열이면 모두 해제). 연결된 노드 ID를 돌려준다.
     @PutMapping("/messages/{id}/links")
-    List<String> replaceLinks(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable String id,
+    List<String> replaceLinks(@NexusUserPrincipal NexusUser me, @PathVariable String id,
                               @RequestBody LinksRequest request) {
         List<NodeId> nodeIds = request.nodeIds() == null ? List.of()
                 : request.nodeIds().stream().map(NodeId::new).toList();
@@ -78,7 +78,7 @@ public class MessageController {
     }
 
     @GetMapping("/search/messages")
-    List<MessageResponse> search(@AuthenticationPrincipal AuthenticatedUser me, @RequestParam String q,
+    List<MessageResponse> search(@NexusUserPrincipal NexusUser me, @RequestParam String q,
                                  @RequestParam(required = false) Integer limit) {
         return messages.search(me.userId(), q, limit).stream().map(MessageResponse::from).toList();
     }

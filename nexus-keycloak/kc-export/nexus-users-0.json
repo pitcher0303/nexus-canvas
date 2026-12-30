@@ -1,0 +1,42 @@
+{
+  "realm" : "nexus",
+  "users" : [ {
+    "id" : "8c6153a2-f068-4957-9682-3653cee03d79",
+    "username" : "nexus-admin",
+    "email" : "nexus-admin@keycloak.com",
+    "emailVerified" : false,
+    "enabled" : true,
+    "createdTimestamp" : 1798533925109,
+    "totp" : false,
+    "credentials" : [ {
+      "id" : "6f99bf7e-5d6b-4a15-ad48-737eb52beb4c",
+      "type" : "password",
+      "userLabel" : "My password",
+      "createdDate" : 1798533937996,
+      "secretData" : "{\"value\":\"BrJatYK3qdamDDayqXmSDN+BbiA0Bj+9tuKV/bB7Zcs=\",\"salt\":\"DF/RHDTFrY2TMr7Z6N/jIQ==\",\"additionalParameters\":{}}",
+      "credentialData" : "{\"hashIterations\":5,\"algorithm\":\"argon2\",\"additionalParameters\":{\"hashLength\":[\"32\"],\"memory\":[\"7168\"],\"type\":[\"id\"],\"version\":[\"1.3\"],\"parallelism\":[\"1\"]}}"
+    } ],
+    "disableableCredentialTypes" : [ ],
+    "requiredActions" : [ ],
+    "realmRoles" : [ "default-roles-nexus" ],
+    "notBefore" : 0,
+    "groups" : [ ]
+  }, {
+    "id" : "73ca4c95-1300-4b4c-90c8-4769ab672856",
+    "username" : "service-account-nexus-canvas",
+    "emailVerified" : false,
+    "enabled" : true,
+    "createdTimestamp" : 1798597146766,
+    "totp" : false,
+    "serviceAccountClientId" : "nexus-canvas",
+    "credentials" : [ ],
+    "disableableCredentialTypes" : [ ],
+    "requiredActions" : [ ],
+    "realmRoles" : [ "default-roles-nexus" ],
+    "clientRoles" : {
+      "nexus-canvas" : [ "uma_protection" ]
+    },
+    "notBefore" : 0,
+    "groups" : [ ]
+  } ]
+}

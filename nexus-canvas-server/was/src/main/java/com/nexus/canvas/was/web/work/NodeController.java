@@ -8,7 +8,8 @@ import com.nexus.canvas.domain.identity.UserId;
 import com.nexus.canvas.domain.space.SpaceId;
 import com.nexus.canvas.domain.space.StageId;
 import com.nexus.canvas.domain.work.NodeId;
-import com.nexus.canvas.was.security.AuthenticatedUser;
+import com.nexus.canvas.was.security.NexusUser;
+import com.nexus.canvas.was.security.NexusUserPrincipal;
 import com.nexus.canvas.was.web.work.NodeDtos.ActivityResponse;
 import com.nexus.canvas.was.web.work.NodeDtos.CommentRequest;
 import com.nexus.canvas.was.web.work.NodeDtos.CreateNodeRequest;
@@ -23,7 +24,6 @@ import com.nexus.canvas.was.web.work.NodeDtos.WrapRequest;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -44,24 +44,24 @@ public class NodeController {
     private final NodeQueryService queries;
 
     @GetMapping("/spaces/{spaceId}/nodes")
-    List<NodeResponse> nodes(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable String spaceId) {
+    List<NodeResponse> nodes(@NexusUserPrincipal NexusUser me, @PathVariable String spaceId) {
         return NodeResponse.from(queries.nodes(me.userId(), new SpaceId(spaceId)));
     }
 
     @GetMapping("/spaces/{spaceId}/nodes/deleted")
-    List<NodeResponse> deletedNodes(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable String spaceId) {
+    List<NodeResponse> deletedNodes(@NexusUserPrincipal NexusUser me, @PathVariable String spaceId) {
         return NodeResponse.from(queries.deletedNodes(me.userId(), new SpaceId(spaceId)));
     }
 
     @GetMapping("/spaces/{spaceId}/file-counts")
-    List<FileCountResponse> fileCounts(@AuthenticationPrincipal AuthenticatedUser me,
+    List<FileCountResponse> fileCounts(@NexusUserPrincipal NexusUser me,
                                        @PathVariable String spaceId) {
         return queries.fileCounts(me.userId(), new SpaceId(spaceId)).stream().map(FileCountResponse::from).toList();
     }
 
     @PostMapping("/spaces/{spaceId}/nodes")
     @ResponseStatus(HttpStatus.CREATED)
-    NodeChangesResponse create(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable String spaceId,
+    NodeChangesResponse create(@NexusUserPrincipal NexusUser me, @PathVariable String spaceId,
                                @RequestBody CreateNodeRequest request) {
         return NodeChangesResponse.from(commands.create(me.userId(), new CreateNode(new SpaceId(spaceId),
                 request.parentId() == null ? null : new NodeId(request.parentId()), request.title(), request.desc(),
@@ -72,12 +72,12 @@ public class NodeController {
     }
 
     @GetMapping("/nodes/{id}")
-    NodeResponse node(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable String id) {
+    NodeResponse node(@NexusUserPrincipal NexusUser me, @PathVariable String id) {
         return NodeResponse.from(queries.node(me.userId(), new NodeId(id)));
     }
 
     @PatchMapping("/nodes/{id}")
-    NodeChangesResponse update(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable String id,
+    NodeChangesResponse update(@NexusUserPrincipal NexusUser me, @PathVariable String id,
                                @RequestBody UpdateNodeRequest request) {
         return NodeChangesResponse.from(commands.update(me.userId(), new NodeId(id), new UpdateNode(
                 request.title(), request.desc(),
@@ -87,14 +87,14 @@ public class NodeController {
     }
 
     @PutMapping("/nodes/{id}/period")
-    NodeChangesResponse changePeriod(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable String id,
+    NodeChangesResponse changePeriod(@NexusUserPrincipal NexusUser me, @PathVariable String id,
                                      @RequestBody PeriodRequest request) {
         return NodeChangesResponse.from(commands.changePeriod(me.userId(), new NodeId(id), request.start(),
                 request.due(), Boolean.TRUE.equals(request.withChildren())));
     }
 
     @PostMapping("/nodes/{id}/move")
-    NodeChangesResponse move(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable String id,
+    NodeChangesResponse move(@NexusUserPrincipal NexusUser me, @PathVariable String id,
                              @RequestBody MoveRequest request) {
         return NodeChangesResponse.from(commands.move(me.userId(), new NodeId(id),
                 new NodeId(request.targetId()), !Boolean.FALSE.equals(request.after())));
@@ -102,36 +102,36 @@ public class NodeController {
 
     @PostMapping("/nodes/{id}/wrap")
     @ResponseStatus(HttpStatus.CREATED)
-    NodeChangesResponse wrap(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable String id,
+    NodeChangesResponse wrap(@NexusUserPrincipal NexusUser me, @PathVariable String id,
                              @RequestBody WrapRequest request) {
         return NodeChangesResponse.from(commands.wrap(me.userId(), new NodeId(id), request.title(),
                 request.assigneeId() == null ? null : new UserId(request.assigneeId())));
     }
 
     @DeleteMapping("/nodes/{id}")
-    NodeChangesResponse delete(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable String id) {
+    NodeChangesResponse delete(@NexusUserPrincipal NexusUser me, @PathVariable String id) {
         return NodeChangesResponse.from(commands.delete(me.userId(), new NodeId(id)));
     }
 
     @PostMapping("/nodes/{id}/restore")
-    NodeChangesResponse restore(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable String id) {
+    NodeChangesResponse restore(@NexusUserPrincipal NexusUser me, @PathVariable String id) {
         return NodeChangesResponse.from(commands.restore(me.userId(), new NodeId(id)));
     }
 
     @GetMapping("/nodes/{id}/activities")
-    List<ActivityResponse> activities(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable String id) {
+    List<ActivityResponse> activities(@NexusUserPrincipal NexusUser me, @PathVariable String id) {
         return queries.activities(me.userId(), new NodeId(id)).stream().map(ActivityResponse::from).toList();
     }
 
     @PostMapping("/nodes/{id}/comments")
     @ResponseStatus(HttpStatus.CREATED)
-    ActivityResponse comment(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable String id,
+    ActivityResponse comment(@NexusUserPrincipal NexusUser me, @PathVariable String id,
                              @RequestBody CommentRequest request) {
         return ActivityResponse.from(commands.comment(me.userId(), new NodeId(id), request.text()));
     }
 
     @GetMapping("/nodes/{id}/files")
-    List<NodeFileResponse> files(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable String id) {
+    List<NodeFileResponse> files(@NexusUserPrincipal NexusUser me, @PathVariable String id) {
         return queries.files(me.userId(), new NodeId(id)).stream().map(NodeFileResponse::from).toList();
     }
 }

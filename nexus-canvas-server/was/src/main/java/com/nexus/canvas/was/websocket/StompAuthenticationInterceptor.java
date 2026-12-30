@@ -65,8 +65,8 @@ public class StompAuthenticationInterceptor implements ChannelInterceptor {
 
     private UserId fromSession(Principal principal) {
         if (principal instanceof Authentication authentication
-                && authentication.getPrincipal() instanceof AuthenticatedUser user) {
-            return user.userId();
+                && authentication.getPrincipal() instanceof AuthenticatedUser(UserId userId)) {
+            return userId;
         }
         return null;
     }

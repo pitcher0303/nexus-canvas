@@ -5,6 +5,8 @@ import java.time.ZoneId;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 /// application 모듈의 빈(리스너·서비스)을 스캔한다. `@EnableNexus`가 가져온다.
 @ComponentScan(basePackages = "com.nexus.canvas.application")
@@ -16,5 +18,11 @@ public class ApplicationConfiguration {
     @Bean
     public Clock clock() {
         return Clock.system(ZoneId.of("Asia/Seoul"));
+    }
+
+    /// 비밀번호 해시(bcrypt). 해시를 만드는 것은 이 층이고 도메인은 해시 문자열만 저장한다.
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
     }
 }

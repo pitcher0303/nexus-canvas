@@ -3,26 +3,16 @@ package com.nexus.canvas.domain.identity;
 import com.nexus.canvas.domain.common.Color;
 import com.nexus.canvas.domain.common.DomainEvent;
 import com.nexus.canvas.domain.common.Guard;
-import jakarta.persistence.AttributeOverride;
-import jakarta.persistence.CascadeType;
-import jakarta.persistence.Column;
-import jakarta.persistence.Embedded;
-import jakarta.persistence.EmbeddedId;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.OneToMany;
-import jakarta.persistence.OrderColumn;
-import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
-import org.springframework.data.domain.AbstractAggregateRoot;
+import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.springframework.data.domain.AbstractAggregateRoot;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /// 사용자 (애그리거트 루트). 우리 서비스의 계정 하나이고, 화면에 보이는 프로필·역할·활성 상태를 가진다.
 /// 로그인 수단(비밀번호, 외부 계정 OAuth2/OIDC)과 마지막 로그인 시각은 [UserCredential]이 가진다.
@@ -70,6 +60,10 @@ public class User extends AbstractAggregateRoot<User> {
     @OrderColumn(name = "position")
     private final List<UserTag> tags = new ArrayList<>();
 
+    public List<UserTag> getTags() {
+        return Collections.unmodifiableList(this.tags);
+    }
+
     /// 값이 있으면 비활성(퇴사). 로그인이 막힌다
     private Instant deactivatedAt;
 
@@ -87,8 +81,8 @@ public class User extends AbstractAggregateRoot<User> {
 
     /// 가입한다. 역할은 USER (맨 처음 계정은 서비스가 designateSystemAdmin으로).
     /// 로그인 수단은 서비스가 같은 트랜잭션에서 [UserCredential]로 함께 만든다.
-    public static User register(LoginId loginId, String email, String name, Instant now) {
-        return new User(UserId.generate(), loginId, email, name, now);
+    public static User register(LoginId loginId, String email, String name) {
+        return new User(UserId.generate(), loginId, email, name, Instant.now());
     }
 
     // ---- 프로필 ----
