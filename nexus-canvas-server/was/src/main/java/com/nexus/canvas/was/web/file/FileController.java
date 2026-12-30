@@ -3,7 +3,8 @@ package com.nexus.canvas.was.web.file;
 import com.nexus.canvas.application.file.FileService;
 import com.nexus.canvas.application.file.FileService.Download;
 import com.nexus.canvas.domain.file.FileId;
-import com.nexus.canvas.was.security.AuthenticatedUser;
+import com.nexus.canvas.was.security.NexusUser;
+import com.nexus.canvas.was.security.NexusUserPrincipal;
 import java.nio.charset.StandardCharsets;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ContentDisposition;
@@ -11,7 +12,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -33,21 +33,21 @@ public class FileController {
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    FileRef upload(@AuthenticationPrincipal AuthenticatedUser me, @RequestPart("file") MultipartFile file) {
+    FileRef upload(@NexusUserPrincipal NexusUser me, @RequestPart("file") MultipartFile file) {
         return FileRef.from(files.upload(me.userId(), cleanName(file.getOriginalFilename()),
                 file.getContentType(), file.getSize(), file::getInputStream));
     }
 
     /// `?download`가 있으면 이미지여도 내려받기(`Content-Disposition: attachment`)로 준다.
     @GetMapping("/{id}")
-    ResponseEntity<StreamingResponseBody> content(@AuthenticationPrincipal AuthenticatedUser me,
+    ResponseEntity<StreamingResponseBody> content(@NexusUserPrincipal NexusUser me,
                                                   @PathVariable String id,
                                                   @RequestParam(required = false) String download) {
         return respond(files.download(me.userId(), new FileId(id), false, download != null));
     }
 
     @GetMapping("/{id}/thumbnail")
-    ResponseEntity<StreamingResponseBody> thumbnail(@AuthenticationPrincipal AuthenticatedUser me,
+    ResponseEntity<StreamingResponseBody> thumbnail(@NexusUserPrincipal NexusUser me,
                                                     @PathVariable String id) {
         return respond(files.download(me.userId(), new FileId(id), true, false));
     }
