@@ -5,14 +5,14 @@ import com.nexus.canvas.domain.common.DomainException;
 import com.nexus.canvas.domain.space.SpaceId;
 import com.nexus.canvas.domain.space.SprintId;
 import com.nexus.canvas.domain.work.SprintRemovalMode;
-import com.nexus.canvas.was.security.AuthenticatedUser;
+import com.nexus.canvas.was.security.NexusUser;
+import com.nexus.canvas.was.security.NexusUserPrincipal;
 import com.nexus.canvas.was.web.work.NodeDtos.SprintRemovalResponse;
 import com.nexus.canvas.was.web.work.NodeDtos.SprintRequest;
 import com.nexus.canvas.was.web.work.NodeDtos.SprintResponse;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -32,20 +32,20 @@ public class SprintController {
     private final SprintService sprints;
 
     @GetMapping("/spaces/{spaceId}/sprints")
-    List<SprintResponse> sprints(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable String spaceId) {
+    List<SprintResponse> sprints(@NexusUserPrincipal NexusUser me, @PathVariable String spaceId) {
         return sprints.sprints(me.userId(), new SpaceId(spaceId)).stream().map(SprintResponse::from).toList();
     }
 
     @PostMapping("/spaces/{spaceId}/sprints")
     @ResponseStatus(HttpStatus.CREATED)
-    SprintResponse create(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable String spaceId,
+    SprintResponse create(@NexusUserPrincipal NexusUser me, @PathVariable String spaceId,
                           @RequestBody SprintRequest request) {
         return SprintResponse.from(sprints.create(me.userId(), new SpaceId(spaceId), request.name(),
                 request.start(), request.end()));
     }
 
     @PutMapping("/sprints/{id}")
-    SprintResponse update(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable String id,
+    SprintResponse update(@NexusUserPrincipal NexusUser me, @PathVariable String id,
                           @RequestBody SprintRequest request) {
         return SprintResponse.from(sprints.update(me.userId(), new SprintId(id), request.name(),
                 request.start(), request.end()));
@@ -53,7 +53,7 @@ public class SprintController {
 
     /// `nodes`: keep(기본, 노드 기간 그대로) / next(다음 스프린트 시작일로 길이 유지해 이동) / backlog(기간 비움)
     @DeleteMapping("/sprints/{id}")
-    SprintRemovalResponse delete(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable String id,
+    SprintRemovalResponse delete(@NexusUserPrincipal NexusUser me, @PathVariable String id,
                                  @RequestParam(defaultValue = "keep") String nodes) {
         return SprintRemovalResponse.from(sprints.delete(me.userId(), new SprintId(id), mode(nodes)));
     }

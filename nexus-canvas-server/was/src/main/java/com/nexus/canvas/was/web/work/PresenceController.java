@@ -2,10 +2,10 @@ package com.nexus.canvas.was.web.work;
 
 import com.nexus.canvas.application.presence.PresenceService;
 import com.nexus.canvas.domain.space.SpaceId;
-import com.nexus.canvas.was.security.AuthenticatedUser;
+import com.nexus.canvas.was.security.NexusUser;
+import com.nexus.canvas.was.security.NexusUserPrincipal;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -23,7 +23,7 @@ public class PresenceController {
     }
 
     @GetMapping("/spaces/{spaceId}/presence")
-    List<PresenceResponse> presence(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable String spaceId) {
+    List<PresenceResponse> presence(@NexusUserPrincipal NexusUser me, @PathVariable String spaceId) {
         return presence.snapshot(me.userId(), new SpaceId(spaceId)).stream()
                 .map(item -> new PresenceResponse(item.nodeId().value(), item.userId().value(), item.mode().name()))
                 .toList();

@@ -1,5 +1,6 @@
 package com.nexus.canvas.was.web;
 
+import com.nexus.canvas.application.identity.LoginFailedException;
 import com.nexus.canvas.domain.common.DomainException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -8,6 +9,7 @@ import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -30,6 +32,18 @@ public class ApiExceptionHandler {
             default -> HttpStatus.INTERNAL_SERVER_ERROR;
         };
         return ResponseEntity.status(status).body(new ErrorResponse(exception.getMessage()));
+    }
+
+    /// 로그인 실패 (없는 아이디, 비밀번호 오류, 비활성 계정 등). 이유마다 메시지가 다르다.
+    @ExceptionHandler(LoginFailedException.class)
+    ResponseEntity<ErrorResponse> loginFailed(LoginFailedException exception) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ErrorResponse(exception.getMessage()));
+    }
+
+    /// 로그인 상태가 유효하지 않다 (사용자가 없어졌거나 비활성화되어 세션이 끝났다).
+    @ExceptionHandler(AuthenticationException.class)
+    ResponseEntity<ErrorResponse> authentication(AuthenticationException exception) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ErrorResponse(exception.getMessage()));
     }
 
     @ExceptionHandler(OptimisticLockingFailureException.class)

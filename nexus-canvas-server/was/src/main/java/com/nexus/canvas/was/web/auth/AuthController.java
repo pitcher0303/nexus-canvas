@@ -1,0 +1,143 @@
+package com.nexus.canvas.was.web.auth;
+
+import com.nexus.canvas.application.identity.AuthService;
+import com.nexus.canvas.application.identity.UserView;
+import com.nexus.canvas.domain.common.DomainException;
+import com.nexus.canvas.was.security.NexusAuthProperties;
+import com.nexus.canvas.was.security.PendingExternalIdentity;
+import com.nexus.canvas.was.security.SessionLogin;
+import com.nexus.canvas.was.web.auth.AuthDtos.CreateAccountRequest;
+import com.nexus.canvas.was.web.auth.AuthDtos.LinkAccountRequest;
+import com.nexus.canvas.was.web.auth.AuthDtos.LoginRequest;
+import com.nexus.canvas.was.web.auth.AuthDtos.PendingResponse;
+import com.nexus.canvas.was.web.auth.AuthDtos.ProviderResponse;
+import com.nexus.canvas.was.web.auth.AuthDtos.RegisterRequest;
+import com.nexus.canvas.was.web.user.UserDtos.UserResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.oauth2.client.registration.ClientRegistration;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.net.URI;
+import java.util.ArrayList;
+import java.util.List;
+
+/// 로그인·가입 API. 컨트롤러는 요청을 서비스에 넘기고 결과를 세션에 담을 뿐이다 (규칙은 `AuthService`).
+/// 로그아웃은 `POST /api/auth/logout`이고 `SecurityConfiguration`의 logout 설정이 처리한다 (204).
+@RestController
+@RequestMapping("/api/auth")
+@RequiredArgsConstructor
+public class AuthController {
+    private static final String REDIRECT_PARAM = "redirect-uri";
+
+    private final AuthService authService;
+    private final SessionLogin sessionLogin;
+    private final NexusAuthProperties properties;
+    private final ObjectProvider<ClientRegistrationRepository> clients;
+
+    @PostMapping("login")
+    UserResponse login(@RequestBody LoginRequest body, HttpServletRequest request, HttpServletResponse response) {
+        UserView user = authService.loginWithPassword(body.loginId(), body.password());
+        sessionLogin.login(request, response, user);
+        return UserResponse.from(user);
+    }
+
+    /// 가입하면 바로 로그인한 상태가 된다.
+    @PostMapping("register")
+    @ResponseStatus(HttpStatus.CREATED)
+    UserResponse register(@RequestBody RegisterRequest body, HttpServletRequest request, HttpServletResponse response) {
+        UserView user = authService.register(
+                new AuthService.Register(body.loginId(), body.email(), body.name(), body.password()));
+        sessionLogin.login(request, response, user);
+        return UserResponse.from(user);
+    }
+
+    /// 외부 로그인 공급자 목록. 로그인 화면이 버튼을 그리는 데 쓴다. 설정된 공급자가 없으면 빈 목록이다.
+    @GetMapping("providers")
+    List<ProviderResponse> providers() {
+        List<ProviderResponse> providers = new ArrayList<>();
+        if (clients.getIfAvailable() instanceof Iterable<?> registrations) {
+            for (Object item : registrations) {
+                if (item instanceof ClientRegistration registration) {
+                    providers.add(new ProviderResponse(registration.getRegistrationId(), registration.getClientName()));
+                }
+            }
+        }
+        return providers;
+    }
+
+    /// 외부 계정 로그인 시작. 돌아갈 주소를 세션에 담고 공급자 로그인(`/oauth2/authorization/{id}`)으로 보낸다.
+    @GetMapping("oauth2/{registrationId}")
+    ResponseEntity<Void> startOAuth2(@PathVariable String registrationId,
+                                     @RequestParam(name = REDIRECT_PARAM, required = false) String redirectUri,
+                                     HttpServletRequest request) {
+        ClientRegistrationRepository registrations = clients.getIfAvailable();
+        if (registrations == null || registrations.findByRegistrationId(registrationId) == null) {
+            throw new DomainException.NotFound("지원하지 않는 로그인 공급자입니다");
+        }
+        if (redirectUri != null && !redirectUri.isBlank()) {
+            if (!properties.isAllowed(redirectUri)) {
+                throw new DomainException.Invalid("허용되지 않는 돌아갈 주소입니다");
+            }
+            sessionLogin.holdRedirect(request, redirectUri);
+        }
+        return ResponseEntity.status(HttpStatus.FOUND)
+                .location(URI.create("/oauth2/authorization/" + registrationId)).build();
+    }
+
+    // ---- 연결된 계정이 없는 외부 계정으로 처음 온 경우 (선택 화면) ----
+
+    @GetMapping("pending")
+    PendingResponse pending(HttpServletRequest request) {
+        return PendingResponse.from(requirePending(request));
+    }
+
+    @PostMapping("pending/create")
+    @ResponseStatus(HttpStatus.CREATED)
+    UserResponse createFromPending(@RequestBody CreateAccountRequest body,
+                                   HttpServletRequest request, HttpServletResponse response) {
+        PendingExternalIdentity pending = requirePending(request);
+        UserView user = authService.registerWithIdentity(pending.issuer(), pending.subject(), body.loginId(),
+                firstText(body.email(), pending.email()),
+                firstText(body.name(), pending.name(), pending.preferredUsername()));
+        sessionLogin.clearPending(request);
+        sessionLogin.login(request, response, user);
+        return UserResponse.from(user);
+    }
+
+    @PostMapping("pending/link")
+    UserResponse linkFromPending(@RequestBody LinkAccountRequest body,
+                                 HttpServletRequest request, HttpServletResponse response) {
+        PendingExternalIdentity pending = requirePending(request);
+        UserView user = authService.linkIdentity(body.loginId(), body.password(), pending.issuer(), pending.subject());
+        sessionLogin.clearPending(request);
+        sessionLogin.login(request, response, user);
+        return UserResponse.from(user);
+    }
+
+    private PendingExternalIdentity requirePending(HttpServletRequest request) {
+        return sessionLogin.pending(request)
+                .orElseThrow(() -> new DomainException.NotFound("외부 계정 정보가 없습니다. 외부 계정으로 다시 로그인하세요"));
+    }
+
+    private static String firstText(String... values) {
+        for (String value : values) {
+            if (value != null && !value.isBlank()) {
+                return value.trim();
+            }
+        }
+        return null;
+    }
+}
