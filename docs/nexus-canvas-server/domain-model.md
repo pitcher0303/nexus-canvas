@@ -619,6 +619,7 @@ nexus-canvas-server/             부모 pom (packaging = pom, <modules>)
 | 루트 안에 둘지 따로 둘지 | 성능이 먼저. 개수에 상한이 없거나 자주 바뀌거나 동시에 바뀌거나 페이지로 읽으면 DDD를 깨더라도 따로 둔다 | 1.1 |
 | 인증 | 서버 세션 + 비밀번호(bcrypt)와 외부 계정(OAuth2/OIDC, Keycloak 먼저)을 한 계정에 여러 개 연결. 연결은 직접. 이메일 검증·실패 횟수 잠금은 하지 않는다. `loginId`는 유지(유일, 가입 후 변경 가능), 이메일은 유일하지 않다 | 4.1 User |
 | 가입·시스템 관리자 | 누구나 가입. 맨 처음 가입한 계정이 `SYSTEM_ADMIN` (역할 변경·비활성화 불가). 동시 가입 경쟁은 막지 않는다 | 4.1 |
+| 로그인 세션·principal | 세션에는 `AuthenticatedUser`(사용자 ID)만 둔다 (비밀번호·외부 계정 로그인 모두 같은 형식, 직렬화가 작다). 컨트롤러는 `@NexusUserPrincipal NexusUser`로 받고, `NexusUserPrincipalAspect`(`@Aspect`, `spring-boot-starter-aspectj`)가 요청마다 `UserView`와 연결된 `ExternalIdentity`를 읽어 채운다 (비활성이 되면 그 요청에서 세션을 끝내고 401). CSRF는 쓰지 않는다. 로그인 실패는 없는 아이디·비밀번호 오류·비밀번호 없는 계정·비활성을 메시지로 나눠 모두 401로 준다. 가입하면 바로 로그인된 상태가 된다. 외부 로그인 뒤 돌아갈 주소는 `nexus.auth.allowed-redirect-uris`에 있는 것만(지금은 `*`) | 4.1 |
 | 사용자 비활성 | 지우지 않고 `deactivatedAt`. `SYSTEM_ADMIN`은 비활성 불가 | 4.1 |
 | 아바타 색 | 서버는 팔레트를 모르고 `#rrggbb` 형식만 검사. 없으면 웹앱이 `userId`로 계산 | 4.1 |
 | 노드 ID | API `id` = 내부 ID, 표시 키는 `key`로 따로 준다 (키 바꾸기는 나중에 만들지만 미리 나눈다) | 4.3 Node, 아래 "웹앱·API에 남은 일" |
