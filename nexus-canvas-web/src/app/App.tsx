@@ -12,7 +12,7 @@ export function App() {
   // 서버가 401(로그인 필요)을 주면 캐시를 비우고 로그인 화면으로 보낸다. 이미 로그인 화면이면 그대로 둔다
   useEffect(() => {
     setUnauthorizedHandler(() => {
-      if (router.state.location.pathname === '/login') return
+      if (/^\/(login|signup|setup)(\/|$)/.test(router.state.location.pathname)) return   // 로그인 전 화면
       queryClient.clear()
       void router.navigate('/login')
     })

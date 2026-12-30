@@ -17,6 +17,9 @@ export default defineConfig({
     proxy: {
       '/api': { target: process.env.NEXUS_SERVER ?? 'http://localhost:8080', changeOrigin: false },
       '/ws': { target: process.env.NEXUS_SERVER ?? 'http://localhost:8080', ws: true, changeOrigin: false },
+      // 외부 로그인(OAuth2/OIDC): 공급자로 보내는 주소와 공급자가 돌려보내는 주소. 웹 화면 /login/select 는 넘기지 않는다
+      '/oauth2': { target: process.env.NEXUS_SERVER ?? 'http://localhost:8080', changeOrigin: false },
+      '/login/oauth2': { target: process.env.NEXUS_SERVER ?? 'http://localhost:8080', changeOrigin: false },
     },
   },
   test: {

@@ -14,8 +14,11 @@ import type { Priority } from '@/domain/types'
 import { openMenu } from '@/shared/contextMenu'
 import { Markdown } from '@/shared/Markdown'
 import { MarkdownEditor } from '@/shared/MarkdownEditor'
+import { usePresenceSignal } from '@/shared/presenceSignal'
+import { isPickable } from '@/domain/users'
 import { useUiStore } from '@/stores/ui'
 import { NodeActivity } from './NodeActivity'
+import { PresenceLabel } from './PresenceLabel'
 import { NodeFiles } from './NodeFiles'
 import { nodeMenuItems } from './nodeMenu'
 import { NodeTree } from './NodeTree'
@@ -56,7 +59,9 @@ export function NodePeek({ nodeId, full }: { nodeId: string; full?: boolean }) {
   const familyFocus = useUiStore((st) => st.familyFocus)
   const navigate = useNavigate()
   const [editDesc, setEditDesc] = useState<string | null>(null)
-  if (!info.node) return <EmptyState text={info.loading ? '불러오는 중…' : `${nodeId} 노드를 찾을 수 없어요`} />
+  // 설명을 고치는 동안 다른 사람 화면에 "편집 중" (열어 보기만 하는 것은 알리지 않는다)
+  usePresenceSignal(info.space?.id, info.node?.id, 'EDIT', editDesc !== null)
+  if (!info.node) return <EmptyState text={info.loading ? '불러오는 중…' : '노드를 찾을 수 없어요'} />
   const { node, space } = info
   const days = node.start && node.due ? differenceInCalendarDays(parseISO(node.due), parseISO(node.start)) + 1 : null
   return (
@@ -66,6 +71,7 @@ export function NodePeek({ nodeId, full }: { nodeId: string; full?: boolean }) {
           <span>{space.key}</span>
           {info.ancestors.map((a) => <button key={a.id} type="button" onClick={() => actions.open(a.id)}>› {a.key}</button>)}
           <b>› {node.key}</b>
+          <PresenceLabel nodeId={node.id} />
         </span>
         <Button size="sm" icon={ListPlus} onClick={() => actions.addTodo(node.id, node.title)}>Todo로 추가</Button>
         <IconButton icon={MessagesSquare} label="노드 스레드" onClick={() => actions.openThread(node.id)} />
@@ -80,7 +86,8 @@ export function NodePeek({ nodeId, full }: { nodeId: string; full?: boolean }) {
         </Select></dd>
         <dt><UserIcon size={13} />담당자</dt>
         <dd><Select aria-label="담당자" value={node.assigneeId} onChange={(e) => void actions.update(node.id, { assigneeId: e.target.value })}>
-          {users.filter((u) => space.members.includes(u.id) || u.id === node.assigneeId).map((u) => <option key={u.id} value={u.id}>{nameWithTags(u, 2)}</option>)}
+          {/* 퇴사자는 고를 수 없다. 지금 담당자가 퇴사자면 "(퇴사)"를 붙여 그대로 보인다 */}
+          {users.filter((u) => (space.members.includes(u.id) && isPickable(u)) || u.id === node.assigneeId).map((u) => <option key={u.id} value={u.id}>{nameWithTags(u, 2)}</option>)}
         </Select></dd>
         <dt><Flag size={13} />우선순위</dt>
         <dd><Select aria-label="우선순위" value={node.priority} onChange={(e) => void actions.update(node.id, { priority: e.target.value as Priority })}>

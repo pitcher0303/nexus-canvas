@@ -12,6 +12,7 @@ import { spaceColor } from '@/domain/spaceColor'
 import { useSpaceActions } from '@/domain/spaces'
 import type { Space } from '@/domain/types'
 import { useUiStore } from '@/stores/ui'
+import { DueSoonCard } from './DueSoonCard'
 import { SpaceSummary } from './SpaceSummary'
 import s from './home.module.css'
 
@@ -33,7 +34,8 @@ export function HomePage() {
     }
   }
   // 즐겨찾기 먼저, 그다음 활동순(안 읽은 메시지 + 내 노드가 많은 순)
-  const sorted = spaces.filter((p) => !q.trim() || `${p.key} ${p.name}`.toLowerCase().includes(q.trim().toLowerCase()))
+  // 보관한 스페이스는 허브에서 빼고 스페이스 화면 아래에 접어 둔다
+  const sorted = spaces.filter((p) => !p.archived).filter((p) => !q.trim() || `${p.key} ${p.name}`.toLowerCase().includes(q.trim().toLowerCase()))
     .map((p) => ({ p, ...stat(p) }))
     .sort((a, b) => Number(b.p.pinned) - Number(a.p.pinned) || (b.unread + b.mine) - (a.unread + a.mine))
   const current = spaces.find((p) => p.id === currentSpaceId) ?? spaces[0]
@@ -57,13 +59,14 @@ export function HomePage() {
                 {mine > 0 && <small className={s.mine} title="내 진행 중 노드">{mine}</small>}
                 <CountBadge count={unread} />
                 <button type="button" className={cx(s.star, p.pinned && s.starOn)} aria-label={p.pinned ? '즐겨찾기 해제' : '즐겨찾기'} aria-pressed={p.pinned}
+                  data-hint={p.pinned ? '즐겨찾기 해제|노드 상태 알림도 그만 받아요' : '즐겨찾기|즐겨찾기하면 이 스페이스의 노드 상태 알림을 받아요'}
                   onClick={(e) => { e.stopPropagation(); void pa.update(p.id, { pinned: !p.pinned }) }}><Star size={14} /></button>
               </div>
             </div>
           ))}
         </div>
       </aside>
-      <section className={s.summary} aria-label="스페이스 요약">{current && <SpaceSummary space={current} />}</section>
+      <section className={s.summary} aria-label="스페이스 요약"><DueSoonCard />{current && <SpaceSummary space={current} />}</section>
     </div>
   )
 }

@@ -2,6 +2,7 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { tagText } from '@/design/userTags'
 import { useAllNodes, useUsers } from '@/domain/api'
+import { isPickable } from '@/domain/users'
 import { openDialog } from '@/stores/dialogs'
 import { replaceToken, tokenAt, type MentionToken } from './mention'
 
@@ -30,7 +31,7 @@ export function useMention(text: string, setText: (v: string) => void, opts: { m
        { key: '__new', label: `새 노드 만들기${token.query ? `: ${token.query}` : ''}`, run: () => openDialog('nodeCreate', { title: token.query, spaceId: opts.spaceId ?? undefined }) }]
     : kind === '@'
       // 태그로도 찾는다 (동명이인 구분). 옆에 태그 최대 3개 + 아이디
-      ? users.filter((u) => opts.members.includes(u.id) && (!q || u.name.includes(token.query) || u.loginId.includes(q) || (u.tags ?? []).some((t) => t.toLowerCase().includes(q))))
+      ? users.filter((u) => opts.members.includes(u.id) && isPickable(u) && (!q || u.name.includes(token.query) || u.loginId.includes(q) || (u.tags ?? []).some((t) => t.toLowerCase().includes(q))))
           .map((u) => ({ key: u.id, label: u.name, sub: [tagText(u), u.loginId].filter(Boolean).join(' · '), insert: `@${u.name}` }))
       : COMMANDS.filter(([k]) => !q || k.startsWith(q)).map(([k, l, sub]) => ({ key: k, label: l, sub, insert: `/${k}` }))
   const cur = Math.min(sel, Math.max(0, options.length - 1))

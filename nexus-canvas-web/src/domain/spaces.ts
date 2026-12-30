@@ -2,7 +2,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/design/toast'
 import { ApiError, errorText, qk, send } from './api'
-import type { Space } from './types'
+import type { Space, SpaceRole } from './types'
 import { fromSpace, type SpaceDto } from './wire'
 
 export function useSpaceActions() {
@@ -27,6 +27,19 @@ export function useSpaceActions() {
       const old = list().find((p) => p.id === id)
       if (old) put({ ...old, ...fields })
       try { put(fromSpace(await send<SpaceDto>('PATCH', `/spaces/${id}`, fields))) } catch (e) { if (old) put(old); toast(errorText(e, '저장하지 못했어요'), { kind: 'warn' }) }
+    },
+    /** 멤버 역할 바꾸기 (관리자만). 마지막 관리자를 멤버로 바꾸면 서버가 400 */
+    async setRole(id: string, userId: string, role: SpaceRole) {
+      try { put(fromSpace(await send<SpaceDto>('PATCH', `/spaces/${id}/members/${userId}`, { role }))) }
+      catch (e) { toast(errorText(e, '역할을 바꾸지 못했어요'), { kind: 'warn' }) }
+    },
+    /** 보관(읽기 전용) / 보관 해제 (관리자만) */
+    async setArchived(id: string, archived: boolean) {
+      try {
+        const p = fromSpace(await send<SpaceDto>(archived ? 'PUT' : 'DELETE', `/spaces/${id}/archive`))
+        put(p)
+        toast(archived ? `${p.key} 스페이스를 보관했어요 (읽기 전용)` : `${p.key} 스페이스를 다시 열었어요`, { kind: 'ok' })
+      } catch (e) { toast(errorText(e, archived ? '보관하지 못했어요' : '보관을 풀지 못했어요'), { kind: 'warn' }) }
     },
     async setMembers(id: string, members: string[], undoText?: string) {
       const old = list().find((p) => p.id === id)

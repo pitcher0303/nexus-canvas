@@ -16,6 +16,9 @@ export interface PointerDragOptions<P, D> {
   scroller?: () => HTMLElement | null
   /** false면 복제본을 띄우지 않는다 */
   ghost?: boolean
+  /** 끌기를 시작했을 때 / 놓거나 취소해 끝났을 때 (다른 사람에게 "이동 중"을 알리는 데 쓴다) */
+  onStart?: (payload: P) => void
+  onEnd?: (payload: P) => void
 }
 
 const EDGE = 40, SPEED = 14
@@ -34,6 +37,7 @@ export function usePointerDrag<P, D>(opts: PointerDragOptions<P, D>) {
 
     const begin = () => {
       dragging = true
+      optsRef.current.onStart?.(payload)
       document.body.dataset.dragging = 'drag'
       source.dataset.dragSource = ''
       if (optsRef.current.ghost === false) return
@@ -93,6 +97,7 @@ export function usePointerDrag<P, D>(opts: PointerDragOptions<P, D>) {
       window.addEventListener('click', swallow, { capture: true, once: true })
       setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 0)
       if (ev.type === 'pointerup') optsRef.current.onDrop(payload, dropped, { x, y })
+      optsRef.current.onEnd?.(payload)
     }
 
     window.addEventListener('pointermove', move)

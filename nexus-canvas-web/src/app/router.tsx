@@ -1,6 +1,9 @@
 // 경로 표 (docs/nexus-canvas-web/old/react-spec/03-app-shell.md)
 import { createBrowserRouter, type RouteObject } from 'react-router'
 import { LoginPage } from '@/features/auth/LoginPage'
+import { SelectAccountPage } from '@/features/auth/SelectAccountPage'
+import { SetupPage } from '@/features/auth/SetupPage'
+import { SignupPage } from '@/features/auth/SignupPage'
 import { CalendarPage } from '@/features/calendar/CalendarPage'
 import { ChatPage } from '@/features/chat/ChatPage'
 import { HomePage } from '@/features/home/HomePage'
@@ -27,6 +30,10 @@ export const routes: RouteObject[] = [
     element: <RootLayout />,
     children: [
       { path: '/login', element: <LoginPage /> },
+      // 로그인 전 화면: 가입 · 처음 실행(관리자 계정) · 외부 계정 연결 선택
+      { path: '/signup', element: <SignupPage /> },
+      { path: '/setup', element: <SetupPage /> },
+      { path: '/login/select', element: <SelectAccountPage /> },
       ...devRoutes,
       {
         path: '/',

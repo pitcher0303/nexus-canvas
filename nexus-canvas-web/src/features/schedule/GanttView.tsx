@@ -10,10 +10,14 @@ import { DateInput, Select } from '@/design/inputs'
 import { useMe, useUsers } from '@/domain/api'
 import { childrenOf, descendantsOf, isDone, progressOf, rootOf, rootsOf, sprintOf } from '@/domain/nodeRules'
 import type { Node, Space, Sprint } from '@/domain/types'
+import { needsNewAssignee, userById } from '@/domain/users'
 import { elementAt, usePointerDrag } from '@/hooks/usePointerDrag'
 import { useScrollMemory } from '@/hooks/useScrollMemory'
 import { familyColor } from '@/features/kanban/kanbanFilter'
 import { NodeTarget } from '@/features/node/NodeTarget'
+import { PresenceLabel } from '@/features/node/PresenceLabel'
+import { usePresenceOf } from '@/features/node/usePresenceOf'
+import { presenceDragEnd, presenceDragStart } from '@/shared/presenceSignal'
 import { ThreadMark } from '@/features/node/ThreadMark'
 import { statusColor } from '@/features/node/useNodeInfo'
 import { useNodeActions } from '@/features/node/useNodeActions'
@@ -110,6 +114,8 @@ export function GanttView({ space, nodes, sprints }: { space: Space; nodes: Node
       return { el, data: { id: el.dataset.grow!, after: py > r.top + r.height / 2 } }
     },
     onDrop: (moved, t) => { if (t) void actions.move(moved, t.data.id, t.data.after) },
+    onStart: (id) => presenceDragStart(space.id, id),
+    onEnd: (id) => presenceDragEnd(id),
   })
 
   /** 빈 곳 우클릭: 누른 날짜로 시작하는 새 루트 노드 */
@@ -203,7 +209,7 @@ export function GanttView({ space, nodes, sprints }: { space: Space; nodes: Node
             const root = rootOf(nodes, node.id)
             const mineRow = node.assigneeId === me?.id
             const [bs, be] = bars.preview(node)
-            const user = users.find((u) => u.id === node.assigneeId)
+            const user = userById(users, node.assigneeId)
             return (
               <div key={node.id} className={cx(s.row, mine !== 'none' && mineRow && s.mine, mine === 'only' && !mineRow && s.faded)}>
                 <NodeTarget nodeId={node.id} context="ganttRow" className={s.left} style={{ paddingLeft: 8 + depth * 16, '--fam': familyColor(roots, root?.id) } as CSSProperties}
@@ -216,8 +222,10 @@ export function GanttView({ space, nodes, sprints }: { space: Space; nodes: Node
                   <b>{node.key}</b><span className={cx(s.title, isDone(space, node) && s.doneText)}>{node.title}</span>
                   {mine !== 'none' && mineRow && <span className={s.meTag}>나</span>}
                   <ThreadMark nodeId={node.id} />
+                  <PresenceLabel nodeId={node.id} compact />
                   {kids.length > 0 && <small className={s.kids}>{kids.length}</small>}
-                  {user && <Avatar user={user} size={20} />}
+                  {needsNewAssignee(users, node.assigneeId) && <span className={s.retired} title="담당자를 다시 정해 주세요">{user.unknown ? '담당자 없음' : '담당자 퇴사'}</span>}
+                  {users.length > 0 && <Avatar user={user} size={20} />}
                 </NodeTarget>
                 <div className={s.track} style={{ width: tl }} onContextMenu={(e) => { if (e.target === e.currentTarget) emptyMenu(e) }}>
                   {bs && be ? (() => {
@@ -262,9 +270,10 @@ function Bar({ node, space, nodes, sprints, start, due, left, width, isParent, m
   const done = isDone(space, node)
   const progress = progressOf(nodes, space, node.id)
   const sp = sprintOf(sprints, { spaceId: node.spaceId, start })
+  const presence = usePresenceOf(node.id)   // 다른 사람이 옮기거나 편집하는 중이면 테두리
   // 막대 색 = 상태 색 (칸반 카드·노드 칩과 같은 색)
   return (
-    <NodeTarget nodeId={node.id} context="ganttBar" className={cx(s.bar, isParent && s.parentBar, done && s.barDone, mine && s.barMine, cutLeft && s.cutLeft, cutRight && s.cutRight, flash && s.barFlash)}
+    <NodeTarget nodeId={node.id} context="ganttBar" className={cx(s.bar, isParent && s.parentBar, done && s.barDone, mine && s.barMine, cutLeft && s.cutLeft, cutRight && s.cutRight, flash && s.barFlash, presence.length > 0 && s.busy, presence[0]?.mode === 'EDIT' && s.busyEdit)}
       style={{ left, width: Math.max(width, 6), '--p': `${Math.round((progress ?? 0) * 100)}%`, '--c': statusColor(space, node.stageId) } as CSSProperties}
       extra={{ onPointerDown: (e: RPointerEvent<HTMLElement>) => onDrag(e, node, 'move'), onDoubleClick: () => actions.editPeriod(node.id), 'aria-label': `${node.key} ${start}~${due}${sp ? ` · ${sp.name}` : ''}` }}>
       {!isParent && done && <Check size={12} strokeWidth={3} className={s.doneIc} aria-hidden="true" />}

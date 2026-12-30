@@ -66,7 +66,12 @@
 | POST | `/api/auth/register` | `{ loginId, email, name, password }` | 201 User | 누구나 가입. 가입하면 로그인된 상태. 중복 아이디 409. 맨 처음 계정은 `SYSTEM_ADMIN` |
 | GET | `/api/me` | | User | 로그인 사용자 (세션이 없으면 401) |
 | PATCH | `/api/me` | `{ tags? }` | User | 보낸 필드만 바꾼다. `tags`는 통째로 바꾼다: 앞의 `#`·공백을 떼고 중복·빈 값을 빼며, 10개·20자를 넘으면 400 |
-| GET | `/api/users` | | User[] | 활성 사용자 전체(이름순). 멘션·담당자·초대 목록. 비활성(퇴사) 사용자는 빠진다 |
+| GET | `/api/users` | | User[] | 사용자 전체(이름순). 비활성(퇴사)도 `active: false`로 넣는다 (옛 메시지·담당 노드에 이름을 보이려고). 멘션·담당자·초대처럼 고르는 목록에서는 웹이 뺀다 |
+| GET | `/api/auth/setup` | | `{ needsSetup }` | 로그인 없이 부른다. 사용자가 한 명도 없으면 true (웹은 로그인 대신 관리자 계정 만들기 화면) |
+| POST | `/api/auth/setup` | `{ code, loginId, email, name, password }` | 201 User | 처음 관리자(SYSTEM_ADMIN) 계정. `code`는 서버가 시작할 때 로그(WARN)에 찍는 일회용 설정 코드. 틀리면 403, 이미 사용자가 있으면 409. 만들면 로그인된 상태 |
+
+- User에 `active`(false = 퇴사)가 붙는다.
+- **처음 실행 (결정)**: 사용자가 없을 때는 `POST /api/auth/register`와 외부 계정 새로 만들기가 409("처음 관리자 계정을 먼저 만들어야 합니다")다. 서버에 붙어 있는 사람만 관리자가 되도록 설정 코드로만 첫 계정을 만든다.
 | GET | `/api/auth/providers` | | `{ id, name }[]` | 외부 로그인 공급자 목록 (로그인 화면의 버튼). `id`를 아래 `{공급자}`에 쓴다. 설정된 공급자가 없으면 빈 목록 |
 | GET | `/api/auth/oauth2/{공급자}?redirect-uri=` | | 302 | 외부 계정 로그인 시작(예: `nexus-keycloak`). 돌아갈 주소를 세션에 담고 `/oauth2/authorization/{공급자}`로 보낸다. 허용 목록 밖이면 400 |
 | GET | `/api/auth/pending` | | `{ provider, email, name, preferredUsername }` | 연결된 계정이 없는 외부 계정으로 처음 온 사람의 공급자 값. 세션에 없으면 404 |
@@ -126,7 +131,7 @@
 | PATCH | `/api/nodes/:id` | `{ title?, desc?, assigneeId?, priority?, stageId? }` | NodeChangesResponse | 보낸 것만 바꾼다. 담당자는 스페이스 멤버여야 한다(400) |
 | PUT | `/api/nodes/:id/period` | `{ start, due, withChildren? }` | NodeChangesResponse | `withChildren`이면 시작일이 움직인 날 수만큼 하위 전체도 옮긴다 |
 | POST | `/api/nodes/:id/move` | `{ targetId, after? }` | NodeChangesResponse | target 앞(`after:false`)·뒤(기본). 자기 하위로는 400 |
-| POST | `/api/nodes/:id/wrap` | `{ title, assigneeId }` | NodeChangesResponse (201) | 새 상위로 묶기 |
+| POST | `/api/nodes/:id/wrap` | `{ title, assigneeId, desc? }` | NodeChangesResponse (201) | 새 상위로 묶기. `desc`는 새 상위 노드의 설명 |
 | DELETE | `/api/nodes/:id` | | NodeChangesResponse | 소프트 삭제. 하위는 한 단계 위로 올라간다 |
 | POST | `/api/nodes/:id/restore` | | NodeChangesResponse | 되살리기 |
 | GET | `/api/nodes/:id/activities` | | ActivityResponse[] | 최신순. 대화 항목은 내가 멤버인 방의 것만 |
@@ -320,7 +325,7 @@
 | 메시지에서 멘션(`@[이름](ID)`) | 멘션된 방 멤버에게 MENTION |
 | 스레드에 새 글 | 그 스레드에 쓴 적 있는 멤버(알림을 끈 사람·멘션 받은 사람 제외)에게 THREAD |
 | 노드 담당자 지정 | 새 담당자에게 ASSIGN |
-| 노드 스테이지 변경 | 담당자에게 NODE (설정의 "노드 상태 변경"을 끄면 알림함에도 넣지 않는다) |
+| 노드 스테이지 변경 | 바뀐 노드의 담당자 + **그 스페이스를 즐겨찾기한(구독한) 멤버**에게 NODE. 한 요청에서 여러 노드가 바뀌면(다시 열린 상위 포함) 사람마다 알림 하나로 묶는다 ("'제목' 외 2개 노드의 상태를 바꿨어요"). 설정의 "노드 상태 변경"을 끄면 알림함에도 넣지 않는다 |
 
 마감 임박(DUE)·메일은 예약 작업 모듈이 생긴 뒤에 붙인다. 새 알림은 STOMP `notification.created`로도 온다 (4-5).
 

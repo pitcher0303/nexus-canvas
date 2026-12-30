@@ -43,6 +43,8 @@ export const qk = {
   users: ['users'] as const,
   spaces: ['spaces'] as const,
   nodes: (spaceId: string) => ['spaces', spaceId, 'nodes'] as const,
+  /** 삭제된 노드 (휴지통). nodes와 키 모양이 달라 노드 캐시 훑기(cachedNodes)에 섞이지 않는다 */
+  deletedNodes: (spaceId: string) => ['spaces', spaceId, 'deleted'] as const,
   sprints: (spaceId: string) => ['spaces', spaceId, 'sprints'] as const,
   focuses: ['focuses'] as const,
   channels: ['channels'] as const,

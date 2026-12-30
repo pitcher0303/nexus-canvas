@@ -1,0 +1,8 @@
+/* 다른 사람이 옮기는 중(파랑) · 편집 중(주황). 카드·간트 테두리 색은 각 화면 CSS의 .busy · .busyEdit */
+.move, .edit {
+  display: inline-flex; align-items: center; gap: 4px; max-width: 100%;
+  padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; line-height: 1.6;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.move { background: #e6f0fb; color: #2f6db5; }
+.edit { background: #fdf0e3; color: #b0651d; }

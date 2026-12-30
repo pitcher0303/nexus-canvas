@@ -7,6 +7,10 @@ export interface User {
   id: Id; loginId: string; name: string; role: 'admin' | 'user'; color: string; online?: boolean
   /** 본인이 정하는 구분용 태그 (동명이인 구분 등). '#' 없이 저장, 화면에는 최대 3개 */
   tags?: string[]
+  /** false = 퇴사(비활성). 이름 옆에 "퇴사"를 붙이고 고르는 목록에서는 뺀다 (domain/users.ts) */
+  active?: boolean
+  /** 목록에 없는 사용자 자리 (지워진 계정). 서버는 보내지 않는다 */
+  unknown?: boolean
 }
 
 /** color: 스테이지 관리에서 고른 색 (domain/statusColors 목록 중 하나. 없으면 순서에 따른 기본색) */
@@ -16,7 +20,10 @@ export interface Space {
   members: Id[]; pinned: boolean; stages: Stage[]
   /** 보관된 스페이스는 읽기만 된다 (노드·대화 쓰기가 막힌다) */
   archived?: boolean
+  /** 멤버 역할. 관리자는 멤버·역할·보관·스테이지 삭제를 바꾼다. 없는 멤버는 MEMBER로 본다 */
+  roles?: Record<Id, SpaceRole>
 }
+export type SpaceRole = 'MANAGER' | 'MEMBER'
 
 export type Priority = 'high' | 'mid' | 'low'
 export interface Node {

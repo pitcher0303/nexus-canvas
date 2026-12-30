@@ -24,3 +24,13 @@
 .err { margin: -8px 0 12px; color: var(--bad); font-size: 12.5px; }
 .hint { margin: 0; font-size: 12px; color: var(--muted); }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+
+/* 보관한 스페이스: 목록 아래에 접어 둔다 */
+.archivedBox { margin-top: 18px; }
+.archivedHead { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; border: 0; background: none; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; }
+.archivedHead svg { transition: transform .15s; }
+.archivedHead .open { transform: rotate(90deg); }
+.cardArchived { opacity: .7; }
+.archivedNote { margin: 0 0 10px; padding: 8px 12px; border-radius: 8px; background: #f1f2f7; color: var(--text-2); font-size: 12.5px; }
+.trashRow { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.trashRow span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -620,7 +620,10 @@ nexus-canvas-server/             부모 pom (packaging = pom, <modules>)
 | 파일 업로드 | 업로드가 끝나야 저장 | 4.6 |
 | 루트 안에 둘지 따로 둘지 | 성능이 먼저. 개수에 상한이 없거나 자주 바뀌거나 동시에 바뀌거나 페이지로 읽으면 DDD를 깨더라도 따로 둔다 | 1.1 |
 | 인증 | 서버 세션 + 비밀번호(bcrypt)와 외부 계정(OAuth2/OIDC, Keycloak 먼저)을 한 계정에 여러 개 연결. 연결은 직접. 이메일 검증·실패 횟수 잠금은 하지 않는다. `loginId`는 유지(유일, 가입 후 변경 가능), 이메일은 유일하지 않다 | 4.1 User |
-| 가입·시스템 관리자 | 누구나 가입. 맨 처음 가입한 계정이 `SYSTEM_ADMIN` (역할 변경·비활성화 불가). 동시 가입 경쟁은 막지 않는다 | 4.1 |
+| 가입·시스템 관리자 | 누구나 가입(가입 화면 열어 둠). **맨 처음 계정은 처음 실행 화면에서 설정 코드로만** 만든다: 서버가 시작할 때 사용자가 없으면 일회용 코드를 로그(WARN)에 찍고, `POST /auth/setup`이 코드를 확인한 뒤 `SYSTEM_ADMIN`을 만든다(`SetupService`). 사용자가 없을 때 일반 가입·외부 계정 새로 만들기는 409. 서버에 붙어 있는 사람만 관리자가 되게 하려고 (역할 변경·비활성화 불가) | 4.1 |
+| 사용자 목록 | `GET /users`는 퇴사자도 `active: false`로 준다. 고르는 목록(멘션·담당자·초대)은 웹이 뺀다. 퇴사자가 담당인 노드는 "담당자 퇴사"로 눈에 띄게, 목록에 없는 계정은 "알 수 없는 사용자" | 4.1 |
+| 노드 상태 알림 받는 사람 | 바뀐 노드 담당자 + 그 스페이스를 **즐겨찾기한 멤버**(즐겨찾기 = 구독). 한 요청에서 나온 스테이지 변경(다시 열린 상위 포함)은 사람마다 알림 하나로 묶는다 (`TransactionBatches`) | 4.7 |
+| 노드 접속 표시 | 끄는 동안(캔버스 카드·간트 행·막대) MOVE, 미리보기에서 설명을 고치는 동안 EDIT. 열어 보기만은 알리지 않는다. 다른 사람 것만 테두리 색 + "이서연 이동 중" | 4-5 (backend-api) |
 | 로그인 세션·principal | 세션에는 `AuthenticatedUser`(사용자 ID)만 둔다 (비밀번호·외부 계정 로그인 모두 같은 형식, 직렬화가 작다). 컨트롤러는 `@NexusUserPrincipal NexusUser`로 받고, `NexusUserPrincipalAspect`(`@Aspect`, `spring-boot-starter-aspectj`)가 요청마다 `UserView`와 연결된 `ExternalIdentity`를 읽어 채운다 (비활성이 되면 그 요청에서 세션을 끝내고 401). CSRF는 쓰지 않는다. 로그인 실패는 없는 아이디·비밀번호 오류·비밀번호 없는 계정·비활성을 메시지로 나눠 모두 401로 준다. 가입하면 바로 로그인된 상태가 된다. 외부 로그인 뒤 돌아갈 주소는 `nexus.auth.allowed-redirect-uris`에 있는 것만(지금은 `*`) | 4.1 |
 | 사용자 비활성 | 지우지 않고 `deactivatedAt`. `SYSTEM_ADMIN`은 비활성 불가 | 4.1 |
 | 아바타 색 | 서버는 팔레트를 모르고 `#rrggbb` 형식만 검사. 없으면 웹앱이 `userId`로 계산 | 4.1 |
@@ -649,7 +652,8 @@ nexus-canvas-server/             부모 pom (packaging = pom, <modules>)
 
 - **스테이지 색 검사(Space)**: 지금 코드는 서버가 `StageColors` 팔레트(10가지)로 거르고 밖의 값은 버린다. 사용자 아바타 색처럼 서버는 `#rrggbb` 형식만 검사하고 팔레트는 웹앱만 알게 하면 팔레트를 바꿀 때 서버 배포가 필요 없다. 어느 쪽으로 할지 `Space`를 정할 때 같이 정한다.
 
-- **보관 스페이스의 나머지**: 스페이스 목록과 사이드바에서 보관 스페이스를 어떻게 보여 줄지(숨김, 별도 목록), 보관된 스페이스의 채널·스레드·알림을 어떻게 할지, 영구 삭제를 둘지는 정하지 않았다. 필요해질 때 같이 정한다.
+- **보관 스페이스의 나머지**: 웹은 보관 스페이스를 스페이스 화면 아래에 접어 두고, 허브·상단 전환 메뉴에서 뺀다(결정). 보관된 스페이스의 채널·스레드·알림을 어떻게 할지, 영구 삭제를 둘지는 정하지 않았다.
+- **다음에 할 것 (결정)**: 알림 설정 서버 저장(`GET·PUT /me/notification-preferences`), 마감 임박 알림(DUE)·메일(예약 작업 모듈이 생긴 뒤). 접속했을 때의 마감 임박은 웹 허브 카드가 먼저 보여 준다(내 담당, 3일 이내, 지난 것 포함).
 
 ### 참고: 노드 전부 없이 그리기 (나중에 느려지면)
 
@@ -672,6 +676,5 @@ nexus-canvas-server/             부모 pom (packaging = pom, <modules>)
 - 경로·타입: `/projects` → `/spaces`, `Project` → `Space`, `statuses`·`statusId` → `stages`·`stageId`, `Todo` → `Focus`(`/todos`), `Activity` → `NodeActivity`. 폴더 `features/projects`, `features/kanban` 등 코드 이름도
 - 노드 ID: `Node.id`를 내부 ID로 바꾸고 `key`(`NX-104`)를 추가한다. 화면에 보이는 번호는 `key`, 캐시·주소·연결은 `id`. 주소 `/nodes/NX-104`도 열리게(서버가 키 → ID)
 - 본문 참조: `#[NX-104](id)`·`@[이름](id)`로 저장·렌더 (`mention.ts`, `useMention.ts`, `renderMarkdown.ts`, `nodeIdsInText`)
-- 로그인: 아이디·비밀번호 화면 → OAuth2 공급자로 보내기
-- 노드 삭제·되살리기 메뉴와 휴지통, 삭제된 노드·메시지 표시, 알림 설정 API 연동
-- `docs/nexus-canvas-server/backend-api.md`도 같은 이름·경로로 고친다
+- 위 경로·타입·노드 ID·본문 참조, 로그인(가입·처음 실행·외부 로그인·계정 연결), 노드 삭제·휴지통, 삭제된 메시지 표시는 웹에 반영했다 (`docs/nexus-canvas-web/api-gap.md`). 주소 `/nodes/NX-104`(키로 열기)는 아직이다
+- 남은 것: 알림 설정 API 연동

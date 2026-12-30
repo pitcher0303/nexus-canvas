@@ -1,4 +1,5 @@
 // 프로젝트 창: 만들기(이름·키·설명·팀원) · 이름/설명 편집 · 멤버 초대
+import { isPickable } from '@/domain/users'
 import { useState } from 'react'
 import { Button } from '@/design/Button'
 import { cx } from '@/design/cx'
@@ -80,7 +81,7 @@ export function InviteDialog({ space, onClose }: { space: Space; onClose: () => 
   const users = useUsers().data ?? []
   const pa = useSpaceActions()
   const [q, setQ] = useState('')
-  const list = users.filter((u) => !space.members.includes(u.id) && (!q.trim() || `${u.name} ${u.loginId}`.includes(q.trim())))
+  const list = users.filter((u) => !space.members.includes(u.id) && isPickable(u) && (!q.trim() || `${u.name} ${u.loginId}`.includes(q.trim())))
   return (
     <Modal open title={`${space.key} 멤버 초대`} onClose={onClose} width={440} footer={<Button onClick={onClose}>닫기</Button>}>
       <SearchInput placeholder="이름·아이디로 찾기" value={q} onChange={(e) => setQ(e.target.value)} aria-label="사람 찾기" style={{ width: '100%', marginBottom: 10 }} />

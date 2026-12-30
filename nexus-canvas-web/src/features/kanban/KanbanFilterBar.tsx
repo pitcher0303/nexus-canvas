@@ -38,6 +38,7 @@ export function KanbanFilterBar({ filter: f, onChange, members, sprints, roots, 
       <Select aria-label="루트 노드" value={f.rootId ?? ''} onChange={(e) => onChange({ ...f, rootId: e.target.value || null })}>
         <option value="">루트 노드 전체</option>{roots.map((r) => <option key={r.id} value={r.id}>{r.key} {r.title}</option>)}
       </Select>
+      <FilterChip active={!!f.retired} onToggle={() => onChange({ ...f, retired: !f.retired })} color="#b42318">퇴사자 담당</FilterChip>
       {n > 0 && <button type="button" className={s.clear} onClick={() => onChange(emptyFilter())}><X size={13} />필터 {n}개 지우기</button>}
       <span style={{ flex: 1 }} />
       <FamilyFocusChip />

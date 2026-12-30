@@ -38,7 +38,7 @@ export function KanbanPage() {
   // 카드 순서 = 트리 순서 (루트 노드 → 그 하위들)
   const order = new Map(roots.flatMap((r) => [r, ...descendantsOf(nodes, r.id)]).map((n, i) => [n.id, i]))
   const visible = (mode === 'root' ? roots : nodes)
-    .filter((n) => matches(n, filter, { nodes, sprints, done: isDone(space, n) }))
+    .filter((n) => matches(n, filter, { nodes, sprints, done: isDone(space, n), users }))
     .sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))
   const members = users.filter((u) => space.members.includes(u.id))
   const cols = (list: typeof visible): BoardColumn[] => space.stages.map((st) => ({

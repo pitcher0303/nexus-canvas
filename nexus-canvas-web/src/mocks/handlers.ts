@@ -20,7 +20,11 @@ const db = {
 
 /** 테스트용: 사용자 태그를 처음으로 */
 const initialTags = new Map(users.map((u) => [u.id, [...(u.tags ?? [])]]))
-export function resetUsers() { for (const u of users) u.tags = [...(initialTags.get(u.id) ?? [])] }
+const initialUserCount = users.length
+export function resetUsers() {
+  users.splice(initialUserCount)   // 테스트에서 가입한 사용자 빼기
+  for (const u of users) u.tags = [...(initialTags.get(u.id) ?? [])]
+}
 
 export const handlers = [
   ...mutationHandlers,
@@ -35,6 +39,19 @@ export const handlers = [
     return u && b.password ? HttpResponse.json(u) : HttpResponse.json({ message: '아이디 또는 비밀번호가 맞지 않아요' }, { status: 401 })
   }),
   http.post('/api/auth/logout', () => new HttpResponse(null, { status: 204 })),
+  // 가짜 API는 사용자가 이미 있다 (처음 실행 아님). 외부 로그인 공급자는 없다
+  http.get('/api/auth/setup', () => HttpResponse.json({ needsSetup: false })),
+  http.get('/api/auth/providers', () => HttpResponse.json([])),
+  http.get('/api/auth/pending', () => HttpResponse.json({ message: '외부 로그인 정보가 없습니다' }, { status: 404 })),
+  http.post<never, { loginId?: string; email?: string; name?: string; password?: string }>('/api/auth/register', async ({ request }) => {
+    await wait()
+    const b = await request.json()
+    if (!b.loginId?.trim() || !b.email?.trim() || !b.name?.trim() || !b.password) return HttpResponse.json({ message: '모든 칸을 채워 주세요' }, { status: 400 })
+    if (db.users.some((u) => u.loginId === b.loginId)) return HttpResponse.json({ message: '이미 사용 중인 아이디입니다' }, { status: 409 })
+    const u = { id: `u${db.users.length + 1}`, loginId: b.loginId.trim(), name: b.name.trim(), role: 'user' as const, color: '#6366f1', tags: [] }
+    db.users.push(u)
+    return HttpResponse.json(u, { status: 201 })
+  }),
   http.get('/api/me', async () => { await wait(); return HttpResponse.json(db.users.find((u) => u.id === ME)) }),
   // 내 태그 바꾸기: 앞의 # 떼고, 공백 정리, 중복 제거, 한 개 20자 · 최대 10개
   http.patch<never, { tags?: string[] }>('/api/me', async ({ request }) => {
@@ -55,7 +72,7 @@ export const handlers = [
   }),
   http.get('/api/spaces/:pid/nodes', async ({ params }) => {
     await wait()
-    return HttpResponse.json(db.nodes.filter((n) => n.spaceId === params.pid).map(toNodeDto))
+    return HttpResponse.json(db.nodes.filter((n) => n.spaceId === params.pid && !n.deleted).map(toNodeDto))
   }),
   http.get('/api/spaces/:pid/sprints', async ({ params }) => {
     await wait()

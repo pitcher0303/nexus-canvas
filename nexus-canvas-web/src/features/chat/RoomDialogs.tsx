@@ -1,4 +1,5 @@
 // 대화방 창: 멤버(보기·초대·내보내기, 1:1에 추가하면 새 그룹) · 이름 변경 · 새 대화(1:1 / 그룹 / 프로젝트 채널)
+import { isPickable } from '@/domain/users'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Button } from '@/design/Button'
@@ -29,7 +30,7 @@ function MembersDialog() {
   const [pick, setPick] = useState<string[]>([])
   const close = () => useRoomDialogs.setState({ members: null })
   if (!ch) return null
-  const inRoom = users.filter((u) => ch.members.includes(u.id)), others = users.filter((u) => !ch.members.includes(u.id))
+  const inRoom = users.filter((u) => ch.members.includes(u.id)), others = users.filter((u) => !ch.members.includes(u.id) && isPickable(u))
   const invite = async () => {
     if (!pick.length) return
     if (ch.type === 'dm') {   // 1:1에 사람을 더하면 새 그룹을 만든다
@@ -86,7 +87,7 @@ function NewChatDialog() {
   const [name, setName] = useState('')
   const [spaceId, setSpaceId] = useState(spaces[0]?.id ?? '')
   const close = () => useRoomDialogs.setState({ newChat: false })
-  const others = users.filter((u) => u.id !== me?.id && (type !== 'channel' || spaces.find((p) => p.id === spaceId)?.members.includes(u.id)))
+  const others = users.filter((u) => u.id !== me?.id && isPickable(u) && (type !== 'channel' || spaces.find((p) => p.id === spaceId)?.members.includes(u.id)))
   const valid = type === 'dm' ? pick.length === 1 : type === 'group' ? pick.length > 0 && !!name.trim() : !!name.trim() && !!spaceId
   const toggle = (id: string) => setPick(type === 'dm' ? [id] : pick.includes(id) ? pick.filter((x) => x !== id) : [...pick, id])
   const create = async () => {

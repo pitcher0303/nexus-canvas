@@ -6,6 +6,7 @@ import { Modal } from '@/design/Modal'
 import { nameWithTags } from '@/design/userTags'
 import { useAllNodes, useMe, useNodes, useSpaces, useUsers } from '@/domain/api'
 import { ancestorsOf, descendantsOf, isDone, rootsOf } from '@/domain/nodeRules'
+import { isPickable } from '@/domain/users'
 import { MarkdownEditor } from '@/shared/MarkdownEditor'
 import type { NodeCreateRequest } from '@/stores/dialogs'
 import { useUiStore } from '@/stores/ui'
@@ -67,7 +68,7 @@ export function NodeCreateDialog({ req, onClose }: { req: NodeCreateRequest; onC
       )}
       <label>담당자
         <Select value={assignee} onChange={(e) => setAssigneeId(e.target.value)}>
-          {users.filter((u) => !space || space.members.includes(u.id)).map((u) => <option key={u.id} value={u.id}>{nameWithTags(u, 2)}</option>)}
+          {users.filter((u) => isPickable(u) && (!space || space.members.includes(u.id))).map((u) => <option key={u.id} value={u.id}>{nameWithTags(u, 2)}</option>)}
         </Select>
       </label>
       <MarkdownEditor value={desc} onChange={setDesc} rows={5} />

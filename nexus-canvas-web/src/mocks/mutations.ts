@@ -4,7 +4,7 @@ import { addDays, differenceInCalendarDays, format, parseISO } from 'date-fns'
 import { createNode, isDone, merge, moveNode, setPeriod, setStage, sprintOf, wrapInParent, type NewNodeInput } from '@/domain/nodeRules'
 import { STATUS_COLORS } from '@/domain/statusColors'
 import { addTodo, moveTodo, overdueToToday } from '@/domain/todoRules'
-import type { Node, Sprint, Focus } from '@/domain/types'
+import type { Node, Sprint, Focus, SpaceRole } from '@/domain/types'
 import { toChanges, toFocusDto, toNodeDto, toSpace } from '@/domain/wire'
 import { logActivity } from './activity'
 import { iso, ME, spaces, sprints, today, users } from './seed/base'
@@ -118,6 +118,48 @@ export const mutationHandlers = [
     p.members = [...new Set(memberIds)]
     for (const c of channels) if (c.spaceId === p.id) c.members = [...p.members]
     return HttpResponse.json(toSpace(p))
+  }),
+
+  // 멤버 역할 (관리자 ↔ 멤버). 마지막 관리자는 멤버로 바꿀 수 없다 (서버와 같다)
+  http.patch<{ pid: string; uid: string }, { role: SpaceRole }>('/api/spaces/:pid/members/:uid', async ({ params, request }) => {
+    await wait()
+    const p = spaceOf(params.pid), { role } = await request.json()
+    if (!p || !p.members.includes(params.uid)) return bad('없는 멤버', 404)
+    const roles = Object.fromEntries(toSpace(p).members.map((m) => [m.userId, m.role])) as Record<string, SpaceRole>
+    roles[params.uid] = role
+    if (!Object.values(roles).includes('MANAGER')) return bad('스페이스에는 관리자가 한 명 이상 있어야 합니다')
+    p.roles = roles
+    return HttpResponse.json(toSpace(p))
+  }),
+  // 보관(읽기 전용) · 보관 해제
+  ...(['put', 'delete'] as const).map((m) => http[m]<{ pid: string }>('/api/spaces/:pid/archive', async ({ params }) => {
+    await wait()
+    const p = spaceOf(params.pid)
+    if (!p) return bad('없는 스페이스', 404)
+    p.archived = m === 'put'
+    return HttpResponse.json(toSpace(p))
+  })),
+  // 노드 삭제(소프트 삭제: 하위는 한 단계 위로) · 휴지통 · 되살리기 (상위가 지워졌으면 루트 노드로)
+  http.delete<{ id: string }>('/api/nodes/:id', async ({ params }) => {
+    await wait()
+    const node = nodeById(params.id)
+    if (!node || node.deleted) return bad('없는 노드', 404)
+    const kids = store.nodes.filter((n) => n.parentId === node.id && !n.deleted).map((n) => ({ ...n, parentId: node.parentId }))
+    save([{ ...node, deleted: true }, ...kids])
+    return HttpResponse.json(toChanges({ updated: [{ ...node, deleted: true }, ...kids], reopened: [] }))
+  }),
+  http.get<{ sid: string }>('/api/spaces/:sid/nodes/deleted', async ({ params }) => {
+    await wait()
+    return HttpResponse.json(store.nodes.filter((n) => n.spaceId === params.sid && n.deleted).map(toNodeDto))
+  }),
+  http.post<{ id: string }>('/api/nodes/:id/restore', async ({ params }) => {
+    await wait()
+    const node = nodeById(params.id)
+    if (!node?.deleted) return bad('되살릴 노드가 없습니다', 404)
+    const parentAlive = !!node.parentId && !!store.nodes.find((n) => n.id === node.parentId && !n.deleted)
+    const back = { ...node, deleted: false, parentId: parentAlive ? node.parentId : null }
+    save([back])
+    return HttpResponse.json(toChanges({ updated: [back], reopened: [] }))
   }),
 
   // 스테이지 추가(맨 뒤) · 수정(이름·색·완료·자리) · 삭제. 서버와 같은 규칙: 완료 스테이지는 하나, 지운 스테이지의 노드는 첫 스테이지로

@@ -26,5 +26,9 @@ export function avatarText(name: string, size = 24) {
   return size < 20 ? text.slice(0, 1) : text
 }
 
-/** 이름 + 태그 (선택 목록·툴팁용). '이서연 #선임 #프론트엔드' */
-export const nameWithTags = (user: Pick<User, 'name' | 'tags'>, max = MAX_SHOWN_TAGS) => [user.name, tagText(user, max)].filter(Boolean).join(' ')
+/** 이름 뒤 "(퇴사)". 목록에 없는 계정(unknown)은 이름이 이미 "알 수 없는 사용자"라 붙이지 않는다 */
+export const userName = (user: Pick<User, 'name' | 'active' | 'unknown'>) => (user.active === false && !user.unknown ? `${user.name} (퇴사)` : user.name)
+
+/** 이름 + 태그 (선택 목록·툴팁용). '이서연 #선임 #프론트엔드', 퇴사자는 '이서연 (퇴사) #선임' */
+export const nameWithTags = (user: Pick<User, 'name' | 'tags' | 'active' | 'unknown'>, max = MAX_SHOWN_TAGS) =>
+  [userName(user), tagText(user, max)].filter(Boolean).join(' ')

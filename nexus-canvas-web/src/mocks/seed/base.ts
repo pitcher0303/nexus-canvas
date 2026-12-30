@@ -16,6 +16,8 @@ export const users: User[] = [
   { id: 'u5', loginId: 'dohyun', name: '정도현', role: 'user', color: '#0891b2', tags: ['포털', 'PM', '기획', '결재'] },
   // 동명이인 예시: 태그로 구분
   { id: 'u6', loginId: 'seoyeon2', name: '이서연', role: 'user', color: '#7c3aed', tags: ['모바일 결재', '신입'] },
+  // 퇴사자 예시: 목록·옛 기록에는 "(퇴사)"로 보이고 고르는 목록에서는 빠진다
+  { id: 'u7', loginId: 'minjae', name: '한민재', role: 'user', color: '#64748b', tags: ['QA'], active: false },
 ]
 
 const basic = (): Stage[] => [{ id: 'todo', name: '할 일' }, { id: 'doing', name: '진행 중' }, { id: 'done', name: '완료', done: true }]

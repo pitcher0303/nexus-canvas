@@ -30,7 +30,7 @@ export function useNodeActions() {
     if (reopened.length) toast(`상위 노드 ${reopened.map((n) => n.key).join(', ')}이(가) 다시 열렸어요`, { kind: 'warn' })
   }
   /** 노드 쓰기 요청. 서버는 바뀐 노드 전부를 { created, updated, reopened }로 돌려준다 */
-  const changes = (method: 'POST' | 'PATCH' | 'PUT', path: string, body?: unknown) => send<NodeChangesDto>(method, path, body).then(fromChanges)
+  const changes = (method: 'POST' | 'PATCH' | 'PUT' | 'DELETE', path: string, body?: unknown) => send<NodeChangesDto>(method, path, body).then(fromChanges)
   const run = (pid: string, changed: Node[], request: () => Promise<NodeChanges>) =>
     optimistic(qc, [qk.nodes(pid)], () => patchNodes(qc, changed), request, (res) => patchNodes(qc, res.updated))
 
@@ -99,6 +99,32 @@ export function useNodeActions() {
     }
   }
 
+  /** 삭제 (소프트 삭제). 하위는 한 단계 위로 올라간다. 되돌리기 = 되살리기 */
+  async function remove(id: string) {
+    const c = await ctx(id)
+    if (!c) return
+    try {
+      const res = await changes('DELETE', `/nodes/${id}`)
+      qc.setQueryData<Node[]>(qk.nodes(c.p.id), (old) => old?.filter((n) => n.id !== id))
+      patchNodes(qc, res.updated.filter((n) => n.id !== id && !n.deleted))
+      void qc.invalidateQueries({ queryKey: qk.deletedNodes(c.p.id) })
+      const peek = useUiStore.getState().peek
+      if (peek?.kind === 'node' && peek.id === id) useUiStore.getState().closePeek()
+      toast(`${c.node.key} ${c.node.title} 노드를 삭제했어요 (휴지통에서 1개월 동안 되살릴 수 있어요)`, { action: { label: '되돌리기', run: () => void restore(id, c.p.id) } })
+    } catch (e) { toast(errorText(e, '노드를 삭제하지 못했어요'), { kind: 'warn' }) }
+  }
+
+  /** 되살리기. 원래 상위가 남아 있으면 그 아래 원래 자리로, 아니면 루트 노드로 */
+  async function restore(id: string, spaceId: string) {
+    try {
+      const res = await changes('POST', `/nodes/${id}/restore`)
+      patchNodes(qc, res.updated)
+      void qc.invalidateQueries({ queryKey: qk.deletedNodes(spaceId) })
+      const back = res.updated.find((n) => n.id === id)
+      toast(`${back?.key ?? '노드'}을(를) 되살렸어요`, { kind: 'ok' })
+    } catch (e) { toast(errorText(e, '노드를 되살리지 못했어요'), { kind: 'warn' }) }
+  }
+
   const ui = useUiStore.getState
   const parentOf = (id: string) => qc.getQueriesData<Node[]>({ queryKey: ['spaces'] })
     .flatMap(([, d]) => d ?? []).find((n) => n.id === id)?.parentId ?? null
@@ -106,7 +132,7 @@ export function useNodeActions() {
   return {
     open: (id: string) => ui().openPeek({ kind: 'node', id }),
     openThread,
-    setStage, toggleDone, update, setPeriod, move, create,
+    setStage, toggleDone, update, setPeriod, move, create, remove, restore,
     editPeriod: (id: string) => openDialog('nodePeriod', id),
     addTodo: (id: string, title: string) => openDialog('todoAdd', { title, nodeIds: [id] }),
     addChild: (id: string) => openDialog('nodeCreate', { parentId: id }),

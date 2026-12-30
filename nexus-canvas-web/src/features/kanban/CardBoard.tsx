@@ -6,6 +6,7 @@ import { cx } from '@/design/cx'
 import { isDone, rootOf } from '@/domain/nodeRules'
 import type { Node, Space } from '@/domain/types'
 import { elementAt, usePointerDrag } from '@/hooks/usePointerDrag'
+import { presenceDragEnd, presenceDragStart } from '@/shared/presenceSignal'
 import { useUiStore } from '@/stores/ui'
 import { FamilyLines, type FamilyLink } from './FamilyLines'
 import { scrollToCard } from './kanbanFilter'
@@ -51,6 +52,9 @@ export function CardBoard({ space, nodes, roots, mode, lanes, lines, onDrop, scr
       onDrop(id, target.data.col, target.data.lane)
       requestAnimationFrame(() => scrollToCard(id, false))
     },
+    // 끄는 동안 다른 사람 화면에 "이동 중"
+    onStart: (id) => presenceDragStart(space.id, id),
+    onEnd: (id) => presenceDragEnd(id),
   })
   const shown = new Set(lanes.flatMap((l) => l.columns.flatMap((c) => c.nodes.map((n) => n.id))))
   const links: FamilyLink[] = !lines || mode !== 'all' ? [] : nodes
