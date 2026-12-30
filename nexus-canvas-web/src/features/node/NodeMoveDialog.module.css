@@ -1,0 +1,13 @@
+.lead { margin: 0 0 12px; font-size: 13px; line-height: 1.5; }
+.lead > b { font: 700 12px var(--mono); color: var(--pri); }
+.list { margin-top: 8px; max-height: 300px; overflow: auto; border: 1px solid var(--line); border-radius: var(--r); padding: 4px; }
+.opt { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 7px; cursor: pointer; font-size: 13px; outline: none; }
+.opt:hover, .opt:focus-visible { background: #f4f4fe; }
+.opt > b { font: 700 11.5px var(--mono); color: var(--pri); white-space: nowrap; }
+.opt > small { flex: none; color: var(--muted); font-size: 11px; }
+.title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mark { width: 16px; height: 16px; border: 1.5px solid #c5c9d8; border-radius: 50%; display: inline-grid; place-items: center; flex-shrink: 0; color: #fff; }
+.on .mark { background: var(--pri); border-color: var(--pri); }
+.off { opacity: .4; cursor: not-allowed; }
+.off:hover { background: none; }
+.empty { margin: 12px 0; text-align: center; font-size: 12.5px; color: var(--muted); }

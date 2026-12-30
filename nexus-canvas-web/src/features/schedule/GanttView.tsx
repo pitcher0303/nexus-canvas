@@ -102,7 +102,7 @@ export function GanttView({ space, nodes, sprints }: { space: Space; nodes: Node
     else void actions.setPeriod(n.id, n.start && shiftDay(n.start, d), n.due && shiftDay(n.due, d), true)
   }, (id) => descendantsOf(nodes, id).map((k) => k.id))
 
-  // 왼쪽 행 끌기: 놓은 행 위/아래로. 다른 상위의 행이면 그 상위 아래로 (자기 하위 안은 금지)
+  // 왼쪽 행 끌기: 놓은 행 위/아래로. 다른 상위의 행이면 그 상위 아래로 (자기 하위 안은 금지). 상위만 바꿀 때는 우클릭 "상위 노드 바꾸기"
   const rowDrag = usePointerDrag<string, { id: string; after: boolean }>({
     scroller: () => wrap.current,
     findTarget: (px, py, moved) => {
@@ -247,7 +247,7 @@ export function GanttView({ space, nodes, sprints }: { space: Space; nodes: Node
           <button type="button" className={s.addRoot} onClick={() => actions.addRoot(undefined, space.id)}><Plus size={14} />새 루트 노드</button>
         </div>
       </div>
-      <p className={s.hint}>💡 막대를 끌면 일정 이동(하위 함께) · 오른쪽 끝을 끌면 마감 변경 · 더블클릭 = 기간 편집 · 왼쪽 행을 끌면 순서·상위 변경 · 빈 곳 우클릭 = 그날 시작하는 새 노드 · 스프린트 띠 우클릭 = 스프린트 편집</p>
+      <p className={s.hint}>💡 막대를 끌면 일정 이동(하위 함께) · 오른쪽 끝을 끌면 마감 변경 · 더블클릭 = 기간 편집 · 왼쪽 행을 끌면 순서·상위 변경 · 우클릭 = 상위 노드 바꾸기 · 빈 곳 우클릭 = 그날 시작하는 새 노드 · 스프린트 띠 우클릭 = 스프린트 편집</p>
     </div>
   )
 }

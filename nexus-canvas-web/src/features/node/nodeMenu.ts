@@ -1,5 +1,5 @@
 // NodeContextMenu 항목 (docs/nexus-canvas-web/old/react-spec/04-node.md). 노드가 보이는 모든 곳이 같은 메뉴를 쓴다
-import { ArrowDownToLine, ArrowUpToLine, CalendarRange, CircleCheck, Copy, CornerDownRight, ExternalLink, FolderTree, ListPlus, MessagesSquare, Pin, PinOff, RotateCcw, Trash2 } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpToLine, CalendarRange, CircleCheck, Copy, CornerDownRight, ExternalLink, FolderTree, ListPlus, MessagesSquare, Move, Pin, PinOff, RotateCcw, Trash2 } from 'lucide-react'
 import type { Node, Space } from '@/domain/types'
 import { isDone, rootOf } from '@/domain/nodeRules'
 import type { MenuItem } from '@/shared/contextMenu'
@@ -24,6 +24,7 @@ export function nodeMenuItems(a: NodeActions, node: Node, space: Space, nodes: N
     { icon: CornerDownRight, label: '하위 노드 추가', run: () => a.addChild(node.id) },
     { icon: ArrowUpToLine, label: '위에 노드 추가', run: () => a.addSibling(node.id, false) },
     { icon: ArrowDownToLine, label: '아래에 노드 추가', run: () => a.addSibling(node.id, true) },
+    { icon: Move, label: '상위 노드 바꾸기…', run: () => a.openMove(node.id) },
     { icon: FolderTree, label: '새 상위 노드로 묶기', run: () => a.wrapInParent(node.id) },
     // 삭제: 하위는 한 단계 위로 올라간다. 되돌리기 토스트와 스페이스 휴지통에서 되살린다 (1개월 뒤 영구 삭제)
     ...(space.archived ? [] : ['separator' as const, { icon: Trash2, label: '노드 삭제', danger: true, run: () => void a.remove(node.id) }]),

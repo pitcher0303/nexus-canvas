@@ -1,7 +1,7 @@
 // 가짜 API 쓰기 경로. 규칙은 domain/*Rules.ts 를 그대로 쓴다 (실제 서버도 같은 규칙)
 import { http, HttpResponse, delay } from 'msw'
 import { addDays, differenceInCalendarDays, format, parseISO } from 'date-fns'
-import { createNode, isDone, merge, moveNode, setPeriod, setStage, sprintOf, wrapInParent, type NewNodeInput } from '@/domain/nodeRules'
+import { createNode, isDone, merge, moveInto, moveNode, setPeriod, setStage, sprintOf, wrapInParent, type NewNodeInput } from '@/domain/nodeRules'
 import { STATUS_COLORS } from '@/domain/statusColors'
 import { addTodo, moveTodo, overdueToToday } from '@/domain/todoRules'
 import type { Node, Sprint, Focus, SpaceRole } from '@/domain/types'
@@ -71,10 +71,11 @@ export const mutationHandlers = [
     save(res.updated)
     return HttpResponse.json(toChanges({ ...res, created: [res.created] }), { status: 201 })
   }),
-  http.post<{ id: string }, { targetId: string; after: boolean }>('/api/nodes/:id/move', async ({ params, request }) => {
+  http.post<{ id: string }, { targetId: string; after?: boolean; inside?: boolean }>('/api/nodes/:id/move', async ({ params, request }) => {
     await wait()
-    const { targetId, after } = await request.json(), node = nodeById(params.id)
-    const res = node && moveNode(store.nodes, spaceOf(node.spaceId)!, params.id, targetId, after)
+    const { targetId, after, inside } = await request.json(), node = nodeById(params.id)
+    const space = node && spaceOf(node.spaceId)!
+    const res = node && space && (inside ? moveInto(store.nodes, space, params.id, targetId) : moveNode(store.nodes, space, params.id, targetId, after !== false))
     if (!res) return bad('옮길 수 없는 위치입니다')
     save(res.updated)
     return HttpResponse.json(toChanges(res))
