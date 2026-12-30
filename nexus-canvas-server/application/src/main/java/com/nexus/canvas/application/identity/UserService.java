@@ -39,10 +39,10 @@ public class UserService {
         return userRepository.findByLoginId(loginId).map(UserView::of);
     }
 
-    /// 활성 사용자 전체 (멘션·담당자·초대 목록). 비활성(퇴사)은 뺀다. 이름순.
-    public List<UserView> getActiveUsers() {
+    /// 사용자 전체 (이름순). 비활성(퇴사)도 넣는다: 옛 메시지·담당 노드에 이름을 보여야 하므로.
+    /// 멘션·담당자·초대처럼 고르는 목록에서는 웹이 비활성을 뺀다.
+    public List<UserView> getUsers() {
         return userRepository.findAll().stream()
-                .filter(User::isActive)
                 .map(UserView::of)
                 .sorted(Comparator.comparing(UserView::name))
                 .toList();

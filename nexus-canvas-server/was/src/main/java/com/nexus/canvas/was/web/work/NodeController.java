@@ -105,7 +105,7 @@ public class NodeController {
     NodeChangesResponse wrap(@NexusUserPrincipal NexusUser me, @PathVariable String id,
                              @RequestBody WrapRequest request) {
         return NodeChangesResponse.from(commands.wrap(me.userId(), new NodeId(id), request.title(),
-                request.assigneeId() == null ? null : new UserId(request.assigneeId())));
+                request.assigneeId() == null ? null : new UserId(request.assigneeId()), request.desc()));
     }
 
     @DeleteMapping("/nodes/{id}")

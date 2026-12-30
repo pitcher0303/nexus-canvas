@@ -45,10 +45,20 @@ public class AuthService {
         return UserView.of(account.user());
     }
 
-    /// 누구나 가입한다. 이메일은 필수이고 검증하지 않는다. 맨 처음 가입한 계정은 SYSTEM_ADMIN이 된다.
+    /// 누구나 가입한다. 이메일은 필수이고 검증하지 않는다.
+    /// 사용자가 한 명도 없을 때는 가입할 수 없다 (처음 관리자 계정은 설정 코드가 있는 [SetupService]로만 만든다).
     public UserView register(Register command) {
+        return registerWithPassword(command, false);
+    }
+
+    /// 맨 처음 관리자(SYSTEM_ADMIN) 계정을 만든다. 설정 코드 확인은 [SetupService]가 한다.
+    UserView registerFirstAdmin(Register command) {
+        return registerWithPassword(command, true);
+    }
+
+    private UserView registerWithPassword(Register command, boolean firstAdmin) {
         String password = requirePassword(command.password());
-        User user = newUser(command.loginId(), command.email(), command.name());
+        User user = newUser(command.loginId(), command.email(), command.name(), firstAdmin);
         UserCredential credential = UserCredential.withPassword(user.getId(), passwordEncoder.encode(password));
         credential.recordLogin(now());
         userRepository.save(user);
@@ -73,7 +83,7 @@ public class AuthService {
 
     /// 선택 화면의 "새 계정 만들기". 이름·이메일은 공급자 값을 채워 보낸 것이고, 로그인 아이디는 사용자가 정한다.
     public UserView registerWithIdentity(String issuer, String subject, String loginId, String email, String name) {
-        User user = newUser(loginId, email, name);
+        User user = newUser(loginId, email, name, false);
         UserCredential credential = UserCredential.withIdentity(user.getId(), issuer, subject, now());
         credential.recordLogin(now());
         userRepository.save(user);
@@ -126,14 +136,20 @@ public class AuthService {
         }
     }
 
-    /// 새 사용자를 만든다 (저장은 호출한 쪽). 사용자가 한 명도 없으면 SYSTEM_ADMIN으로 정한다.
-    private User newUser(String loginIdText, String email, String name) {
+    /// 새 사용자를 만든다 (저장은 호출한 쪽). firstAdmin이면 사용자가 한 명도 없을 때만 되고 SYSTEM_ADMIN으로 정한다.
+    /// 아니면 사용자가 이미 있을 때만 된다 (설정 전에 아무나 가입해 관리자가 되는 것을 막는다).
+    private User newUser(String loginIdText, String email, String name, boolean firstAdmin) {
+        boolean empty = userRepository.count() == 0;
+        if (firstAdmin != empty) {
+            throw new DomainException.Conflict(empty
+                    ? "처음 관리자 계정을 먼저 만들어야 합니다" : "이미 관리자 계정이 있습니다");
+        }
         LoginId loginId = new LoginId(loginIdText);
         if (userRepository.existsByLoginId(loginId)) {
             throw new DomainException.Conflict("이미 사용 중인 아이디입니다");
         }
         User user = User.register(loginId, email, name);
-        if (userRepository.count() == 0) {
+        if (firstAdmin) {
             user.designateSystemAdmin();
         }
         return user;

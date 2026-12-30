@@ -15,4 +15,7 @@ interface SpacePreferenceJpaRepository extends JpaRepository<SpacePreference, Sp
 
     @Query("select p from SpacePreference p where p.userId.value = :userId")
     List<SpacePreference> findAllByUser(@Param("userId") String userId);
+
+    @Query("select p from SpacePreference p where p.spaceId.value = :spaceId and p.pinned = true")
+    List<SpacePreference> findPinnedBySpace(@Param("spaceId") String spaceId);
 }

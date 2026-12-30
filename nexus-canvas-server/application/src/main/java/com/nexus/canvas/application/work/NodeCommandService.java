@@ -129,11 +129,11 @@ public class NodeCommandService {
     }
 
     /// `id` 자리에 새 상위 노드를 만들고 `id`를 그 아래로 옮긴다. 새 노드는 첫 스테이지에서 시작한다.
-    public NodeChanges wrap(UserId actor, NodeId id, String title, UserId assigneeId) {
+    public NodeChanges wrap(UserId actor, NodeId id, String title, UserId assigneeId, String desc) {
         Context context = writable(actor, id, false);
         Space space = context.space();
         requireActiveUser(assigneeId);
-        NodeDraft draft = new NodeDraft(space.getId(), null, title, "", firstStage(space), assigneeId,
+        NodeDraft draft = new NodeDraft(space.getId(), null, title, desc == null ? "" : desc, firstStage(space), assigneeId,
                 null, null, null);
         NodeSequence sequence = nodeRepository.lockSequence(space.getId());
         NodeGraphChange change = NodeGraph.wrap(space, context.active(), id, draft, sequence.next(),

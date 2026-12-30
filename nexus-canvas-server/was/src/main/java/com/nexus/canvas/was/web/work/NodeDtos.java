@@ -36,7 +36,8 @@ public final class NodeDtos {
     public record MoveRequest(String targetId, Boolean after) {
     }
 
-    public record WrapRequest(String title, String assigneeId) {
+    /// `desc`: 새 상위 노드의 설명 (마크다운, 없으면 빈 값)
+    public record WrapRequest(String title, String assigneeId, String desc) {
     }
 
     public record CommentRequest(String text) {

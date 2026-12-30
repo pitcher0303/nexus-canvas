@@ -34,9 +34,9 @@ public class UserController {
         return UserResponse.from(user);
     }
 
-    /// 활성 사용자 전체 (이름순). 로그인한 사람이면 누구나 읽는다.
+    /// 사용자 전체 (이름순, 퇴사자는 `active: false`). 로그인한 사람이면 누구나 읽는다.
     @GetMapping("/users")
     List<UserResponse> list(@NexusUserPrincipal NexusUser me) {
-        return users.getActiveUsers().stream().map(UserResponse::from).toList();
+        return users.getUsers().stream().map(UserResponse::from).toList();
     }
 }
