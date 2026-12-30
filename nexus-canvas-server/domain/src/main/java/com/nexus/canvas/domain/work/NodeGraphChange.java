@@ -12,7 +12,7 @@ import java.util.List;
 /// - completed: 열린 상태에서 완료가 된 노드
 /// - deleted: 삭제한 노드, restored: 되살린 노드
 /// - events: 일어난 일 ([NodeEvent]). 서비스가 저장한 뒤 이 목록을 그대로 발행한다 (노드 활동 기록 등)
-public record TreeChange(
+public record NodeGraphChange(
         List<Node> updated,
         List<Node> created,
         List<Node> reopened,
@@ -21,8 +21,8 @@ public record TreeChange(
         List<Node> restored,
         List<NodeEvent> events) {
 
-    public static TreeChange none() {
-        return new TreeChange(List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
+    public static NodeGraphChange none() {
+        return new NodeGraphChange(List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
     }
 
     public boolean isEmpty() {

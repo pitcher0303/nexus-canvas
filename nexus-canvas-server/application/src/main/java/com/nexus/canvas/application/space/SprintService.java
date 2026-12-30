@@ -13,9 +13,9 @@ import com.nexus.canvas.domain.space.SprintId;
 import com.nexus.canvas.domain.space.SprintRepository;
 import com.nexus.canvas.domain.work.Node;
 import com.nexus.canvas.domain.work.NodeRepository;
-import com.nexus.canvas.domain.work.NodeTree;
+import com.nexus.canvas.domain.work.NodeGraph;
 import com.nexus.canvas.domain.work.SprintRemovalMode;
-import com.nexus.canvas.domain.work.TreeChange;
+import com.nexus.canvas.domain.work.NodeGraphChange;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Comparator;
@@ -79,7 +79,7 @@ public class SprintService {
         if (mode != SprintRemovalMode.KEEP) {
             nodeRepository.lockSequence(space.getId());
             List<Node> active = nodeRepository.findAllActiveBySpace(space.getId());
-            TreeChange change = NodeTree.applySprintRemoval(space, active, sprint,
+            NodeGraphChange change = NodeGraph.applySprintRemoval(space, active, sprint,
                     sprintRepository.findAllBySpace(space.getId()), mode, actor, clock.instant());
             nodeRepository.saveAll(change.updated());
             eventPublisher.publishEvent(NodesChanged.of(space.getId(), actor, change.updated()));

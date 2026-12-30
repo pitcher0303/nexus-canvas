@@ -27,22 +27,22 @@ import java.util.OptionalDouble;
 ///   저장과 이벤트 발행은 서비스가 한다. actor(누가)와 at(언제)은 이벤트에 붙는다.
 /// - 호출하기 전에 서비스가 스페이스의 NodeSequence 행을 잠가야 한다 (트리 쓰기를 줄 세운다).
 /// - 보관된 스페이스는 거부한다. 담당자가 활성 사용자인지는 identity 쪽이므로 서비스가 확인한다.
-public final class NodeTree {
+public final class NodeGraph {
 
     /// 형제 사이에 넣을 때 기준 노드. after가 true면 그 노드 뒤, false면 앞.
     public record Near(NodeId id, boolean after) {
     }
 
-    private NodeTree() {
+    private NodeGraph() {
     }
 
     /// 노드를 만든다. draft의 spaceId는 쓰지 않고 space를 따른다. 담당자는 스페이스 멤버, 스테이지는
     /// 그 스페이스의 것이어야 한다. 기간이 없으면 기준 노드(near 또는 상위)의 기간을 물려받는다.
     /// 새 노드가 완료 상태가 아니면 완료된 상위 체인을 다시 연다. near가 없으면 맨 뒤에 둔다.
-    public static TreeChange create(Space space, List<Node> nodes, NodeDraft draft, int number, Near near,
-                                    UserId actor, Instant at) {
+    public static NodeGraphChange create(Space space, List<Node> nodes, NodeDraft draft, int number, Near near,
+                                         UserId actor, Instant at) {
         requireWritable(space);
-        NodeForest forest = new NodeForest(space.getId(), nodes);
+        NodeTracer forest = new NodeTracer(space.getId(), nodes);
         Node parent = draft.parentId() == null ? null : forest.require(draft.parentId());
         Node nearNode = near == null ? null : forest.require(near.id());
         Guard.check(nearNode == null || Objects.equals(nearNode.getParentId(), draft.parentId()),
@@ -62,15 +62,15 @@ public final class NodeTree {
 
     /// 스테이지를 바꾼다. 완료가 아닌 스테이지로 가면 완료된 상위 체인을 다시 연다.
     /// 같은 스테이지면 아무것도 바꾸지 않는다.
-    public static TreeChange changeStage(Space space, List<Node> nodes, NodeId id, StageId stageId,
-                                         UserId actor, Instant at) {
+    public static NodeGraphChange changeStage(Space space, List<Node> nodes, NodeId id, StageId stageId,
+                                              UserId actor, Instant at) {
         requireWritable(space);
-        NodeForest forest = new NodeForest(space.getId(), nodes);
+        NodeTracer forest = new NodeTracer(space.getId(), nodes);
         Node node = forest.require(id);
         boolean nowDone = space.findStage(stageId)
                 .orElseThrow(() -> new DomainException.NotFound("스테이지를 찾을 수 없습니다")).isDone();
         if (node.getStageId().equals(stageId)) {
-            return TreeChange.none();
+            return NodeGraphChange.none();
         }
         boolean wasDone = isDone(space, node);
         StageId from = node.getStageId();
@@ -90,14 +90,14 @@ public final class NodeTree {
     }
 
     /// 담당자를 바꾼다. 스페이스 멤버만 담당자가 될 수 있다. 같은 담당자면 아무것도 바꾸지 않는다.
-    public static TreeChange assign(Space space, Node node, UserId assigneeId, UserId actor, Instant at) {
+    public static NodeGraphChange assign(Space space, Node node, UserId assigneeId, UserId actor, Instant at) {
         requireWritable(space);
         Guard.required(node, "노드가 필요합니다");
         Guard.check(node.getSpaceId().equals(space.getId()), "다른 스페이스의 노드입니다");
         Guard.check(!node.isDeleted(), "삭제된 노드는 바꿀 수 없습니다");
         requireMember(space, assigneeId);
         if (node.getAssigneeId().equals(assigneeId)) {
-            return TreeChange.none();
+            return NodeGraphChange.none();
         }
         UserId from = node.getAssigneeId();
         node.assign(assigneeId);
@@ -109,11 +109,11 @@ public final class NodeTree {
     /// 기간을 바꾼다 (시작이 마감보다 늦으면 마감을 시작에 맞춘다).
     /// withChildren이면 시작일이 움직인 날 수만큼 하위 전체도 옮긴다.
     /// 시작이 없었거나 없어지면 하위는 옮기지 않는다.
-    public static TreeChange changePeriod(Space space, List<Node> nodes, NodeId id,
-                                          LocalDate start, LocalDate due, boolean withChildren,
-                                          UserId actor, Instant at) {
+    public static NodeGraphChange changePeriod(Space space, List<Node> nodes, NodeId id,
+                                               LocalDate start, LocalDate due, boolean withChildren,
+                                               UserId actor, Instant at) {
         requireWritable(space);
-        NodeForest forest = new NodeForest(space.getId(), nodes);
+        NodeTracer forest = new NodeTracer(space.getId(), nodes);
         Node node = forest.require(id);
         LocalDate oldStart = node.getPeriod().start();
         NodePeriod next = new NodePeriod(start, due);
@@ -134,10 +134,10 @@ public final class NodeTree {
 
     /// 옮긴다: moved를 target 앞/뒤로. 상위가 다르면 target의 상위 아래로 간다.
     /// 자기 하위로는 옮길 수 없다(400). 상위가 바뀌고 옮긴 노드가 열려 있으면 새 상위 체인을 다시 연다.
-    public static TreeChange move(Space space, List<Node> nodes, NodeId movedId, NodeId targetId, boolean after,
-                                  UserId actor, Instant at) {
+    public static NodeGraphChange move(Space space, List<Node> nodes, NodeId movedId, NodeId targetId, boolean after,
+                                       UserId actor, Instant at) {
         requireWritable(space);
-        NodeForest forest = new NodeForest(space.getId(), nodes);
+        NodeTracer forest = new NodeTracer(space.getId(), nodes);
         Node moved = forest.require(movedId);
         Node target = forest.require(targetId);
         Guard.check(moved != target, "자기 자신 옆으로는 옮길 수 없습니다");
@@ -157,10 +157,10 @@ public final class NodeTree {
     /// 새 상위로 묶는다: id 자리에 새 노드를 만들고 id를 그 아래로 옮긴다.
     /// 새 노드는 id의 기간을 물려받고(draft에 기간이 없으면), id가 있던 순서 키를 그대로 쓴다.
     /// draft의 spaceId·parentId는 쓰지 않는다.
-    public static TreeChange wrap(Space space, List<Node> nodes, NodeId id, NodeDraft draft, int number,
-                                  UserId actor, Instant at) {
+    public static NodeGraphChange wrap(Space space, List<Node> nodes, NodeId id, NodeDraft draft, int number,
+                                       UserId actor, Instant at) {
         requireWritable(space);
-        NodeForest forest = new NodeForest(space.getId(), nodes);
+        NodeTracer forest = new NodeTracer(space.getId(), nodes);
         Node node = forest.require(id);
         Node wrapper = newNode(space, draft, node.getParentId(), node.getPeriod(), number, node.getRank());
         forest.add(wrapper);
@@ -178,9 +178,9 @@ public final class NodeTree {
     /// (삭제한 노드가 루트 노드면 하위가 루트 노드가 된다). 열린 하위가 완료된 상위 밑으로
     /// 가면 상위 체인을 다시 연다. 삭제된 노드는 되살릴 때 쓰도록 상위와 순서 키를 그대로 둔다.
     /// 다른 형제의 키는 바뀌지 않는다 (올라온 하위만 바뀐다).
-    public static TreeChange delete(Space space, List<Node> nodes, NodeId id, UserId actor, Instant at) {
+    public static NodeGraphChange delete(Space space, List<Node> nodes, NodeId id, UserId actor, Instant at) {
         requireWritable(space);
-        NodeForest forest = new NodeForest(space.getId(), nodes);
+        NodeTracer forest = new NodeTracer(space.getId(), nodes);
         Node node = forest.require(id);
         NodeId parentId = node.getParentId();
         List<Node> siblings = new ArrayList<>(forest.siblings(parentId));
@@ -204,12 +204,12 @@ public final class NodeTree {
     /// 삭제 때 위로 올라간 하위는 다시 데려오지 않는다. 열린 상태면 상위 체인을 다시 연다.
     /// 그 사이 없어진 스테이지에 있던 노드는 첫 스테이지로 보낸다.
     /// activeNodes는 삭제되지 않은 노드 전부이고, deleted는 되살릴 노드다.
-    public static TreeChange restore(Space space, List<Node> activeNodes, Node deleted,
-                                     UserId actor, Instant at) {
+    public static NodeGraphChange restore(Space space, List<Node> activeNodes, Node deleted,
+                                          UserId actor, Instant at) {
         requireWritable(space);
         Guard.check(deleted.isDeleted(), "삭제된 노드가 아닙니다");
         Guard.check(deleted.getSpaceId().equals(space.getId()), "다른 스페이스의 노드입니다");
-        NodeForest forest = new NodeForest(space.getId(), activeNodes);
+        NodeTracer forest = new NodeTracer(space.getId(), activeNodes);
         NodeId originalParent = deleted.getParentId();
         boolean parentAlive = originalParent == null || forest.find(originalParent).isPresent();
         NodeId parentId = parentAlive ? originalParent : null;
@@ -247,22 +247,22 @@ public final class NodeTree {
     /// - `BACKLOG`: 기간(시작·마감)을 비운다.
     /// - `NEXT`: 다음 스프린트(같은 스페이스에서 시작일이 더 늦은 것 중 가장 빠른 것) 시작일로
     ///   길이를 유지하며 옮긴다 (하위는 따로 옮기지 않는다). 다음 스프린트가 없으면 그대로 둔다.
-    public static TreeChange applySprintRemoval(Space space, List<Node> nodes, Sprint removed,
-                                                List<Sprint> spaceSprints, SprintRemovalMode mode,
-                                                UserId actor, Instant at) {
+    public static NodeGraphChange applySprintRemoval(Space space, List<Node> nodes, Sprint removed,
+                                                     List<Sprint> spaceSprints, SprintRemovalMode mode,
+                                                     UserId actor, Instant at) {
         requireWritable(space);
         Guard.required(removed, "삭제할 스프린트가 필요합니다");
         Guard.check(removed.getSpaceId().equals(space.getId()), "다른 스페이스의 스프린트입니다");
         Guard.required(mode, "처리 방식이 필요합니다");
-        new NodeForest(space.getId(), nodes);
+        new NodeTracer(space.getId(), nodes);
         if (mode == SprintRemovalMode.KEEP) {
-            return TreeChange.none();
+            return NodeGraphChange.none();
         }
         List<Node> affected = nodes.stream()
                 .filter(node -> sprintOf(List.of(removed), node).isPresent())
                 .toList();
         if (affected.isEmpty()) {
-            return TreeChange.none();
+            return NodeGraphChange.none();
         }
         ChangeSet changes = new ChangeSet(actor, at);
         if (mode == SprintRemovalMode.BACKLOG) {
@@ -279,7 +279,7 @@ public final class NodeTree {
                         && s.getPeriod().start().isAfter(removedStart))
                 .min(Comparator.comparing(s -> s.getPeriod().start()));
         if (next.isEmpty()) {
-            return TreeChange.none();
+            return NodeGraphChange.none();
         }
         LocalDate nextStart = next.get().getPeriod().start();
         for (Node node : affected) {
@@ -295,7 +295,7 @@ public final class NodeTree {
 
     /// 진행률 0~1. 하위가 없으면 비어 있다 (그리지 않음). 저장하지 않고 조회 때 계산한다.
     public static OptionalDouble progressOf(Space space, List<Node> nodes, NodeId id) {
-        List<Node> all = new NodeForest(space.getId(), nodes).descendants(id);
+        List<Node> all = new NodeTracer(space.getId(), nodes).descendants(id);
         if (all.isEmpty()) {
             return OptionalDouble.empty();
         }
@@ -342,7 +342,7 @@ public final class NodeTree {
     }
 
     /// 열린 상태가 된 node의 완료된 상위 체인을 모두 다시 연다 (첫 번째 다음의 미완료 스테이지로).
-    private static void reopenAncestors(Space space, NodeForest forest, Node node, ChangeSet changes) {
+    private static void reopenAncestors(Space space, NodeTracer forest, Node node, ChangeSet changes) {
         StageId to = space.reopenStage().getId();
         for (Node ancestor : forest.ancestors(node.getId())) {
             if (isDone(space, ancestor)) {
@@ -355,7 +355,7 @@ public final class NodeTree {
     }
 
     /// node를 target 앞/뒤(없으면 맨 뒤)로 넣는다. 바뀌는 것은 node의 순서 키 하나다.
-    private static void placeAmong(NodeForest forest, Node node, Node target, boolean after, ChangeSet changes) {
+    private static void placeAmong(NodeTracer forest, Node node, Node target, boolean after, ChangeSet changes) {
         List<Node> siblings = new ArrayList<>(forest.siblings(node.getParentId()));
         siblings.remove(node);
         int at = target == null ? -1 : siblings.indexOf(target);

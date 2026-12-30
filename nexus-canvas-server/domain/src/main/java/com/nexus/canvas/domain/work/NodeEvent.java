@@ -7,7 +7,7 @@ import com.nexus.canvas.domain.space.SpaceId;
 import com.nexus.canvas.domain.space.StageId;
 import java.time.Instant;
 
-/// 노드에서 일어난 일. 트리 변경은 NodeTree가 만들어 [TreeChange#events]에 담고 서비스가 발행한다.
+/// 노드에서 일어난 일. 트리 변경은 NodeTree가 만들어 [NodeGraphChange#events]에 담고 서비스가 발행한다.
 /// 첨부 변경(FileAttached 등)은 [NodeAttachment]·[NodeFileHidden]이 기록하고 저장할 때 Spring Data가 발행한다.
 /// actor는 그 일을 일으킨 사용자다 (규칙으로 다시 열린 상위 노드의 변경도 일으킨 사람의 이름으로 남는다).
 ///

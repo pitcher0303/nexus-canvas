@@ -16,11 +16,11 @@ import java.util.Set;
 
 /// 한 스페이스의 (삭제되지 않은) 노드를 상위·하위로 훑는 도구. NodeTree가 한 번 쓰고 버린다.
 /// 노드의 상위·순서 키는 바뀔 수 있으므로 형제·하위는 부를 때마다 지금 상태로 계산한다 (키 순, 같으면 id 순).
-final class NodeForest {
+final class NodeTracer {
 
     private final Map<NodeId, Node> byId = new HashMap<>();
 
-    NodeForest(SpaceId spaceId, Collection<Node> nodes) {
+    NodeTracer(SpaceId spaceId, Collection<Node> nodes) {
         for (Node node : nodes) {
             Guard.check(node.getSpaceId().equals(spaceId), "다른 스페이스의 노드가 섞여 있습니다");
             Guard.check(!node.isDeleted(), "삭제된 노드는 트리에 넣을 수 없습니다");

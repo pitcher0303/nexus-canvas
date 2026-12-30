@@ -21,8 +21,8 @@ import com.nexus.canvas.domain.space.StageId;
 import com.nexus.canvas.domain.work.Node;
 import com.nexus.canvas.domain.work.NodeEvent;
 import com.nexus.canvas.domain.work.NodeRepository;
-import com.nexus.canvas.domain.work.NodeTree;
-import com.nexus.canvas.domain.work.TreeChange;
+import com.nexus.canvas.domain.work.NodeGraph;
+import com.nexus.canvas.domain.work.NodeGraphChange;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -193,7 +193,7 @@ public class SpaceCommandService {
         Set<Node> updated = new LinkedHashSet<>();
         List<NodeEvent> events = new ArrayList<>();
         for (Node node : inStage) {
-            TreeChange change = NodeTree.changeStage(space, nodes, node.getId(), targetId, actor, now);
+            NodeGraphChange change = NodeGraph.changeStage(space, nodes, node.getId(), targetId, actor, now);
             updated.addAll(change.updated());
             events.addAll(change.events());
         }

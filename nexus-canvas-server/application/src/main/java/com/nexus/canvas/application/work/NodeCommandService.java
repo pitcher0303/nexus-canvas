@@ -19,10 +19,10 @@ import com.nexus.canvas.domain.work.NodeId;
 import com.nexus.canvas.domain.work.NodePeriod;
 import com.nexus.canvas.domain.work.NodeRepository;
 import com.nexus.canvas.domain.work.NodeSequence;
-import com.nexus.canvas.domain.work.NodeTree;
-import com.nexus.canvas.domain.work.NodeTree.Near;
+import com.nexus.canvas.domain.work.NodeGraph;
+import com.nexus.canvas.domain.work.NodeGraph.Near;
 import com.nexus.canvas.domain.work.Priority;
-import com.nexus.canvas.domain.work.TreeChange;
+import com.nexus.canvas.domain.work.NodeGraphChange;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -78,7 +78,7 @@ public class NodeCommandService {
         List<Node> active = nodeRepository.findAllActiveBySpace(space.getId());
         Near near = command.nearId() == null ? null : new Near(command.nearId(), command.nearAfter());
 
-        TreeChange change = NodeTree.create(space, active, draft, sequence.next(), near, actor, now);
+        NodeGraphChange change = NodeGraph.create(space, active, draft, sequence.next(), near, actor, now);
         return commit(actor, space, change, null);
     }
 
@@ -100,14 +100,14 @@ public class NodeCommandService {
             node.prioritize(command.priority());
             touched.add(node);
         }
-        TreeChange assigned = TreeChange.none();
+        NodeGraphChange assigned = NodeGraphChange.none();
         if (command.assigneeId() != null) {
             requireActiveUser(command.assigneeId());
-            assigned = NodeTree.assign(space, node, command.assigneeId(), actor, now);
+            assigned = NodeGraph.assign(space, node, command.assigneeId(), actor, now);
         }
-        TreeChange staged = TreeChange.none();
+        NodeGraphChange staged = NodeGraphChange.none();
         if (command.stageId() != null) {
-            staged = NodeTree.changeStage(space, context.active(), id, command.stageId(), actor, now);
+            staged = NodeGraph.changeStage(space, context.active(), id, command.stageId(), actor, now);
         }
         return commit(actor, space, combine(touched, assigned, staged), id);
     }
@@ -115,7 +115,7 @@ public class NodeCommandService {
     /// 기간을 바꾼다. `withChildren`이면 시작일이 움직인 날 수만큼 하위 전체도 옮긴다.
     public NodeChanges changePeriod(UserId actor, NodeId id, LocalDate start, LocalDate due, boolean withChildren) {
         Context context = writable(actor, id, false);
-        TreeChange change = NodeTree.changePeriod(context.space(), context.active(), id, start, due,
+        NodeGraphChange change = NodeGraph.changePeriod(context.space(), context.active(), id, start, due,
                 withChildren, actor, clock.instant());
         return commit(actor, context.space(), change, id);
     }
@@ -123,7 +123,7 @@ public class NodeCommandService {
     /// `targetId` 앞(`after` false)·뒤(true)로 옮긴다. 상위가 다르면 target의 상위 아래로 간다.
     public NodeChanges move(UserId actor, NodeId id, NodeId targetId, boolean after) {
         Context context = writable(actor, id, false);
-        TreeChange change = NodeTree.move(context.space(), context.active(), id, targetId, after,
+        NodeGraphChange change = NodeGraph.move(context.space(), context.active(), id, targetId, after,
                 actor, clock.instant());
         return commit(actor, context.space(), change, id);
     }
@@ -136,7 +136,7 @@ public class NodeCommandService {
         NodeDraft draft = new NodeDraft(space.getId(), null, title, "", firstStage(space), assigneeId,
                 null, null, null);
         NodeSequence sequence = nodeRepository.lockSequence(space.getId());
-        TreeChange change = NodeTree.wrap(space, context.active(), id, draft, sequence.next(),
+        NodeGraphChange change = NodeGraph.wrap(space, context.active(), id, draft, sequence.next(),
                 actor, clock.instant());
         return commit(actor, space, change, null);
     }
@@ -144,13 +144,13 @@ public class NodeCommandService {
     /// 소프트 삭제. 하위는 한 단계 위로 올라간다. 되살리기는 `restore`.
     public NodeChanges delete(UserId actor, NodeId id) {
         Context context = writable(actor, id, false);
-        TreeChange change = NodeTree.delete(context.space(), context.active(), id, actor, clock.instant());
+        NodeGraphChange change = NodeGraph.delete(context.space(), context.active(), id, actor, clock.instant());
         return commit(actor, context.space(), change, id);
     }
 
     public NodeChanges restore(UserId actor, NodeId id) {
         Context context = writable(actor, id, true);
-        TreeChange change = NodeTree.restore(context.space(), context.active(), context.node(),
+        NodeGraphChange change = NodeGraph.restore(context.space(), context.active(), context.node(),
                 actor, clock.instant());
         return commit(actor, context.space(), change, id);
     }
@@ -204,7 +204,7 @@ public class NodeCommandService {
     }
 
     /// 바뀐 노드를 저장하고 이벤트를 발행한 뒤 응답용으로 정리한다. `self`는 요청한 노드(reopened에서 뺀다).
-    private NodeChanges commit(UserId actor, Space space, TreeChange change, NodeId self) {
+    private NodeChanges commit(UserId actor, Space space, NodeGraphChange change, NodeId self) {
         nodeRepository.saveAll(change.updated());
         change.events().forEach(eventPublisher::publishEvent);
         eventPublisher.publishEvent(NodesChanged.of(space.getId(), actor, change.updated()));
@@ -212,7 +212,7 @@ public class NodeCommandService {
     }
 
     /// 여러 TreeChange와 직접 고친 노드를 하나로 합친다 (중복 없이, 바뀐 순서 유지).
-    private static TreeChange combine(Collection<Node> touched, TreeChange... changes) {
+    private static NodeGraphChange combine(Collection<Node> touched, NodeGraphChange... changes) {
         Set<Node> updated = new LinkedHashSet<>(touched);
         Set<Node> created = new LinkedHashSet<>();
         Set<Node> reopened = new LinkedHashSet<>();
@@ -220,7 +220,7 @@ public class NodeCommandService {
         Set<Node> deleted = new LinkedHashSet<>();
         Set<Node> restored = new LinkedHashSet<>();
         List<NodeEvent> events = new ArrayList<>();
-        for (TreeChange change : changes) {
+        for (NodeGraphChange change : changes) {
             updated.addAll(change.updated());
             created.addAll(change.created());
             reopened.addAll(change.reopened());
@@ -229,7 +229,7 @@ public class NodeCommandService {
             restored.addAll(change.restored());
             events.addAll(change.events());
         }
-        return new TreeChange(List.copyOf(updated), List.copyOf(created), List.copyOf(reopened),
+        return new NodeGraphChange(List.copyOf(updated), List.copyOf(created), List.copyOf(reopened),
                 List.copyOf(completed), List.copyOf(deleted), List.copyOf(restored), List.copyOf(events));
     }
 }

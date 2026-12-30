@@ -71,8 +71,8 @@ final class ChangeSet {
         events.add(new NodeEvent.Restored(node.getId(), node.getSpaceId(), actor, at));
     }
 
-    TreeChange build() {
-        return new TreeChange(List.copyOf(updated), List.copyOf(created), List.copyOf(reopened),
+    NodeGraphChange build() {
+        return new NodeGraphChange(List.copyOf(updated), List.copyOf(created), List.copyOf(reopened),
                 List.copyOf(completed), List.copyOf(deleted), List.copyOf(restored), List.copyOf(events));
     }
 }

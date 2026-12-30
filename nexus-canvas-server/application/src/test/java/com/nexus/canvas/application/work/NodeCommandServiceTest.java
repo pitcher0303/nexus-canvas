@@ -21,8 +21,8 @@ import com.nexus.canvas.domain.work.NodeActivityRepository;
 import com.nexus.canvas.domain.work.NodeDraft;
 import com.nexus.canvas.domain.work.NodeId;
 import com.nexus.canvas.domain.work.NodeRepository;
-import com.nexus.canvas.domain.work.NodeTree;
-import com.nexus.canvas.domain.work.NodeTree.Near;
+import com.nexus.canvas.domain.work.NodeGraph;
+import com.nexus.canvas.domain.work.NodeGraph.Near;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -62,7 +62,7 @@ class NodeCommandServiceTest {
         NodeDraft draft = new NodeDraft(space.getId(), null, "노드" + number, "",
                 space.firstStage().orElseThrow().getId(), member, null, null, null);
         Near near = existing.isEmpty() ? null : new Near(existing.getLast().getId(), true);
-        Node node = NodeTree.create(space, existing, draft, number, near, member, Instant.EPOCH)
+        Node node = NodeGraph.create(space, existing, draft, number, near, member, Instant.EPOCH)
                 .created().getFirst();
         existing.add(node);
         return node;
