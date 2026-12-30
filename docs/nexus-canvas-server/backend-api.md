@@ -36,7 +36,7 @@
 | Todo | id, ownerId, title, date, end(null = 하루), done, nodeIds[], memo?(마크다운), checklist?[{id, text, done}] |
 | Channel | id, type(`self`/`dm`/`group`/`channel`/`thread`), projectId(개인 대화는 null), name, members[], nodeId?(스레드), closed?(스레드 종료), unread(내 안 읽은 수), muted, hidden |
 | Message | id, channelId, userId(또는 `system`), at, text(마크다운), files[FileRef], replyTo(답장 원글 ID), fromThreadNodeId?(스레드에서 채널로 같이 보낸 답글), sharedFrom?{channelId, messageId, userId, at}(다른 방 메시지를 공유한 것), linkedNodeIds?(기존 노드에 연결. 서버가 계산), readBy |
-| FileRef | id, name, size, mime, url?(`/api/files/:id`), thumbUrl?(이미지만) |
+| FileRef | id, name, size, mime, url(`/api/files/:id`), thumbUrl?(`/api/files/:id/thumbnail`, 썸네일이 있을 때만). 서버 응답에서 `hasThumbnail`은 없어졌다 (메시지·노드 첨부·업로드가 모두 이 모양) |
 | NodeFile | file(FileRef), userId, at, source(`node` 직접 올림 / `chat` 대화에서 옴), messageId?, channelId? |
 | Activity | id, nodeId, userId(또는 `system`), at, kind(`system`/`comment`/`chat`), text, messageId?, channelId?, how?(kind가 `chat`일 때 `언급`/`스레드`/`연결`. 타입에 있는 `첨부`·`원본 메시지`는 아직 만들지 않는다) |
 | Notification | id, type(`mention`/`thread`/`node`/`assign`/`due`), text, at, read, target{kind(`room`/`thread`/`node`), id} |
@@ -284,11 +284,12 @@
 
 | 메서드 | 경로 | 요청 | 응답 | 규칙 |
 |---|---|---|---|---|
-| POST | `/files` | multipart `file` 하나 | FileRef (201) | 100MB 넘으면 413 (Spring multipart·앞단 프록시 제한도 100MB로). `url` = `/api/files/:id`. PNG·JPG·GIF·WebP 이미지만 `thumbUrl`(썸네일). SVG는 썸네일 없음(스크립트 위험). PPT·PDF 등은 썸네일 없이 확장자 아이콘 |
-| GET | `/files/:id` | | 파일 내용 | 로그인 세션으로 권한 확인(그 파일이 붙은 방·노드를 볼 수 있는 사람만). `?download`면 `Content-Disposition: attachment` |
+| POST | `/files` | multipart `file` 하나 | FileRef (201) | 100MB 넘으면 413 (Spring multipart·앞단 프록시 제한도 100MB로), 빈 파일은 400. `url` = `/api/files/:id`. PNG·JPG·GIF 이미지만 `thumbUrl`(`/api/files/:id/thumbnail`, 긴 변 320px PNG). **WebP는 JDK가 읽지 못해 썸네일 없이 올라간다** (읽기 플러그인을 넣으면 된다). SVG는 썸네일 없음(스크립트 위험). PPT·PDF 등은 썸네일 없이 확장자 아이콘. 썸네일을 못 만들어도 올리기는 성공한다 |
+| GET | `/files/:id` | | 파일 내용 | **올린 사람, 또는 이 파일이 붙은 방의 멤버·붙은 노드의 스페이스 멤버만** (아니면 403, 지운 메시지·삭제된 노드에 붙은 것은 제외). `?download`면 `Content-Disposition: attachment`. 이미지(PNG·JPG·GIF·WebP)만 인라인이고 나머지(HTML·SVG 포함)는 항상 attachment. `X-Content-Type-Options: nosniff` |
+| GET | `/files/:id/thumbnail` | | PNG | 같은 권한. 썸네일이 없으면 404 |
 | GET | `/nodes/:id/files` | | NodeFile[] | 직접 올린 것(최신순) + 이 노드를 `#번호`로 언급했거나 연결한 메시지, 그 노드 스레드 메시지의 파일(`source: 'chat'`, 최신순) |
-| POST | `/nodes/:id/files` | `{ fileIds }` | NodeFile[] (201) | 올린 파일을 노드에 붙인다. 활동에 "파일 첨부: 이름" |
-| DELETE | `/nodes/:id/files/:fid?messageId=` | | 204 | 올린 사람 또는 관리자만(아니면 403). 직접 올린 파일은 뗀다. `messageId`가 있으면 대화에서 온 파일을 이 노드 목록에서만 뺀다(메시지에는 남는다, 노드-메시지-파일 숨김 기록) |
+| POST | `/nodes/:id/files` | `{ fileIds }` | NodeFile[] (201) | 먼저 `POST /files`로 올린 **내 파일**을 노드에 붙인다 (남의 파일은 400, 없는 파일은 400, 이미 붙은 파일은 건너뜀). 스페이스 멤버만(403), 보관된 스페이스는 400. 활동에 "파일 첨부: 이름". 응답은 요청한 파일의 노드 첨부 줄 |
+| DELETE | `/nodes/:id/files/:fid?messageId=` | | 204 | 올린 사람 또는 스페이스 관리자·전역 관리자만(아니면 403). 직접 올린 파일은 뗀다. `messageId`가 있으면 대화에서 온 파일을 이 노드 목록에서만 뺀다(메시지에는 남는다, 노드-메시지-파일 숨김 기록). 그 노드 목록에 없는 파일은 404, 이미 뺀 것은 204 |
 | GET | `/projects/:pid/file-counts` | | `{ [nodeId]: 수 }` | 캔버스·목록의 클립 표시. 0개인 노드는 빠진다 |
 
 - 마크다운 본문에는 이미지를 보여 주지 않는다. 원문 `<img>`는 글자로 바뀌고, `![](주소)` 문법도 걸러 낸다(외부 주소 이미지로 읽은 시각·IP를 몰래 모으는 것을 막는다). 이미지는 첨부로만
