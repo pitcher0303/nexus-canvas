@@ -15,6 +15,7 @@ import { todayIso } from '@/features/todo/useTodoActions'
 import { Markdown } from '@/shared/Markdown'
 import { RecentChatCard } from './RecentChatCard'
 import s from './home.module.css'
+import { DueSoonCard } from './DueSoonCard'
 
 function Stat({ icon, color, label, value, sub }: { icon: LucideIcon; color: string; label: string; value: ReactNode; sub: string }) {
   return (
@@ -69,6 +70,7 @@ export function SpaceSummary({ space: p }: { space: Space }) {
         <Stat icon={ChartGantt} color="#9333ea" label="스프린트 진행률" value={`${inSprint.length ? Math.round((sprintDone / inSprint.length) * 100) : 0}%`} sub={sprint ? `${sprint.name} · 남은 일 ${inSprint.length - sprintDone}` : '진행 중인 스프린트 없음'} />
         <Stat icon={MessageSquare} color="#ea580c" label="안 읽은 메시지" value={unread} sub="채널 + 스레드" />
       </div>
+      <DueSoonCard />
       <div className={s.grid2}>
         <section className={s.card}><h3><span><Star size={15} className={s.hStar} />내 노드</span></h3>{mine.length ? mine.slice(0, 8).map((n) => <NodeRow key={n.id} nodeId={n.id} showOwner={false} />) : <EmptyState text="맡은 노드가 없어요 🎉" />}</section>
         <section className={s.card}><h3><span><ListChecks size={15} className={s.hTodo} />오늘 할 일</span> <OverdueToTodayButton /></h3>{projTodos.length ? projTodos.map((t) => <TodoRow key={t.id} todo={t} />) : <EmptyState text="오늘 할 일이 없어요 ☕" />}</section>
