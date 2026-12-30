@@ -29,15 +29,18 @@
 .focusChip > b { font-family: var(--mono); }
 .focusChip > button { display: inline-flex; align-items: center; gap: 4px; border: 0; background: #fff; color: var(--pri); border-radius: 14px; padding: 3px 8px; font-size: 12px; cursor: pointer; }
 
-.scroller { position: relative; flex: 1; overflow: auto; padding-bottom: 20px; }
+/* 보드가 화면 아래까지 차서, 카드가 없는 빈 곳에 놓아도 그 스테이지로 들어간다 (마지막 레인의 컬럼이 늘어남) */
+.scroller { position: relative; flex: 1; overflow: auto; padding-bottom: 20px; display: flex; flex-direction: column; }
 .withLines { padding-top: 30px; }
+.lane { flex: none; }
 .lane + .lane { margin-top: 14px; }
+.lane:last-child { flex: 1 0 auto; display: flex; flex-direction: column; }
 .laneHead { display: flex; align-items: center; gap: 6px; border: 0; background: none; font-weight: 700; font-size: 13.5px; padding: 4px 2px 8px; cursor: pointer; color: var(--text); }
 .laneHead > svg { transition: transform .2s var(--ease); }
 .laneHead[aria-expanded='true'] > svg { transform: rotate(90deg); }
 .laneHead > small { color: var(--muted); font-weight: 600; }
-.board { display: flex; gap: 14px; align-items: flex-start; min-width: min-content; }
-.col { width: 284px; flex-shrink: 0; background: #eef0f5; border-radius: var(--r-panel); padding: 8px; transition: background .15s, outline-color .15s; }
+.board { display: flex; gap: 14px; align-items: stretch; min-width: min-content; flex: 1 0 auto; min-height: 240px; }
+.col { width: 284px; flex-shrink: 0; display: flex; flex-direction: column; background: #eef0f5; border-radius: var(--r-panel); padding: 8px; transition: background .15s, outline-color .15s; }
 .col[data-drop-target] { background: var(--pri-soft); outline: 2px dashed var(--pri); outline-offset: -2px; }
 .colDone { background: #ecf5ef; }
 .colHead { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 7px; padding: 4px 6px 10px; font-size: 13px; }
@@ -46,7 +49,7 @@
 .colHead > .dot, .colHead > .colCount { flex: none; }
 .colCount { color: var(--muted); font-size: 12px; font-weight: 600; background: #fff; border-radius: 10px; padding: 0 7px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
-.cards { display: flex; flex-direction: column; gap: 8px; min-height: 40px; }
+.cards { display: flex; flex-direction: column; gap: 8px; min-height: 40px; flex: 1; }
 .dropHint { border: 1.5px dashed #cfd2df; border-radius: var(--r); padding: 18px 8px; text-align: center; font-size: 12px; color: #a3a8bd; }
 
 .cardWrap { transition: opacity .2s, filter .2s; }
