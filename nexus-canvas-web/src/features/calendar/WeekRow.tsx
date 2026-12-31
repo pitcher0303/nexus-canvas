@@ -38,7 +38,8 @@ export function WeekRow(p: Props) {
   const shownLanes = p.maxLanes === null ? lanes : Math.min(lanes, p.maxLanes)
   const hidden = p.placed.filter((x) => x.lane >= shownLanes).length
   return (
-    <div className={cx(s.week, p.tall && s.tall)} style={{ '--lanes': shownLanes } as CSSProperties}>
+    <div className={cx(s.week, p.tall && s.tall)}
+      style={shownLanes > 0 ? { '--lane-rows': `repeat(${shownLanes}, ${p.tall ? 24 : 22}px)` } as CSSProperties : undefined}>
       {p.week.map((d, i) => {
         const dt = parseISO(d)
         return (

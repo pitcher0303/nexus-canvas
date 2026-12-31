@@ -28,8 +28,11 @@
 .dow { display: grid; grid-template-columns: repeat(7, 1fr); border-bottom: 1px solid var(--line); background: #fafbfd; font-size: 12px; font-weight: 700; color: var(--muted); }
 .dow > span { padding: 7px 10px; }
 .dow > span:first-child { color: var(--bad); }
-.week { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: 28px repeat(var(--lanes), 22px) auto auto; row-gap: 3px; min-height: 112px; padding-bottom: 6px; border-bottom: 1px solid var(--line-2); }
-.tall { min-height: 360px; grid-template-rows: 34px repeat(var(--lanes), 24px) auto auto; }
+/* 줄 = 날짜 · 기간 막대 줄(--lane-rows, WeekRow가 넣는다) · 하루짜리 · 더보기.
+   막대가 없는 주에 repeat(0, …)을 쓰면 grid-template-rows 전체가 무효가 되어 날짜 칸(grid-row: 1 / -1)이
+   첫 줄 높이만 덮었다 (호버·선택 영역이 보이는 칸보다 좁던 원인). 막대 줄이 없으면 빈 값(var(--lane-rows,))이다 */
+.week { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: 28px var(--lane-rows,) auto auto; row-gap: 3px; min-height: 112px; padding-bottom: 6px; border-bottom: 1px solid var(--line-2); }
+.tall { min-height: 360px; grid-template-rows: 34px var(--lane-rows,) auto auto; }
 /* 칸은 주 전체 높이를 덮는다: 아래 여백(.week padding-bottom 6px)까지 늘려 보이는 칸과 누르는 칸을 맞춘다 */
 .cell { grid-row: 1 / -1; position: relative; margin-bottom: -6px; border-right: 1px solid var(--line-2); cursor: pointer; transition: background .15s; min-width: 0; }
 .cell:nth-child(7) { border-right: 0; }
