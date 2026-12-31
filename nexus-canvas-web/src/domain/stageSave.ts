@@ -20,12 +20,15 @@ export async function saveStages(spaceId: string, before: Stage[], after: Stage[
   for (const a of after.filter((x) => known.has(x.id))) {   // 2) 이름·색
     if (changed(before.find((b) => b.id === a.id)!, a)) await call('PATCH', `${base}/${a.id}`, { name: a.name.trim(), color: a.color ?? '' })
   }
-  const done = after.find((x) => x.done)   // 3) 완료 스테이지 (이전 완료는 서버가 일반으로 돌린다). 지우기 전에 해야 완료 스테이지 삭제(400)를 피한다
-  if (done && !before.find((b) => b.id === done.id)?.done) await call('PATCH', `${base}/${real.get(done.id)}`, { done: true })
-  for (const b of before.filter((x) => !after.some((a) => a.id === x.id))) await call('DELETE', `${base}/${b.id}`)   // 4) 삭제 (노드는 서버가 첫 스테이지로)
+  // 3) 새로 완료로 정한 스테이지. 완료 스테이지는 여러 개일 수 있고 하나 이상 남아야 해서, 켜기는 삭제·끄기보다 먼저 한다
+  const wasDone = (a: Stage) => !!before.find((b) => b.id === a.id)?.done
+  for (const a of after.filter((x) => x.done && !wasDone(x))) await call('PATCH', `${base}/${real.get(a.id)}`, { done: true })
+  // 4) 삭제 (노드는 서버가 첫 스테이지로, 완료 스테이지였으면 남은 완료 스테이지로)
+  for (const b of before.filter((x) => !after.some((a) => a.id === x.id))) await call('DELETE', `${base}/${b.id}`)
+  for (const a of after.filter((x) => !x.done && wasDone(x))) await call('PATCH', `${base}/${a.id}`, { done: false })   // 5) 완료 풀기
   let order = (space?.stages ?? before).map((s) => s.id)
   const target = after.map((a) => real.get(a.id)!)
-  for (const [i, id] of target.entries()) {   // 5) 자리
+  for (const [i, id] of target.entries()) {   // 6) 자리
     if (order[i] === id) continue
     await call('PATCH', `${base}/${id}`, { position: i })
     order = order.filter((x) => x !== id); order.splice(i, 0, id)

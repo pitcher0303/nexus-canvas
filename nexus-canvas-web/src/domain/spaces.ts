@@ -10,7 +10,8 @@ export function useSpaceActions() {
   const put = (p: Space) => qc.setQueryData<Space[]>(qk.spaces, (old) => (old ? (old.some((x) => x.id === p.id) ? old.map((x) => (x.id === p.id ? p : x)) : [...old, p]) : old))
   const list = () => qc.getQueryData<Space[]>(qk.spaces) ?? []
   const actions = {
-    async create(input: { name: string; key: string; desc: string; members: string[] }) {
+    /** openToAll: 전체 공개(모든 사용자가 멤버). 전역 관리자만 켤 수 있다 (아니면 서버가 403) */
+    async create(input: { name: string; key: string; desc: string; members: string[]; openToAll?: boolean }) {
       try {
         const { members, ...rest } = input
         const p = fromSpace(await send<SpaceDto>('POST', '/spaces', { ...rest, memberIds: members }))
@@ -22,6 +23,15 @@ export function useSpaceActions() {
         toast(e instanceof ApiError && e.status === 409 ? '이미 쓰는 키예요' : errorText(e, '스페이스를 만들지 못했어요'), { kind: 'warn' })
         return undefined
       }
+    },
+    /** 전체 공개로 바꾼다 (스페이스 관리자이면서 전역 관리자). 켜면 끌 수 없다. 응답에는 새로 들어온 멤버 전부가 있다 */
+    async openToAll(id: string) {
+      try {
+        const p = fromSpace(await send<SpaceDto>('PATCH', `/spaces/${id}`, { openToAll: true }))
+        put(p)
+        void qc.invalidateQueries({ queryKey: qk.channels })
+        toast(`${p.key} 스페이스를 전체 공개로 바꿨어요`, { kind: 'ok' })
+      } catch (e) { toast(errorText(e, '전체 공개로 바꾸지 못했어요'), { kind: 'warn' }) }
     },
     async update(id: string, fields: Partial<Pick<Space, 'pinned' | 'name' | 'desc'>>) {
       const old = list().find((p) => p.id === id)

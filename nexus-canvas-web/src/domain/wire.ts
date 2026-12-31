@@ -18,6 +18,8 @@ export const fromUser = (u: UserDto): User => ({ ...u, color: u.color ?? default
 export interface StageDto { id: Id; name: string; done: boolean; color: string | null }
 export interface SpaceDto {
   id: Id; key: string; name: string; desc: string; pinned: boolean; archived: boolean
+  /** 전체 공개(모든 사용자가 멤버). 예전 응답에는 없을 수 있다 */
+  openToAll?: boolean
   members: { userId: Id; role: 'MANAGER' | 'MEMBER' }[]; stages: StageDto[]
 }
 
@@ -26,6 +28,7 @@ export const toStage = (s: Stage): StageDto => ({ id: s.id, name: s.name, done: 
 
 export const fromSpace = (d: SpaceDto): Space => ({
   id: d.id, key: d.key, name: d.name, desc: d.desc, pinned: d.pinned, archived: d.archived,
+  ...(d.openToAll ? { openToAll: true } : {}),
   members: d.members.map((m) => m.userId), stages: d.stages.map(fromStage),
   roles: Object.fromEntries(d.members.map((m) => [m.userId, m.role])),
 })
@@ -148,6 +151,6 @@ export const toNotificationDto = (n: Notification): NotificationDto => ({
 
 /** 화면 모델에는 역할이 없다. 첫 멤버를 관리자로 본다 (가짜 API 전용) */
 export const toSpace = (s: Space): SpaceDto => ({
-  id: s.id, key: s.key, name: s.name, desc: s.desc, pinned: s.pinned, archived: !!s.archived,
+  id: s.id, key: s.key, name: s.name, desc: s.desc, pinned: s.pinned, archived: !!s.archived, openToAll: !!s.openToAll,
   members: s.members.map((userId, i) => ({ userId, role: s.roles?.[userId] ?? (i === 0 ? 'MANAGER' : 'MEMBER') })), stages: s.stages.map(toStage),
 })

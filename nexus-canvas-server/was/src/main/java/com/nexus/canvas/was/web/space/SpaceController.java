@@ -53,7 +53,7 @@ public class SpaceController {
     SpaceResponse create(@NexusUserPrincipal NexusUser me, @RequestBody CreateSpaceRequest request) {
         return SpaceResponse.from(commands.create(me.userId(), new SpaceCommandService.CreateSpace(
                 new SpaceKey(upper(request.key())), request.name(), request.desc(),
-                SpaceDtos.userIds(request.memberIds()))));
+                SpaceDtos.userIds(request.memberIds()), Boolean.TRUE.equals(request.openToAll()))));
     }
 
     @PatchMapping("/{id}")
@@ -61,7 +61,8 @@ public class SpaceController {
                          @RequestBody UpdateSpaceRequest request) {
         SpaceKey key = request.key() == null ? null : new SpaceKey(upper(request.key()));
         return SpaceResponse.from(commands.update(me.userId(), new SpaceId(id),
-                new SpaceCommandService.UpdateSpace(request.name(), request.desc(), key, request.pinned())));
+                new SpaceCommandService.UpdateSpace(request.name(), request.desc(), key, request.pinned(),
+                        request.openToAll())));
     }
 
     @PutMapping("/{id}/members")

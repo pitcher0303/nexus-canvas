@@ -20,6 +20,8 @@ export interface Space {
   members: Id[]; pinned: boolean; stages: Stage[]
   /** 보관된 스페이스는 읽기만 된다 (노드·대화 쓰기가 막힌다) */
   archived?: boolean
+  /** 전체 공개: 모든 사용자가 멤버다 (새 가입자도 들어온다). 멤버를 뺄 수 없고, 켜면 끌 수 없다. 전역 관리자만 켠다 */
+  openToAll?: boolean
   /** 멤버 역할. 관리자는 멤버·역할·보관·스테이지 삭제를 바꾼다. 없는 멤버는 MEMBER로 본다 */
   roles?: Record<Id, SpaceRole>
 }

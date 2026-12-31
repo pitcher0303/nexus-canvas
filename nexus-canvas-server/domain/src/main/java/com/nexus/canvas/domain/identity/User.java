@@ -82,7 +82,9 @@ public class User extends AbstractAggregateRoot<User> {
     /// 가입한다. 역할은 USER (맨 처음 계정은 서비스가 designateSystemAdmin으로).
     /// 로그인 수단은 서비스가 같은 트랜잭션에서 [UserCredential]로 함께 만든다.
     public static User register(LoginId loginId, String email, String name) {
-        return new User(UserId.generate(), loginId, email, name, Instant.now());
+        User user = new User(UserId.generate(), loginId, email, name, Instant.now());
+        user.registerEvent(new UserRegistered(user.id, user.createdAt));
+        return user;
     }
 
     // ---- 프로필 ----

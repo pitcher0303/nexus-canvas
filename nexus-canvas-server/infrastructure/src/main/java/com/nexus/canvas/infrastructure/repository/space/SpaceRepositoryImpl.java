@@ -37,6 +37,11 @@ public class SpaceRepositoryImpl implements SpaceRepository {
     }
 
     @Override
+    public List<Space> findAllOpenToAll() {
+        return spaceJpaRepository.findAllByOpenToAllTrue();
+    }
+
+    @Override
     public boolean isKeyAvailable(SpaceKey key, SpaceId self) {
         if (self == null) {
             return !spaceJpaRepository.existsKeyUsed(key.value());

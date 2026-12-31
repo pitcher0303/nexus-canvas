@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Button } from '@/design/Button'
 import { cx } from '@/design/cx'
 import { Avatar, AvatarWithTag } from '@/design/display'
-import { SearchInput, TextInput } from '@/design/inputs'
+import { Checkbox, SearchInput, TextInput } from '@/design/inputs'
 import { Modal } from '@/design/Modal'
 import { useMe, useSpaces, useUsers } from '@/domain/api'
 import { useSpaceActions } from '@/domain/spaces'
@@ -38,12 +38,14 @@ export function SpaceCreateDialog({ onClose }: { onClose: () => void }) {
   const [key, setKey] = useState('')
   const [desc, setDesc] = useState('')
   const [members, setMembers] = useState<string[]>([])
+  const [openToAll, setOpenToAll] = useState(false)   // 전역 관리자만 고를 수 있다
+  const admin = me?.role === 'admin'
   const k = key.trim().toUpperCase()
   const keyErr = !k ? '' : !/^[A-Z]{2,5}$/.test(k) ? '영문 2~5자로 적어 주세요' : spaces.some((p) => p.key === k) ? '이미 쓰는 키예요' : ''
   const valid = name.trim() && k && !keyErr
   const submit = async () => {
     if (!valid) return
-    const p = await pa.create({ name, key: k, desc, members })
+    const p = await pa.create({ name, key: k, desc, members, ...(admin && openToAll ? { openToAll: true } : {}) })
     if (p) { setSpace(p.id); onClose() }
   }
   return (
@@ -54,8 +56,16 @@ export function SpaceCreateDialog({ onClose }: { onClose: () => void }) {
       {keyErr && <p role="alert" className={s.err}>{keyErr}</p>}
       <div className={s.fieldLabel}>설명</div>
       <MarkdownEditor value={desc} onChange={setDesc} rows={4} label="스페이스 설명" />
+      {admin && (
+        <div className={s.openToAll}>
+          <Checkbox size="sm" checked={openToAll} aria-label="전체 공개" onChange={() => setOpenToAll(!openToAll)} />
+          <span><b>전체 공개</b> · 모든 사용자가 멤버가 되고, 새로 가입한 사람도 자동으로 들어와요. 멤버를 뺄 수 없고 나중에 끌 수 없어요.</span>
+        </div>
+      )}
       <div className={s.fieldLabel}>팀원</div>
-      <MemberPicker value={members} onChange={setMembers} fixed={me ? [me.id] : []} />
+      {openToAll && admin
+        ? <p className={s.hint}>전체 공개 스페이스는 모든 사용자가 멤버예요.</p>
+        : <MemberPicker value={members} onChange={setMembers} fixed={me ? [me.id] : []} />}
       <p className={s.hint}>기본 스테이지(할 일 · 진행 중 · 완료)과 #{k ? k.toLowerCase() : '키'}-general 채널이 함께 만들어져요.</p>
     </Modal>
   )

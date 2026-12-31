@@ -19,9 +19,11 @@ export function ColumnManagerDialog({ space, onClose }: { space: Space; onClose:
   const [cols, setCols] = useState<Stage[]>(initial)
   const [busy, setBusy] = useState(false)
   const [picking, setPicking] = useState<string | null>(null)
-  const set = (i: number, patch: Partial<Stage>) => setCols(cols.map((c, j) => (j === i ? { ...c, ...patch } : patch.done ? { ...c, done: false } : c)))
+  const set = (i: number, patch: Partial<Stage>) => setCols(cols.map((c, j) => (j === i ? { ...c, ...patch } : c)))
   const move = (i: number, d: number) => { const n = [...cols]; const [x] = n.splice(i, 1); n.splice(i + d, 0, x!); setCols(n) }
-  const valid = cols.length > 0 && cols.every((c) => c.name.trim()) && cols.filter((c) => c.done).length === 1
+  const doneCount = cols.filter((c) => c.done).length
+  // 완료 스테이지는 여러 개 둘 수 있고 하나 이상 있어야 한다
+  const valid = cols.length > 0 && cols.every((c) => c.name.trim()) && doneCount >= 1
   const save = async () => {
     if (!valid || busy) return
     setBusy(true)
@@ -42,14 +44,15 @@ export function ColumnManagerDialog({ space, onClose }: { space: Space; onClose:
   return (
     <Modal open title={`${space.key} 스테이지 관리`} onClose={onClose} onConfirm={save} width={480}
       footer={<><Button variant="ghost" onClick={onClose}>취소</Button><Button variant="primary" onClick={save} disabled={!valid} loading={busy}>저장</Button></>}>
-      <p style={{ margin: '0 0 10px', fontSize: 12.5 }}>스테이지를 지우면 그 스테이지의 노드는 첫 스테이지로 옮겨집니다. 완료 스테이지는 하나만 지정합니다.</p>
+      <p style={{ margin: '0 0 10px', fontSize: 12.5 }}>스테이지를 지우면 그 스테이지의 노드는 첫 스테이지로 옮겨집니다. 완료 스테이지는 여러 개 둘 수 있고, 하나 이상 있어야 합니다. 완료 스테이지를 지우면 노드는 남은 완료 스테이지로 옮겨집니다.</p>
+      {doneCount === 0 && <p role="alert" style={{ margin: '0 0 10px', fontSize: 12.5, color: 'var(--bad)' }}>완료 스테이지를 하나 이상 지정하세요.</p>}
       {cols.map((c, i) => (
         <div key={c.id} className={s.colRow}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <button type="button" className={s.colSwatch} style={{ background: c.color }} aria-label={`${c.name} 색 고르기`} aria-expanded={picking === c.id}
             onClick={() => setPicking(picking === c.id ? null : c.id)} />
           <TextInput aria-label={`스테이지 ${i + 1} 이름`} value={c.name} onChange={(e) => set(i, { name: e.target.value })} style={{ flex: 1 }} />
-          <Button size="sm" variant={c.done ? 'primary' : 'ghost'} aria-pressed={!!c.done} onClick={() => set(i, { done: true })}>완료</Button>
+          <Button size="sm" variant={c.done ? 'primary' : 'ghost'} aria-pressed={!!c.done} onClick={() => set(i, { done: !c.done })}>완료</Button>
           <IconButton icon={ArrowUp} size="sm" label="위로" disabled={i === 0} onClick={() => move(i, -1)} />
           <IconButton icon={ArrowDown} size="sm" label="아래로" disabled={i === cols.length - 1} onClick={() => move(i, 1)} />
           <IconButton icon={Trash2} size="sm" label="스테이지 삭제" disabled={cols.length <= 1} onClick={() => setCols(cols.filter((_, j) => j !== i))} />

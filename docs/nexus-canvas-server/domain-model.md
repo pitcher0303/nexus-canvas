@@ -62,7 +62,7 @@ DDD 패턴을 그대로 지키는 것보다 **성능에 영향이 없는가**를
 | 스페이스 | Space | 노드·채널·스프린트를 묶는 단위. 키(`NX`)를 가진다. 서버·API·프론트 모두 Space로 통일한다. 지금 `backend-api.md`의 `/projects/...`와 프론트 `Project` 타입은 아직 옛 이름이다 (9장 14번) |
 | 노드 | Node | 업무 단위(티켓). 트리 구조. 내부 ID(`NodeId`)와 화면에 보이는 표시 키(`NX-104` = 스페이스 키 + 번호)가 다르다 |
 | 루트 노드 | root Node | `parentId = null`인 노드 |
-| 스테이지 | Stage | 캔버스 칸. 스페이스마다 정한다. 완료 스테이지는 정확히 하나 |
+| 스테이지 | Stage | 캔버스 칸. 스페이스마다 정한다. 완료 스테이지는 하나 이상(여러 개 가능) |
 | 캔버스 | (화면) | 스테이지별로 본 노드 (예전 노드 보드·칸반). 별도 데이터 없음 |
 | 타임라인 | Sprint + Node 기간 | 간트·스프린트 보드 |
 | 포커스 | Focus | 내 할 일. 노드에 연결할 수 있다 |
@@ -169,6 +169,7 @@ file ◀── messaging, work (FileId만 참조)
 | members | List&lt;SpaceMember&gt; (E) | 스페이스 멤버(`userId`, `role`). 같은 사용자는 한 번만. 즐겨찾기는 멤버 값이 아니라 `SpacePreference`가 가진다 |
 | stages | List&lt;Stage&gt; (E) | 순서 = 스테이지 순서 |
 | archivedAt | Instant? | 값이 있으면 보관된 스페이스. 지우지 않고 읽기 전용으로 남긴다 |
+| openToAll | boolean | 전체 공개. 모든 사용자가 멤버다 (V5 `open_to_all`). 켜면 끌 수 없다 |
 
 - **스페이스 역할 `SpaceRole`**: `MANAGER`(관리자), `MEMBER`. 전역 역할(`Role`)과 따로이고 멤버마다 하나를 가진다. 만든 사람이 `MANAGER`다.
 
@@ -180,17 +181,22 @@ file ◀── messaging, work (FileId만 참조)
   | 키 변경, 스테이지 삭제, 멤버 추가·제거·역할 변경, 보관·보관 해제 | `MANAGER` |
 
   전역 `ADMIN`·`SYSTEM_ADMIN`은 멤버가 아니어도 관리 동작을 할 수 있다(퇴사자의 스페이스를 정리하려고). `Space`는 전역 역할을 모르므로 거부(403)는 애플리케이션 서비스가 한다. `Space`는 `isManager(userId)`만 알려 준다.
+- **전체 공개(openToAll)**: 모든 사용자가 멤버인 스페이스. 암묵 멤버가 아니라 실제 멤버 행을 둔다 (담당자 고르기, `{key}-general` 방이 멤버 행을 따르므로).
+  - 전역 `ADMIN`·`SYSTEM_ADMIN`만 켠다. 만들 때 켜거나, 나중에 켠다(스페이스 `MANAGER`이면서 전역 관리자). 끌 수 없다(400).
+  - 켜면 `openToAll(users, now)`가 지금 활성 사용자 전부를 `MEMBER`로 넣는다. 만든 사람은 `MANAGER` 그대로다.
+  - 새로 가입하면 `User.register`가 기록한 `UserRegistered`를 `OpenSpaceJoinListener`(`@EventListener`, 가입 트랜잭션 안)가 받아 전체 공개 스페이스마다 넣는다.
+  - 켜져 있으면 `removeMember`가 거부된다(400). 나가기도 없다. 퇴사자는 멤버로 남는다(고르는 목록에서는 이미 빠진다).
 - **보관(archive)**: `archive(now)` / `unarchive()`. 보관하면 `Space`의 변경 메서드가 모두 거부된다(400). 노드·메시지 쓰기는 다른 컨텍스트이므로 서비스가 `isArchived()`로 막는다. 보관해도 키는 계속 쓰는 것으로 본다(`isKeyAvailable`). 스페이스 목록의 보관 스페이스 표시와 영구 삭제는 아직 정하지 않았다.
 - **불변식**
   - 멤버는 한 명 이상, 그중 `MANAGER`도 한 명 이상. 마지막 멤버를 빼거나 마지막 관리자를 `MEMBER`로 바꾸거나 빼면 400 (`PUT /members` 빈 배열도 400).
-  - 스테이지: 한 개 이상, 이름 빈 값 없음, `done` 스테이지는 정확히 하나, color(`Color` VO)는 정해진 10가지 중 하나(밖이거나 형식이 틀리면 버림). 지금 코드는 서버가 `StageColors` 팔레트를 들고 거른다. 사용자 아바타 색처럼 서버는 `#rrggbb` 형식만 검사하고 팔레트는 웹앱만 아는 쪽이 단순하다는 의견이 있어 확정 전이다 (9장 "남은 질문").
+  - 스테이지: 한 개 이상, 이름 빈 값 없음, `done` 스테이지는 하나 이상(여러 개 가능), color(`Color` VO)는 정해진 10가지 중 하나(밖이거나 형식이 틀리면 버림). 지금 코드는 서버가 `StageColors` 팔레트를 들고 거른다. 사용자 아바타 색처럼 서버는 `#rrggbb` 형식만 검사하고 팔레트는 웹앱만 아는 쪽이 단순하다는 의견이 있어 확정 전이다 (9장 "남은 질문").
   - 만들 때 기본 스테이지 `todo 할 일` / `doing 진행 중` / `done 완료`, 만든 사람을 `MANAGER` 멤버로.
   - 보관된 스페이스는 바꿀 수 없다.
 - **메서드**: 의도 단위로 나눈다. `PUT`으로 목록을 통째로 받는 API는 애플리케이션 서비스가 이전과 비교해 아래 메서드를 차례로 부른다.
   - 스페이스: `create`, `rename/describe`, `changeKey`(이전 키를 keyHistory에 보관, 응답은 노드 표시 키가 모두 바뀌므로 `SpaceKeyChanged` 이벤트. 유일 검사는 호출하는 쪽이 저장소로)
   - 멤버: `addMember(userId, role)`(이미 멤버면 그대로), `changeMemberRole`, `removeMember`(멤버가 아니면 NotFound, 마지막 멤버·마지막 관리자면 400), `isMember`, `isManager`
   - 보관: `archive(now)`, `unarchive()`, `isArchived()`
-  - 스테이지: `addStage`(맨 뒤, 완료 아님), `renameStage`, `recolorStage`, `moveStage(id, toIndex)`, `removeStage`(완료 스테이지는 못 지움), `markDoneStage`(지금 완료는 일반이 됨). 지운 스테이지의 노드는 서비스가 `firstStage()`로 옮긴다.
+  - 스테이지: `addStage`(맨 뒤, 완료 아님), `renameStage`, `recolorStage`, `moveStage(id, toIndex)`, `removeStage`(마지막 완료 스테이지는 못 지움), `changeStageDone(id, done)`(완료로 정하거나 풀기. 마지막 완료 스테이지는 못 풂). 지운 스테이지의 노드는 서비스가 `firstStage()`로, 완료 스테이지였으면 남은 첫 완료 스테이지로 옮긴다(완료 상태 유지).
   - 조회: `firstStage()`, `reopenStage()`(첫 번째 다음의 미완료, 없으면 첫 스테이지 = `reopenStatusId`), `isDoneStage(stageId)`, `findStage`
 - **즐겨찾기는 사람마다 따로다(결정). `SpacePreference`(AR)**: id, userId, spaceId, pinned. (userId, spaceId) 유일. 행이 없으면 즐겨찾기가 아니다. 자주 바뀌고 사람마다 따로라서 `Space`에 두면 스테이지 편집과 `@Version` 충돌이 나므로 밖에 뒀다(1.1). 멤버만 즐겨찾기할 수 있다는 규칙은 `Space.isMember`를 아는 애플리케이션 서비스가 확인한다(403). 스페이스를 지울 때 같이 지운다.
 
@@ -646,6 +652,8 @@ nexus-canvas-server/             부모 pom (packaging = pom, <modules>)
 | 서버 테스트 | 도메인 단위 테스트를 만들지 않는다. 기존 도메인 테스트는 모두 지웠다 | 1.3 |
 | 스페이스 권한 | 멤버에 `SpaceRole`(`MANAGER`/`MEMBER`). 키·멤버·스테이지 삭제·보관은 `MANAGER`, 그 밖의 편집은 멤버 전원. 전역 `ADMIN`은 멤버가 아니어도 관리. 스페이스는 누구나 만든다. 검사는 서비스가 한다 | 4.2 |
 | 스페이스 보관 | 지우지 않고 `archivedAt`으로 읽기 전용. 영구 삭제는 아직 없다 | 4.2 |
+| 전체 공개 스페이스 | `Space.openToAll` + 실제 멤버 행. 전역 관리자만 켜고 끌 수 없다. 켜면 활성 사용자 전부, 새 가입자는 `UserRegistered`로 자동 추가. 멤버 제거 불가. 암묵 멤버(행 없음)안은 담당자 고르기·스페이스 방이 멤버 행을 쓰므로 버렸다 | 4.2 |
+| 완료 스테이지 개수 | 여러 개 가능, 하나 이상. 완료 스테이지를 지우면 노드는 남은 완료 스테이지로 | 4.2 |
 | 스페이스 편집 메서드 | 멤버·스테이지는 통째로 교체하지 않고 의도 단위 메서드로 나눈다 | 4.2 메서드 |
 | 관리자 역할 | 서버가 준다 (공급자 클레임을 쓰지 않는다). `SYSTEM_ADMIN`·`ADMIN`·`USER` | 4.1 User.role |
 | 휴지통 보관 | 삭제 뒤 1개월 지나면 영구 삭제. 그 노드의 스레드 채널과 메시지도 같이 지운다 | 4.3 "노드 되살리기" |

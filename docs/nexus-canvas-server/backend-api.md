@@ -30,7 +30,7 @@
 |---|---|
 | User | id, loginId, name, role(`admin`/`user`), color(아바타 색), online?, tags?[string](`#` 없이 저장. 최대 10개, 각 20자. 다른 화면에는 3개까지 보이고 나머지는 +N) |
 | Project | id, key(영문 대문자 2~5), name, desc(마크다운), members[userId], pinned, statuses[Status] |
-| Status | id, name, done?(완료 스테이지. 프로젝트에 정확히 하나), color?(스테이지 색. `domain/statusColors.ts`의 10가지 중 하나. 없으면 순서에 따른 기본색. 목록 밖 값은 서버가 버린다) |
+| Status | id, name, done?(완료 스테이지. 프로젝트에 하나 이상, 여러 개 가능), color?(스테이지 색. `domain/statusColors.ts`의 10가지 중 하나. 없으면 순서에 따른 기본색. 목록 밖 값은 서버가 버린다) |
 | Node | id, projectId, title, desc(마크다운), parentId(null = 루트 노드), order(형제 순서), statusId, assigneeId, priority(`high`/`mid`/`low`), start/due(IsoDate 또는 null) |
 | Sprint | id, projectId, name, start, end |
 | Todo | id, ownerId, title, date, end(null = 하루), done, nodeIds[], memo?(마크다운), checklist?[{id, text, done}] |
@@ -95,19 +95,19 @@
 
 위 표는 가짜 API(MSW) 기준이다. 서버는 `Project`를 `Space`로 바꾸고, 스테이지·멤버를 통째로 `PUT`하지 않고 의도 단위로 나눈다 (`domain-model.md` 4.2). 응답은 모두 바뀐 스페이스 하나다.
 
-`SpaceResponse` = `{ id, key, name, desc, members: [{ userId, role: MANAGER|MEMBER }], stages: [{ id, name, done, color }], pinned, archived }`. `pinned`는 나의 즐겨찾기다.
+`SpaceResponse` = `{ id, key, name, desc, members: [{ userId, role: MANAGER|MEMBER }], stages: [{ id, name, done, color }], pinned, archived, openToAll }`. `pinned`는 나의 즐겨찾기다. `openToAll`은 전체 공개(모든 사용자가 멤버) 스페이스다.
 
 | 메서드 | 경로 | 요청 | 누가 | 비고 |
 |---|---|---|---|---|
 | GET | `/api/spaces` | | 로그인 사용자 | 내가 멤버인 스페이스 (보관 포함) |
 | GET | `/api/spaces/:id` | | 멤버 또는 전역 관리자 | |
-| POST | `/api/spaces` | `{ key, name, desc?, memberIds? }` | 로그인 사용자 | 201. 키는 대문자로 바꿔 받는다. 중복·예전 키면 409. 나를 `MANAGER`로, 기본 스테이지 3개와 `{key}-general` 방을 같이 만든다 |
-| PATCH | `/api/spaces/:id` | `{ name?, desc?, key?, pinned? }` | 멤버 (`key`는 관리자) | 보낸 것만 바꾼다. 보관된 스페이스는 이름·설명·키를 바꿀 수 없다(400) |
-| PUT | `/api/spaces/:id/members` | `{ memberIds }` | 관리자 | 새 사람은 `MEMBER`, 스페이스 방에도 들어간다. 빠진 사람은 모든 방에서 나간다. 빈 배열·마지막 관리자 제거는 400 |
+| POST | `/api/spaces` | `{ key, name, desc?, memberIds?, openToAll? }` | 로그인 사용자 (`openToAll`은 전역 관리자) | 201. 키는 대문자로 바꿔 받는다. 중복·예전 키면 409. 나를 `MANAGER`로, 기본 스테이지 3개와 `{key}-general` 방을 같이 만든다. `openToAll: true`면 활성 사용자 전부를 `MEMBER`로 넣는다(전역 관리자가 아니면 403). 새로 가입한 사람도 자동으로 들어온다 |
+| PATCH | `/api/spaces/:id` | `{ name?, desc?, key?, pinned?, openToAll? }` | 멤버 (`key`는 관리자, `openToAll`은 관리자이면서 전역 관리자) | 보낸 것만 바꾼다. 보관된 스페이스는 이름·설명·키를 바꿀 수 없다(400). `openToAll`은 `true`(켜기)만, 끄기는 400 |
+| PUT | `/api/spaces/:id/members` | `{ memberIds }` | 관리자 | 새 사람은 `MEMBER`, 스페이스 방에도 들어간다. 빠진 사람은 모든 방에서 나간다. 빈 배열·마지막 관리자 제거는 400. 전체 공개 스페이스에서 멤버를 빼면 400 |
 | PATCH | `/api/spaces/:id/members/:userId` | `{ role }` | 관리자 | 마지막 관리자를 `MEMBER`로 바꾸면 400 |
 | POST | `/api/spaces/:id/stages` | `{ name, color? }` | 멤버 | 201. 맨 뒤에 추가 |
-| PATCH | `/api/spaces/:id/stages/:stageId` | `{ name?, color?, done?, position? }` | 멤버 | `color`가 `""`이면 색을 지운다. `done`은 `true`만(그 스테이지가 완료가 되고 이전 완료는 일반이 된다). `position`은 옮긴 뒤 자리(0부터) |
-| DELETE | `/api/spaces/:id/stages/:stageId` | | 관리자 | 완료 스테이지는 400. 그 스테이지의 노드는 남은 첫 스테이지로 옮긴다 |
+| PATCH | `/api/spaces/:id/stages/:stageId` | `{ name?, color?, done?, position? }` | 멤버 | `color`가 `""`이면 색을 지운다. `done`은 완료로 정하기(`true`)·풀기(`false`). 완료 스테이지는 여러 개일 수 있고, 마지막 완료 스테이지를 풀면 400. `position`은 옮긴 뒤 자리(0부터) |
+| DELETE | `/api/spaces/:id/stages/:stageId` | | 관리자 | 마지막 완료 스테이지는 400. 그 스테이지의 노드는 남은 첫 스테이지로, 완료 스테이지였으면 남은 첫 완료 스테이지로 옮긴다 |
 | PUT / DELETE | `/api/spaces/:id/archive` | | 관리자 | 보관 / 보관 해제 |
 
 - 인증: 서버 세션 로그인(3-1). 로그인하지 않았으면 401. `local` 프로파일에서는 `X-User-Id: <사용자 ID>` 헤더로도 로그인한 것으로 본다(시드 사용자 `u1`~`u3`, 비밀번호는 아이디와 같다).

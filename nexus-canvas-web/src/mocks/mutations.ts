@@ -17,6 +17,17 @@ export const store = { nodes: [...seedNodes], focuses: [...seedTodos] }
 let todoSeq = 100
 
 const spaceOf = (spaceId: string) => spaces.find((p) => p.id === spaceId)
+const isAdmin = (userId: string) => users.find((u) => u.id === userId)?.role === 'admin'
+/** 퇴사자를 뺀 사용자 전부 (전체 공개 스페이스를 켤 때 넣는다) */
+const activeUserIds = () => users.filter((u) => u.active !== false).map((u) => u.id)
+
+/** 새 가입자를 전체 공개 스페이스마다 멤버로 넣는다 (스페이스 방 멤버도 같이). 가입 가짜 API가 부른다 */
+export function joinOpenSpaces(userId: string) {
+  for (const p of spaces.filter((x) => x.openToAll && !x.members.includes(userId))) {
+    p.members = [...p.members, userId]
+    for (const c of channels) if (c.spaceId === p.id && !c.members.includes(userId)) c.members = [...c.members, userId]
+  }
+}
 /** 시작일을 start로 옮길 때 길이를 유지한 마감일 */
 const shiftBy = (n: Node, start: string) =>
   n.start && n.due ? format(addDays(parseISO(start), differenceInCalendarDays(parseISO(n.due), parseISO(n.start))), 'yyyy-MM-dd') : start
@@ -101,24 +112,34 @@ export const mutationHandlers = [
   }),
 
   // 프로젝트 만들기: 키(영문 2~5, 중복 불가) + 기본 컬럼 3개 + #키-general 채널
-  http.post<never, { name: string; key: string; desc?: string; memberIds?: string[] }>('/api/spaces', async ({ request }) => {
+  // openToAll: 전체 공개(활성 사용자 전부가 멤버). 전역 관리자만 (서버와 같다)
+  http.post<never, { name: string; key: string; desc?: string; memberIds?: string[]; openToAll?: boolean }>('/api/spaces', async ({ request }) => {
     await wait()
     const b = await request.json(), key = b.key?.trim().toUpperCase()
     if (!b.name?.trim() || !/^[A-Z]{2,5}$/.test(key ?? '')) return bad('이름과 영문 2~5자 키가 필요합니다')
     if (spaces.some((p) => p.key === key)) return bad('이미 쓰는 키입니다', 409)
-    const members = [...new Set([ME, ...(b.memberIds ?? [])])]
+    if (b.openToAll && !isAdmin(ME)) return bad('전체 공개 스페이스는 관리자만 만들 수 있습니다', 403)
+    const members = [...new Set([ME, ...(b.memberIds ?? []), ...(b.openToAll ? activeUserIds() : [])])]
     const p = { id: `p${Date.now().toString(36)}`, key: key!, name: b.name.trim(), desc: b.desc ?? '', pinned: false, members,
+      ...(b.openToAll ? { openToAll: true } : {}),
       stages: [{ id: 'todo', name: '할 일' }, { id: 'doing', name: '진행 중' }, { id: 'done', name: '완료', done: true }] }
     spaces.push(p)
     channels.push({ id: `ch-${p.id}`, type: 'channel', spaceId: p.id, name: `${key!.toLowerCase()}-general`, members: [...members], unread: 0, muted: false, hidden: false })
     return HttpResponse.json(toSpace(p), { status: 201 })
   }),
   // 즐겨찾기 · 이름 · 설명
-  http.patch<{ pid: string }, { pinned?: boolean; name?: string; desc?: string }>('/api/spaces/:pid', async ({ params, request }) => {
+  http.patch<{ pid: string }, { pinned?: boolean; name?: string; desc?: string; openToAll?: boolean }>('/api/spaces/:pid', async ({ params, request }) => {
     await wait()
     const p = spaceOf(params.pid), b = await request.json()
     if (!p) return bad('없는 스페이스', 404)
     if (b.name !== undefined && !b.name.trim()) return bad('이름이 필요합니다')
+    if (b.openToAll !== undefined && b.openToAll !== !!p.openToAll) {   // 켜기만 된다 (끌 수 없다)
+      if (!b.openToAll) return bad('전체 공개는 끌 수 없습니다')
+      if (!isAdmin(ME) || toSpace(p).members.find((m) => m.userId === ME)?.role !== 'MANAGER') return bad('스페이스 관리자이면서 관리자여야 합니다', 403)
+      p.openToAll = true
+      p.members = [...new Set([...p.members, ...activeUserIds()])]
+      for (const c of channels) if (c.spaceId === p.id) c.members = [...p.members]
+    }
     Object.assign(p, b.name !== undefined ? { name: b.name.trim() } : {}, b.desc !== undefined ? { desc: b.desc } : {}, b.pinned !== undefined ? { pinned: b.pinned } : {})
     return HttpResponse.json(toSpace(p))
   }),
@@ -127,6 +148,7 @@ export const mutationHandlers = [
     await wait()
     const p = spaceOf(params.pid), { memberIds } = await request.json()
     if (!p || !memberIds.length) return bad('멤버가 필요합니다')
+    if (p.openToAll && p.members.some((x) => !memberIds.includes(x))) return bad('전체 공개 스페이스에서는 멤버를 뺄 수 없습니다')
     p.members = [...new Set(memberIds)]
     for (const c of channels) if (c.spaceId === p.id) c.members = [...p.members]
     return HttpResponse.json(toSpace(p))
@@ -190,7 +212,11 @@ export const mutationHandlers = [
     if (b.name !== undefined && !b.name.trim()) return bad('스테이지 이름이 필요합니다')
     if (b.name !== undefined) st.name = b.name.trim()
     if (b.color !== undefined) { delete st.color; Object.assign(st, okColor(b.color)) }
-    if (b.done) { for (const x of p.stages) delete x.done; st.done = true }
+    if (b.done === true) st.done = true
+    if (b.done === false) {   // 완료 스테이지는 여러 개일 수 있고 하나 이상 남아야 한다
+      if (st.done && p.stages.filter((x) => x.done).length <= 1) return bad('완료 스테이지는 하나 이상 있어야 합니다')
+      delete st.done
+    }
     if (b.position !== undefined) { p.stages.splice(p.stages.indexOf(st), 1); p.stages.splice(Math.max(0, Math.min(b.position, p.stages.length)), 0, st) }
     return HttpResponse.json(toSpace(p))
   }),
@@ -198,9 +224,12 @@ export const mutationHandlers = [
     await wait()
     const p = spaceOf(params.pid), st = p?.stages.find((x) => x.id === params.sid)
     if (!p || !st) return bad('없는 스테이지', 404)
-    if (st.done) return bad('완료 스테이지는 지울 수 없습니다')
+    if (p.stages.length <= 1) return bad('스테이지는 하나 이상 있어야 합니다')
+    if (st.done && p.stages.filter((x) => x.done).length <= 1) return bad('마지막 완료 스테이지는 지울 수 없습니다')
     p.stages = p.stages.filter((x) => x !== st)
-    save(store.nodes.filter((n) => n.spaceId === p.id && n.stageId === st.id).map((n) => ({ ...n, stageId: p.stages[0]!.id })))
+    // 완료 스테이지의 노드는 남은 완료 스테이지로 (완료 상태 유지), 아니면 첫 스테이지로
+    const target = st.done ? p.stages.find((x) => x.done)! : p.stages[0]!
+    save(store.nodes.filter((n) => n.spaceId === p.id && n.stageId === st.id).map((n) => ({ ...n, stageId: target.id })))
     return HttpResponse.json(toSpace(p))
   }),
 
