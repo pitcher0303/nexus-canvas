@@ -79,6 +79,7 @@
 | POST | `/api/auth/pending/link` | `{ loginId, password }` | User | 기존 계정에 연결. 그 계정의 비밀번호로 확인. 이미 다른 계정에 연결된 외부 계정이면 409 |
 
 외부 로그인이 끝나면 서버가 브라우저를 웹앱으로 보낸다 (`nexus.auth.*`): 성공은 돌아갈 주소, 연결된 계정이 없으면 `pending-redirect-uri`(선택 화면), 실패는 `failure-redirect-uri?error=메시지`.
+공급자가 서버 주소로 바로 돌아오는 환경(local: `redirect-uri`가 `:8080`, 웹앱은 `:5173`)에서는 이 주소들을 웹앱 주소를 붙인 절대 주소로 쓴다. 경로만 쓰면 서버의 같은 경로로 가서 401이 난다. 웹은 돌아갈 주소(`redirect-uri`)를 `location.origin`을 붙여 보낸다.
 
 ## 4. 프로젝트
 

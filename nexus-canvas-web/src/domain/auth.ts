@@ -27,7 +27,9 @@ export const auth = {
   createFromPending: (a: { loginId: string; email?: string; name?: string }) => asUser(send<UserDto>('POST', '/auth/pending/create', a)),
   linkPending: (loginId: string, password: string) => asUser(send<UserDto>('POST', '/auth/pending/link', { loginId, password })),
   /** 외부 로그인 시작: 서버가 공급자 화면으로 보내고, 끝나면 redirect로 돌아온다 */
+  // 돌아갈 주소는 웹앱 주소를 붙여(절대 주소) 보낸다. 공급자가 서버 주소(예: :8080)로 돌려보내도 웹앱으로 돌아오게 한다
   startOAuth: (providerId: string, redirect = '/') => {
-    location.href = `/api/auth/oauth2/${encodeURIComponent(providerId)}?redirect-uri=${encodeURIComponent(redirect)}`
+    const back = new URL(redirect, location.origin).href
+    location.href = `/api/auth/oauth2/${encodeURIComponent(providerId)}?redirect-uri=${encodeURIComponent(back)}`
   },
 }
