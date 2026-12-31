@@ -96,6 +96,8 @@ function SubRows({ parentId, nodes, space, onDragStart, depth }: { parentId: str
             extra={{ onPointerDown: (e: PointerEvent<HTMLElement>) => onDragStart(e, k.id), 'data-card': k.id }}>
             <span className={s.dot} style={{ background: statusColor(space, k.stageId) }} title={st(k)?.name} />
             <b>{k.key}</b><span className={s.subTitle}>{k.title}</span>
+            {/* 하위는 루트 카드 안에 있어 컬럼으로 스테이지를 알 수 없다. 이름을 글자로 보인다 */}
+            <span className={s.subStage} style={{ '--c': statusColor(space, k.stageId) } as CSSProperties}>{st(k)?.name}</span>
           </NodeTarget>
           {childrenOf(nodes, k.id).length > 0 && <SubRows parentId={k.id} nodes={nodes} space={space} onDragStart={onDragStart} depth={depth + 1} />}
         </div>

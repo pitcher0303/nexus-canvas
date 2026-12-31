@@ -5,6 +5,7 @@ import { useViewState } from '@/stores/viewState'
 import { Button } from '@/design/Button'
 import { SegmentedControl } from '@/design/choice'
 import { EmptyState } from '@/design/display'
+import { toast } from '@/design/toast'
 import { useNodes, useSpaces, useSprints, useUsers } from '@/domain/api'
 import { descendantsOf, isDone, rootOf, rootsOf } from '@/domain/nodeRules'
 import { useNodeActions } from '@/features/node/useNodeActions'
@@ -14,7 +15,7 @@ import { useUiStore } from '@/stores/ui'
 import { CardBoard, type BoardColumn, type BoardLane } from './CardBoard'
 import { ColumnManagerDialog } from './ColumnManagerDialog'
 import { KanbanFilterBar } from './KanbanFilterBar'
-import { emptyFilter, matches } from './kanbanFilter'
+import { emptyFilter, matches, scrollToCard } from './kanbanFilter'
 import s from './kanban.module.css'
 
 type GroupBy = 'status' | 'assignee' | 'family'
@@ -29,7 +30,8 @@ export function KanbanPage() {
   const users = useUsers().data ?? []
   const actions = useNodeActions()
   // 보던 상태는 다른 메뉴에 갔다 와도 유지
-  const [mode, setMode] = useViewState<'root' | 'all'>('kanban:mode', 'root')
+  // 처음에는 전체 노드 (루트 노드만 보기는 하위가 루트 카드 안에 묶여 스테이지가 한눈에 안 보인다)
+  const [mode, setMode] = useViewState<'root' | 'all'>('kanban:mode', 'all')
   const [groupBy, setGroupBy] = useViewState<GroupBy>('kanban:groupBy', 'status')
   const [filter, setFilter] = useViewState('kanban:filter', emptyFilter())
   const [lines, setLines] = useViewState('kanban:lines', true)
@@ -57,7 +59,17 @@ export function KanbanPage() {
   const onDrop = (id: string, stageId: string, lane: string) => {
     const n = nodes.find((x) => x.id === id)
     if (!n) return
-    if (n.stageId !== stageId) void actions.setStage(id, stageId)
+    if (n.stageId !== stageId) {
+      void actions.setStage(id, stageId)
+      // 루트 노드만 보기: 하위 노드는 스테이지가 바뀌어도 루트 카드 안에 그대로 있어서 옮겨진 것처럼 안 보인다.
+      // 카드 안 줄에 바뀐 스테이지가 보이고, 전체 노드 보기로 바로 가서 확인할 수 있게 알려 준다
+      const root = n.parentId ? rootOf(nodes, n.id) : null
+      if (mode === 'root' && root) {
+        toast(`${n.key}은(는) 하위 노드라 ${root.key} 카드 안에 그대로 보여요`, {
+          action: { label: '전체 노드로 보기', run: () => { setMode('all'); window.setTimeout(() => scrollToCard(id), 80) } },
+        })
+      }
+    }
     if (groupBy === 'assignee' && lane === NO_ASSIGNEE) { if (n.assigneeId) void actions.update(id, { assigneeId: null }) }
     else if (groupBy === 'assignee' && lane && lane !== n.assigneeId) void actions.update(id, { assigneeId: lane })
   }

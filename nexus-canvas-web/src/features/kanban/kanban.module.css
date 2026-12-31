@@ -77,6 +77,8 @@
 .subRow > b { font: 700 11px var(--mono); color: var(--pri); }
 .subRow.done .subTitle { color: var(--muted); text-decoration: line-through; }
 .subTitle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 하위 줄의 스테이지 이름 (루트 노드만 보기에서 하위가 어느 스테이지인지) */
+.subStage { flex: none; padding: 0 6px; border-radius: 999px; font-size: 10.5px; font-weight: 650; line-height: 17px; white-space: nowrap; color: var(--c); background: color-mix(in srgb, var(--c) 12%, #fff); }
 
 /* 가족 강조: 같은 가족은 빛나고, 고정된 가족은 다른 가족을 볼 때 한 단계 더 흐리게, 나머지는 흐리게 */
 .hl_family .card { box-shadow: 0 0 0 2px var(--pri-ring), var(--sh-2); animation: breathe 2.4s ease-in-out infinite; }
