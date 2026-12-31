@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{문서 제목}</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%234f46e5'/%3E%3Cstop offset='1' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M20 12h15l11 11v27a4 4 0 0 1-4 4H20a4 4 0 0 1-4-4V16a4 4 0 0 1 4-4z' fill='%23fff'/%3E%3Cpath d='M22 32h20M22 39h20M22 46h12' stroke='%234f46e5' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#fff;--s2:#f8f7fd;--s3:#efedf9;--ln:#ebe9f5;--ln2:#d3d0e8;--t1:#17152b;--t2:#3f3b5c;--tm:#75719a;
+  --pri:#4f46e5;--vio:#7c3aed;--teal:#0d9488;--amber:#d97706;--rose:#e11d48;--sky:#0284c7;
+  --pri-s:#eef0ff;--vio-s:#f3edff;--teal-s:#e3f6f3;--amber-s:#fff5e3;--rose-s:#ffeef1;--sky-s:#e6f4fd;
+  --sh:0 18px 40px -18px rgba(49,46,129,.25);--hh:84px;
+  --sans:Pretendard,"Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",D2Coding,"Cascadia Code",Consolas,"Malgun Gothic","맑은 고딕",monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--hh) + 28px)}
+body{font-family:var(--sans);color:var(--t1);background:var(--bg);line-height:1.75;font-size:15.5px;word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+button{font-family:var(--sans)}
+pre,pre *{word-break:normal;overflow-wrap:normal}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.7;background:radial-gradient(900px 420px at 100% 0%,var(--vio-s),transparent 60%),radial-gradient(700px 360px at 0% 100%,var(--teal-s),transparent 60%)}
+a{color:inherit;text-decoration:none}
+b{color:var(--t1)}
+code{font-family:var(--mono);font-size:.84em;background:var(--s3);color:var(--pri);padding:.1rem .4rem;border-radius:6px;border:1px solid var(--ln)}
+.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.c-pri{--c:var(--pri);--cs:var(--pri-s)}.c-vio{--c:var(--vio);--cs:var(--vio-s)}.c-teal{--c:var(--teal);--cs:var(--teal-s)}
+.c-amber{--c:var(--amber);--cs:var(--amber-s)}.c-rose{--c:var(--rose);--cs:var(--rose-s)}.c-sky{--c:var(--sky);--cs:var(--sky-s)}
+/* header */
+.header{position:fixed;top:14px;left:50%;transform:translateX(-50%);width:min(1180px,calc(100% - 32px));height:56px;display:flex;align-items:center;gap:20px;padding:0 10px 0 16px;background:rgba(255,255,255,.78);backdrop-filter:saturate(180%) blur(14px);border:1px solid var(--ln);border-radius:18px;box-shadow:0 12px 32px -18px rgba(49,46,129,.35);z-index:50}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:16px;white-space:nowrap}
+.logo-mark{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(135deg,var(--pri),var(--vio));color:#fff;box-shadow:0 6px 14px -6px var(--pri);transition:transform .3s}
+.logo:hover .logo-mark{transform:rotate(-10deg) scale(1.08)}
+.logo small{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--tm);background:var(--s3);padding:2px 8px;border-radius:999px}
+.topnav{display:flex;align-items:center;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0;mask-image:linear-gradient(90deg,transparent 0,#000 16px,#000 calc(100% - 16px),transparent 100%)}
+.topnav::-webkit-scrollbar{display:none}
+.topnav a{display:flex;align-items:center;font-size:13px;font-weight:600;color:var(--tm);padding:6px 11px;border-radius:10px;white-space:nowrap;transition:color .2s,background .2s}
+.topnav a:first-child{margin-left:auto;padding-left:11px}
+.topnav::before{content:"";flex:0 0 16px}
+.topnav a:last-child{margin-right:16px}
+.topnav a:hover{color:var(--t1);background:var(--s2)}
+.topnav a.active{color:var(--pri);background:var(--pri-s)}
+.progress{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,var(--pri),var(--vio),var(--teal));z-index:51}
+/* layout */
+.layout{display:grid;grid-template-columns:264px minmax(0,1fr);max-width:1280px;margin:0 auto;padding-top:var(--hh)}
+.sidebar{position:sticky;top:var(--hh);height:calc(100vh - var(--hh));overflow-y:auto;padding:20px 18px 40px 26px;border-right:1px solid var(--ln)}
+.side-group{margin-bottom:22px}
+.side-group h5{font-size:12px;font-weight:800;color:var(--t1);margin:0 0 6px 12px;letter-spacing:.02em}
+.side-group a{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:500;color:var(--tm);padding:7px 12px;border-radius:10px;transition:background .2s,color .2s,transform .2s}
+.side-group a .i{width:15px;height:15px;opacity:.7}
+.side-group a:hover{background:var(--s2);color:var(--t1);transform:translateX(3px)}
+.side-group a.active{background:var(--pri-s);color:var(--pri);font-weight:700}
+.side-group a.active .i{opacity:1}
+main{min-width:0;padding:44px 56px 96px;max-width:920px}
+/* section */
+.sec{padding:8px 0 52px;margin-bottom:44px;border-bottom:1px solid var(--ln)}
+.sec:last-of-type{border-bottom:none;margin-bottom:0}
+.kicker{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--pri);margin-bottom:8px}
+.kicker::before{content:"";width:10px;height:10px;border-radius:3px;background:linear-gradient(135deg,var(--pri),var(--teal))}
+h1{font-size:clamp(26px,3vw,36px);font-weight:800;line-height:1.3}
+.nowrap{white-space:nowrap}
+h1 em,h2 em{font-style:normal;background:linear-gradient(90deg,var(--pri),var(--vio),var(--teal));-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:27px;font-weight:800;line-height:1.35;flex-wrap:wrap;margin-bottom:8px;display:flex;align-items:center;gap:10px}
+h2 .anchor{opacity:0;color:var(--tm);transition:opacity .2s,transform .2s}
+h2:hover .anchor{opacity:1;transform:translateX(2px)}
+h3{font-size:18px;font-weight:800;margin:34px 0 10px}
+p{margin-bottom:14px;color:var(--t2)}
+.desc{font-size:16.5px;color:var(--tm);margin-bottom:22px}
+.note{font-size:13px;color:var(--tm);margin-top:-4px}
+/* hero */
+.hero{padding-top:20px}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:32px;align-items:center}
+.hero h1{margin:6px 0 16px}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;padding:3px 11px;border-radius:999px;background:var(--cs,var(--s3));color:var(--c,var(--t2));white-space:nowrap;transition:transform .15s}
+.tag:hover{transform:translateY(-2px) scale(1.04)}
+.tag .i{width:13px;height:13px}
+.hero-art{padding:20px;border:1px solid var(--ln);border-radius:20px;background:rgba(255,255,255,.75);backdrop-filter:blur(6px);box-shadow:var(--sh);transition:transform .35s}
+.hero-art:hover{transform:translateY(-5px) rotate(-1deg)}
+.ha-row{display:grid;grid-template-columns:72px 1fr;border:1px solid var(--ln);border-radius:12px;overflow:hidden;font:600 12.5px var(--mono);background:#fff}
+.ha-row span{padding:9px 12px}
+.ha-k{background:var(--s3);color:var(--t2)}
+.ha-v{color:var(--teal)}
+.ha-row.enc .ha-v{color:var(--vio)}
+.ha-mid{display:flex;align-items:center;justify-content:center;gap:10px;padding:12px 0;font:700 11px var(--mono);color:var(--tm)}
+.orb{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,var(--pri),var(--vio));color:#fff;animation:pulse 2.4s ease-in-out infinite}
+.orb .i{width:18px;height:18px}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(79,70,229,.35)}50%{box-shadow:0 0 0 10px rgba(79,70,229,0)}}
+.ha-cap{margin-top:12px;font-size:12px;color:var(--tm);text-align:center}
+/* callout */
+.callout{display:flex;gap:12px;padding:14px 16px;border-radius:14px;margin:18px 0;background:var(--cs);border:1px solid color-mix(in srgb,var(--c) 22%,transparent);font-size:14.5px;transition:transform .2s,box-shadow .2s}
+.callout:hover{transform:translateX(4px);box-shadow:0 12px 24px -16px var(--c)}
+.callout>.i{width:18px;height:18px;color:var(--c);margin-top:4px}
+.callout p{margin:0;color:var(--t2)}
+.callout .title{display:block;color:var(--c);font-size:13.5px;font-weight:800;margin-bottom:2px}
+/* cards */
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin:20px 0}
+.card{display:block;padding:18px;border:1px solid var(--ln);border-radius:16px;background:var(--bg);transition:transform .2s,border-color .2s,box-shadow .2s}
+.card:hover{transform:translateY(-4px);border-color:var(--c);box-shadow:0 14px 28px -16px var(--c)}
+.card .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--cs);color:var(--c);margin-bottom:12px;transition:transform .25s}
+.card:hover .ic{transform:rotate(-8deg) scale(1.08)}
+.card .ic .i{width:18px;height:18px}
+.card h4{font-size:15px;font-weight:800;margin-bottom:2px}
+.card h4.mono{font-family:var(--mono);font-size:14px}
+.card p{font-size:13.5px;color:var(--tm);margin:0;line-height:1.55}
+/* steps */
+.steps{margin:22px 0}
+.stp{position:relative;display:grid;grid-template-columns:32px minmax(0,1fr);gap:16px;padding-bottom:18px}
+.stp:not(:last-child)::before{content:"";position:absolute;left:15px;top:38px;bottom:4px;width:2px;background:var(--ln)}
+.stp .num{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font:800 13px var(--mono);color:var(--pri);background:var(--pri-s);border:1px solid #dcdcfb;transition:all .25s}
+.stp:hover .num{background:var(--pri);color:#fff;transform:scale(1.1)}
+.stp h4{font-size:16px;font-weight:800;margin:3px 0 4px}
+.stp p{margin-bottom:6px}
+/* params */
+.params{border-top:1px solid var(--ln);margin:14px 0 20px}
+.param{padding:14px 6px;border-bottom:1px solid var(--ln);transition:background .2s,padding .2s;border-radius:0}
+.param:hover{background:var(--s2);padding-left:14px}
+.param-h{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:4px}
+.param-h .name{font:700 14px var(--mono);color:var(--pri)}
+.ptype{font:600 11.5px var(--mono);padding:1px 8px;border-radius:6px;background:var(--s3);color:var(--t2)}
+.preq{font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:6px;background:var(--rose-s);color:var(--rose)}
+.popt{font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:6px;background:var(--teal-s);color:var(--teal)}
+.pwarn{font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:6px;background:var(--amber-s);color:var(--amber)}
+.param p{margin:0;font-size:14px}
+/* code */
+.code{margin:16px 0;border-radius:14px;overflow:hidden;background:#13111f;border:1px solid #26233d;box-shadow:var(--sh);transition:transform .2s,box-shadow .2s}
+.code:hover{transform:translateY(-2px);box-shadow:0 22px 40px -20px rgba(49,46,129,.5)}
+.code-head{display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 6px;height:42px;background:#1a1830;border-bottom:1px solid #26233d}
+.tabs{display:flex;height:100%}
+.tab{position:relative;display:flex;align-items:center;gap:6px;background:none;border:none;color:#8f8bb3;font:600 12.5px var(--sans);white-space:nowrap;padding:0 10px;cursor:pointer;transition:color .2s}
+.tab::after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:2px;border-radius:2px;background:#a5b4fc;transform:scaleX(0);transition:transform .25s}
+.tab:hover{color:#e0e7ff}
+.tab.on{color:#fff}
+.tab.on::after{transform:scaleX(1)}
+.tab .i{width:13px;height:13px}
+.copy{display:flex;align-items:center;gap:6px;background:transparent;border:1px solid transparent;color:#8f8bb3;font:600 12px var(--sans);padding:5px 9px;border-radius:8px;cursor:pointer;transition:all .2s}
+.copy:hover{background:#26233d;color:#fff;border-color:#3a3760}
+.copy .i{width:13px;height:13px}
+.pane{display:none}
+.pane.on{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+pre{margin:0;padding:18px 20px;overflow-x:auto;font:500 13.5px/1.75 var(--mono);color:#e2e8f0}
+.k{color:#c4b5fd}.s{color:#86efac}.c{color:#6b6890;font-style:italic}.f{color:#93c5fd}.n{color:#fcd34d}.pr{color:#a5b4fc;user-select:none}.out{color:#cbd5e1}.err{color:#fda4af}
+/* table */
+table{width:100%;border-collapse:separate;border-spacing:0;margin:16px 0;font-size:14px;border:1px solid var(--ln);border-radius:14px;overflow:hidden}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--ln);vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+th{background:var(--s2);font-size:12.5px;color:var(--tm);font-weight:800;letter-spacing:.02em}
+tbody tr{transition:background .2s}
+tbody tr:hover{background:var(--pri-s)}
+/* file explorer */
+.explorer{border:1px solid var(--ln);border-radius:16px;overflow:hidden;margin:18px 0;background:var(--bg)}
+.ex-head{display:flex;align-items:center;gap:8px;padding:11px 16px;background:var(--s2);border-bottom:1px solid var(--ln);font-weight:700;font-size:13px;color:var(--tm)}
+.ex-row{display:grid;grid-template-columns:32px minmax(0,250px) 88px minmax(0,1fr);align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--ln);transition:background .2s,padding .2s}
+.ex-row:last-child{border-bottom:none}
+.ex-row:hover{background:var(--cs);padding-left:22px}
+.ex-ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--cs);color:var(--c);transition:all .2s}
+.ex-row:hover .ex-ic{background:var(--c);color:#fff}
+.ex-name{font:700 13px var(--mono);word-break:break-all}
+.ex-desc{font-size:13.5px;color:var(--t2)}
+/* flow */
+.flow{display:flex;align-items:stretch;gap:6px;margin:22px 0}
+.flow .st{flex:1;min-width:0;background:var(--bg);border:1.5px solid var(--ln2);border-radius:14px;padding:12px;transition:transform .2s,border-color .2s,box-shadow .2s}
+.flow .st:hover{transform:translateY(-5px);border-color:var(--c);box-shadow:0 14px 24px -14px var(--c)}
+.flow .st .n{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--c);color:#fff;font:800 12px var(--mono);margin-bottom:8px}
+.flow .st b{display:block;font-size:14px;line-height:1.4}
+.flow .st small{display:block;font-size:12.5px;color:var(--tm);line-height:1.45;margin-top:4px}
+.flow .ar{align-self:center;color:var(--ln2)}
+/* dict transform */
+.transform{display:grid;grid-template-columns:minmax(0,1fr) 92px minmax(0,1fr);gap:12px;align-items:center;margin:22px 0 12px}
+.dict{border:1px solid var(--ln);border-radius:14px;overflow:hidden;background:var(--bg);transition:transform .2s,box-shadow .2s}
+.dict:hover{transform:translateY(-3px);box-shadow:var(--sh)}
+.dict-h{font:800 11.5px var(--mono);letter-spacing:.08em;color:var(--tm);padding:9px 14px;background:var(--s2);border-bottom:1px solid var(--ln)}
+.kv{display:grid;grid-template-columns:96px minmax(0,1fr);font:600 13px var(--mono);border-bottom:1px dashed var(--ln)}
+.kv:last-child{border-bottom:none}
+.kv span{padding:10px 14px}
+.kv .key{background:var(--s3);color:var(--t2)}
+.kv .val{color:var(--teal);word-break:break-all}
+.kv .val.enc{color:var(--vio)}
+.mid{display:flex;flex-direction:column;align-items:center;gap:6px;font:700 11.5px var(--mono);color:var(--pri);text-align:center}
+.legend{display:flex;gap:18px;font-size:13px;color:var(--tm);flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px}
+/* compare */
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0}
+.lane{border:1px solid var(--ln);border-radius:16px;padding:18px;background:linear-gradient(180deg,var(--cs),var(--bg) 75%);transition:transform .2s,border-color .2s,box-shadow .2s}
+.lane:hover{transform:translateY(-4px);border-color:var(--c);box-shadow:0 14px 28px -16px var(--c)}
+.lane h4{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:800;color:var(--c);margin-bottom:14px}
+.node{display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--ln);border-radius:11px;padding:9px 12px;font-size:13px;transition:border-color .2s}
+.node:hover{border-color:var(--c)}
+.node .i{color:var(--c)}
+.node code{font-size:12px}
+.down{height:14px;width:2px;background:var(--ln2);margin-left:19px}
+.lane ul{list-style:none;margin-top:14px;display:grid;gap:6px}
+.lane li{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;color:var(--t2)}
+.lane li .i{color:var(--c);margin-top:5px;width:14px;height:14px}
+/* rules */
+.rules{display:grid;gap:10px;margin:20px 0}
+.rule{display:grid;grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px 14px 12px 18px;border:1px solid var(--ln);border-radius:14px;background:var(--bg);box-shadow:inset 4px 0 0 var(--c);transition:transform .2s,box-shadow .2s}
+.rule:hover{transform:translateX(6px);box-shadow:inset 6px 0 0 var(--c),0 10px 20px -12px var(--c)}
+.pill{font:700 13px var(--sans);background:var(--s2);border:1px solid var(--ln);border-radius:10px;padding:6px 10px;text-align:center}
+.pill small{display:block;font:700 10.5px var(--sans);color:var(--tm);letter-spacing:.04em}
+.pill em{font-style:normal;color:var(--rose);font-weight:800}
+.rule .to{color:var(--tm);display:grid;place-items:center}
+.result{display:inline-flex;justify-self:end;align-items:center;gap:6px;white-space:nowrap;font-size:12.5px;font-weight:800;padding:4px 11px;border-radius:999px;background:var(--cs);color:var(--c)}
+.result .i{width:14px;height:14px}
+.checklist{list-style:none;display:grid;gap:8px;margin:14px 0}
+.checklist li{display:flex;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--ln);border-radius:12px;font-size:14.5px;color:var(--t2);cursor:pointer;user-select:none;transition:transform .2s,border-color .2s,background .2s}
+.checklist li:hover{border-color:var(--teal);transform:translateX(4px)}
+.checklist .box{width:20px;height:20px;border-radius:6px;border:2px solid var(--ln2);display:grid;place-items:center;color:transparent;flex-shrink:0;transition:all .2s}
+.checklist .box .i{width:13px;height:13px;stroke-width:3}
+.checklist li.done{background:var(--teal-s);border-color:color-mix(in srgb,var(--teal) 35%,transparent)}
+.checklist li.done .box{background:var(--teal);border-color:var(--teal);color:#fff}
+footer{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:40px;padding-top:20px;border-top:1px solid var(--ln);font-size:13px;color:var(--tm)}
+.totop{position:fixed;right:24px;bottom:24px;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--t1);color:#fff;border:none;cursor:pointer;box-shadow:var(--sh);opacity:0;pointer-events:none;transition:all .25s}
+.totop.show{opacity:1;pointer-events:auto}
+.totop:hover{background:var(--pri);transform:translateY(-4px)}
+@media(max-width:1000px){.layout{grid-template-columns:1fr}.sidebar{display:none}main{padding:32px 20px 80px}h1{font-size:clamp(20px,6vw,30px)}.hero-grid,.cards,.compare,.transform{grid-template-columns:1fr}.hero-art{display:none}.flow{flex-direction:column}.flow .ar{transform:rotate(90deg);align-self:center}.mid{flex-direction:row;justify-content:center}.rule{grid-template-columns:1fr}.rule .to{transform:rotate(90deg)}.result{justify-self:start}.ex-row{grid-template-columns:32px minmax(0,1fr) auto}.ex-desc{grid-column:2/-1}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><path d="M14 2v6h6"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></symbol>
+  <symbol id="i-term" viewBox="0 0 24 24"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-ban" viewBox="0 0 24 24"><path d="M7.86 2h8.28L22 7.86v8.28L16.14 22H7.86L2 16.14V7.86L7.86 2z"/><path d="m15 9-6 6M9 9l6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15z"/><path d="M20 17v5H6.5a2.5 2.5 0 0 1 0-5"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></symbol>
+  <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L4 20a1 1 0 0 0 .9 1.5h14.2A1 1 0 0 0 20 20L14 9V3"/></symbol>
+  <symbol id="i-async" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></symbol>
+  <symbol id="i-flow" viewBox="0 0 24 24"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/><path d="M6 9v3a3 3 0 0 0 3 3h6"/></symbol>
+  <symbol id="i-hash" viewBox="0 0 24 24"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+</svg>
+
+<header class="header">
+  <a class="logo" href="#overview"><span class="logo-mark"><svg class="i"><use href="#i-book"/></svg></span>{문서 제목} <small>Docs</small></a>
+  <nav class="topnav" id="topnav"></nav>
+</header>
+<div class="progress" id="progress"></div>
+
+<div class="layout">
+<aside class="sidebar" id="sidenav"></aside>
+<main>
+<!-- ============================================================
+  템플릿 사용법
+  - 아래 섹션은 컴포넌트 예시입니다. 문서 내용에 맞게 고치거나 지우세요.
+  - {중괄호} 안의 글자는 실제 내용으로 바꾸세요.
+  - 섹션의 data-nav / data-group / data-icon 으로 목차가 자동 생성됩니다.
+============================================================ -->
+
+<!-- 개요 (hero) -->
+<section class="sec hero" id="overview" data-nav="개요" data-group="시작하기" data-icon="book">
+  <div class="hero-grid">
+    <div>
+      <span class="kicker">{Guide}</span>
+      <h1><span class="nowrap"><em>{문서 주제}</em></span><br>사용 가이드</h1>
+      <p class="desc">{이 문서에서 무엇을 설명하는지 두세 문장으로 요약합니다. 대상 독자와 다루는 범위를 적습니다.}</p>
+      <div class="pills">
+        <span class="tag c-pri"><svg class="i"><use href="#i-code"/></svg>{실행 환경}</span>
+        <span class="tag c-teal"><svg class="i"><use href="#i-async"/></svg>{특징 1}</span>
+        <span class="tag c-amber"><svg class="i"><use href="#i-sliders"/></svg>{특징 2}</span>
+        <span class="tag c-sky"><svg class="i"><use href="#i-term"/></svg>{특징 3}</span>
+      </div>
+    </div>
+    <div class="hero-art">
+      <div class="ha-row"><span class="ha-k">{입력}</span><span class="ha-v">{원래 값}</span></div>
+      <div class="ha-mid"><span>{처리}</span><span class="orb"><svg class="i"><use href="#i-swap"/></svg></span><span>{결과}</span></div>
+      <div class="ha-row enc"><span class="ha-k">{출력}</span><span class="ha-v">{바뀐 값}</span></div>
+      <div class="ha-cap">{핵심 동작을 한 줄로 설명}</div>
+    </div>
+  </div>
+  <div class="cards">
+    <a class="card c-pri" href="#usage"><div class="ic"><svg class="i"><use href="#i-code"/></svg></div><h4>사용 방법</h4><p>{바로가기 설명}</p></a>
+    <a class="card c-sky" href="#cli"><div class="ic"><svg class="i"><use href="#i-term"/></svg></div><h4>명령 실행</h4><p>{바로가기 설명}</p></a>
+    <a class="card c-amber" href="#compare"><div class="ic"><svg class="i"><use href="#i-flask"/></svg></div><h4>방식 비교</h4><p>{바로가기 설명}</p></a>
+    <a class="card c-rose" href="#rules"><div class="ic"><svg class="i"><use href="#i-shield"/></svg></div><h4>꼭 지킬 것</h4><p>{바로가기 설명}</p></a>
+  </div>
+</section>
+
+<!-- 준비 사항: 안내 박스 + 코드 블록 + 카드 -->
+<section class="sec" id="install" data-nav="준비 사항" data-group="시작하기" data-icon="box">
+  <span class="kicker">Step 01</span>
+  <h2>준비 사항 <a class="anchor" href="#install"><svg class="i"><use href="#i-hash"/></svg></a></h2>
+  <p class="desc">{사용 전에 필요한 환경과 설치할 항목을 설명합니다.}</p>
+  <div class="callout c-amber"><svg class="i"><use href="#i-alert"/></svg><p><span class="title">{필수 조건}</span>{예: 실행 환경 버전 조건. 확인 방법도 함께 적습니다.}</p></div>
+  <div class="code">
+    <div class="code-head"><div class="tabs"><button class="tab on"><svg class="i"><use href="#i-term"/></svg>terminal</button></div><button class="copy"><svg class="i"><use href="#i-copy"/></svg>복사</button></div>
+    <div class="pane on"><pre><span class="c"># 1. {확인 단계}</span>
+<span class="pr">$ </span>{확인 명령}
+<span class="out">{출력 예시}</span>
+
+<span class="c"># 2. {설치 단계}</span>
+<span class="pr">$ </span>{설치 명령}</pre></div>
+  </div>
+  <div class="cards">
+    <div class="card c-vio"><div class="ic"><svg class="i"><use href="#i-key"/></svg></div><h4 class="mono">{package-a}</h4><p>{용도}</p></div>
+    <div class="card c-sky"><div class="ic"><svg class="i"><use href="#i-globe"/></svg></div><h4 class="mono">{package-b}</h4><p>{용도}</p></div>
+  </div>
+</section>
+
+<!-- 구성: 파일 탐색기 -->
+<section class="sec" id="files" data-nav="구성" data-group="시작하기" data-icon="folder">
+  <span class="kicker">Step 02</span>
+  <h2>구성 <a class="anchor" href="#files"><svg class="i"><use href="#i-hash"/></svg></a></h2>
+  <p class="desc">{배포되는 파일이나 구성 요소와 각각의 역할을 설명합니다.}</p>
+  <div class="explorer">
+    <div class="ex-head"><svg class="i"><use href="#i-folder"/></svg>{폴더 이름}</div>
+    <div class="ex-row c-vio"><span class="ex-ic"><svg class="i"><use href="#i-box"/></svg></span><span class="ex-name">{module_file}</span><span class="tag">모듈</span><span class="ex-desc">{설명}</span></div>
+    <div class="ex-row c-amber"><span class="ex-ic"><svg class="i"><use href="#i-sliders"/></svg></span><span class="ex-name">{config_file}</span><span class="tag">설정</span><span class="ex-desc">{설명}</span></div>
+    <div class="ex-row c-sky"><span class="ex-ic"><svg class="i"><use href="#i-term"/></svg></span><span class="ex-name">{run_file}</span><span class="tag">실행</span><span class="ex-desc">{설명}</span></div>
+    <div class="ex-row c-pri"><span class="ex-ic"><svg class="i"><use href="#i-file"/></svg></span><span class="ex-name">README.md</span><span class="tag">문서</span><span class="ex-desc">{설명}</span></div>
+  </div>
+</section>
+
+<!-- 동작 흐름: 흐름도 (먼저 무엇을 왜 하는지 쓰고 그림을 보여준다) -->
+<section class="sec" id="flow" data-nav="동작 흐름" data-group="시작하기" data-icon="flow">
+  <span class="kicker">Step 03</span>
+  <h2>동작 흐름 <a class="anchor" href="#flow"><svg class="i"><use href="#i-hash"/></svg></a></h2>
+  <p class="desc">{이 절차가 무엇이고 왜 필요한지 한 문장으로 먼저 설명합니다.}</p>
+  <div class="flow">
+    <div class="st c-pri"><span class="n">1</span><b>{단계 1}</b><small>{한 줄 설명}</small></div>
+    <svg class="i ar"><use href="#i-arrow"/></svg>
+    <div class="st c-amber"><span class="n">2</span><b>{단계 2}</b><small>{한 줄 설명}</small></div>
+    <svg class="i ar"><use href="#i-arrow"/></svg>
+    <div class="st c-sky"><span class="n">3</span><b>{단계 3}</b><small>{한 줄 설명}</small></div>
+    <svg class="i ar"><use href="#i-arrow"/></svg>
+    <div class="st c-teal"><span class="n">4</span><b>{단계 4}</b><small>{한 줄 설명}</small></div>
+  </div>
+  <div class="callout c-pri"><svg class="i"><use href="#i-info"/></svg><p><span class="title">참고</span>{흐름에 대한 보충 설명}</p></div>
+</section>
+
+<!-- 사용 방법: 단계 목록 + 파라미터 목록 + 탭 코드 블록 -->
+<section class="sec" id="usage" data-nav="사용 방법" data-group="사용하기" data-icon="code">
+  <span class="kicker">Step 04</span>
+  <h2>사용 방법 <a class="anchor" href="#usage"><svg class="i"><use href="#i-hash"/></svg></a></h2>
+  <p class="desc">{따라 하는 순서를 설명합니다.}</p>
+  <div class="steps">
+    <div class="stp"><span class="num">1</span><div>
+      <h4>{첫 번째 할 일}</h4>
+      <p>{설명}</p>
+      <div class="params">
+        <div class="param"><div class="param-h"><span class="name">{option_a}</span><span class="ptype">{type}</span><span class="preq">필수</span></div><p>{설명}</p></div>
+        <div class="param"><div class="param-h"><span class="name">{option_b}</span><span class="ptype">{type}</span><span class="popt">선택</span></div><p>{설명}</p></div>
+        <div class="param"><div class="param-h"><span class="name">{option_c}</span><span class="ptype">{type}</span><span class="pwarn">테스트 전용</span></div><p>{설명}</p></div>
+      </div>
+    </div></div>
+    <div class="stp"><span class="num">2</span><div>
+      <h4>{두 번째 할 일}</h4>
+      <div class="code">
+        <div class="code-head"><div class="tabs"><button class="tab on" data-pane="0"><svg class="i"><use href="#i-code"/></svg>{example.ext}</button><button class="tab" data-pane="1"><svg class="i"><use href="#i-term"/></svg>출력 결과</button></div><button class="copy"><svg class="i"><use href="#i-copy"/></svg>복사</button></div>
+        <div class="pane on"><pre><span class="k">{keyword}</span> {name} = <span class="f">{function}</span>(<span class="s">"{value}"</span>)   <span class="c"># {주석}</span></pre></div>
+        <div class="pane"><pre class="out">{
+    <span class="s">'{key}'</span>: <span class="s">'{value}'</span>
+}</pre></div>
+      </div>
+      <p class="note">{예시 값은 설명용 가짜 값입니다.}</p>
+    </div></div>
+  </div>
+</section>
+
+<!-- 방식 비교: 표 + 비교 레인 -->
+<section class="sec" id="compare" data-nav="방식 비교" data-group="사용하기" data-icon="flask">
+  <span class="kicker">Step 05</span>
+  <h2>방식 비교 <a class="anchor" href="#compare"><svg class="i"><use href="#i-hash"/></svg></a></h2>
+  <p class="desc">{두 가지 방식이나 모드의 차이를 설명합니다.}</p>
+  <table>
+    <thead><tr><th>구분</th><th>{항목 1}</th><th>{항목 2}</th></tr></thead>
+    <tbody>
+      <tr><td><span class="tag c-pri">{방식 A}</span></td><td>{값}</td><td>{값}</td></tr>
+      <tr><td><span class="tag c-amber">{방식 B}</span></td><td>{값}</td><td>{값}</td></tr>
+    </tbody>
+  </table>
+  <div class="compare">
+    <div class="lane c-pri">
+      <h4><svg class="i"><use href="#i-shield"/></svg>{방식 A}</h4>
+      <div class="node"><svg class="i"><use href="#i-code"/></svg>{시작}</div><div class="down"></div>
+      <div class="node"><svg class="i"><use href="#i-globe"/></svg>{처리}</div><div class="down"></div>
+      <div class="node"><svg class="i"><use href="#i-check"/></svg>{결과}</div>
+      <ul><li><svg class="i"><use href="#i-check"/></svg>{특징}</li></ul>
+    </div>
+    <div class="lane c-amber">
+      <h4><svg class="i"><use href="#i-flask"/></svg>{방식 B}</h4>
+      <div class="node"><svg class="i"><use href="#i-code"/></svg>{시작}</div><div class="down"></div>
+      <div class="node"><svg class="i"><use href="#i-shuffle"/></svg>{처리}</div><div class="down"></div>
+      <div class="node"><svg class="i"><use href="#i-check"/></svg>{결과}</div>
+      <ul><li><svg class="i"><use href="#i-alert"/></svg>{주의할 점}</li></ul>
+    </div>
+  </div>
+  <div class="callout c-rose"><svg class="i"><use href="#i-ban"/></svg><p><span class="title">{금지 사항}</span>{하면 안 되는 일과 이유}</p></div>
+</section>
+
+<!-- 입력과 결과: 변환 그림 -->
+<section class="sec" id="transform" data-nav="입력과 결과" data-group="사용하기" data-icon="swap">
+  <span class="kicker">Step 06</span>
+  <h2>입력과 결과 <a class="anchor" href="#transform"><svg class="i"><use href="#i-hash"/></svg></a></h2>
+  <p class="desc">{입력이 어떻게 바뀌어 나오는지 설명합니다.}</p>
+  <div class="transform">
+    <div class="dict"><div class="dict-h">INPUT</div>
+      <div class="kv"><span class="key">{KEY_A}</span><span class="val">{값}</span></div>
+      <div class="kv"><span class="key">{KEY_B}</span><span class="val">{값}</span></div></div>
+    <div class="mid"><span class="orb"><svg class="i"><use href="#i-swap"/></svg></span>{처리}</div>
+    <div class="dict"><div class="dict-h">OUTPUT</div>
+      <div class="kv"><span class="key">{KEY_A}</span><span class="val enc">{바뀐 값}</span></div>
+      <div class="kv"><span class="key">{KEY_B}</span><span class="val enc">{바뀐 값}</span></div></div>
+  </div>
+  <div class="legend"><span><i style="background:var(--ln2)"></i>{변하지 않는 부분}</span><span><i style="background:var(--vio)"></i>{바뀌는 부분}</span></div>
+</section>
+
+<!-- 명령 실행: 옵션 + 여러 탭 터미널 -->
+<section class="sec" id="cli" data-nav="명령 실행" data-group="명령줄" data-icon="term">
+  <span class="kicker">Step 07</span>
+  <h2>명령 실행 <a class="anchor" href="#cli"><svg class="i"><use href="#i-hash"/></svg></a></h2>
+  <p class="desc">{터미널에서 바로 실행하는 방법을 설명합니다.}</p>
+  <div class="params">
+    <div class="param"><div class="param-h"><span class="name">{-x}</span><span class="ptype">{값}</span><span class="preq">필수</span></div><p>{설명}</p></div>
+    <div class="param"><div class="param-h"><span class="name">-h</span><span class="popt">선택</span></div><p>도움말을 출력합니다.</p></div>
+  </div>
+  <div class="code">
+    <div class="code-head"><div class="tabs"><button class="tab on" data-pane="0"><svg class="i"><use href="#i-term"/></svg>{명령 A}</button><button class="tab" data-pane="1"><svg class="i"><use href="#i-alert"/></svg>{오류 예}</button></div><button class="copy"><svg class="i"><use href="#i-copy"/></svg>복사</button></div>
+    <div class="pane on"><pre><span class="pr">$ </span>{실행 명령}
+<span class="out">{출력 결과}</span></pre></div>
+    <div class="pane"><pre><span class="pr">$ </span>{잘못된 실행 명령}
+<span class="err">{오류 메시지}</span></pre></div>
+  </div>
+</section>
+
+<!-- 꼭 지킬 것: 규칙 행 + 체크리스트 -->
+<section class="sec" id="rules" data-nav="꼭 지킬 것" data-group="참고" data-icon="check">
+  <span class="kicker">Checklist</span>
+  <h2>꼭 지킬 것 <a class="anchor" href="#rules"><svg class="i"><use href="#i-hash"/></svg></a></h2>
+  <p class="desc">{반드시 지켜야 하는 조건을 요약합니다.}</p>
+  <div class="rules">
+    <div class="rule c-teal"><div class="pill"><small>{앞 단계}</small>{조건 A}</div><div class="to"><svg class="i"><use href="#i-arrow"/></svg></div><div class="pill"><small>{뒤 단계}</small>{조건 A}</div><span class="result"><svg class="i"><use href="#i-check"/></svg>정상</span></div>
+    <div class="rule c-rose"><div class="pill"><small>{앞 단계}</small>{조건 A}</div><div class="to"><svg class="i"><use href="#i-arrow"/></svg></div><div class="pill"><small>{뒤 단계}</small><em>{조건 B}</em></div><span class="result"><svg class="i"><use href="#i-x"/></svg>{실패 이유}</span></div>
+  </div>
+  <h3>체크리스트</h3>
+  <p class="note" style="margin:-4px 0 10px">항목을 클릭하면 체크됩니다.</p>
+  <ul class="checklist">
+    <li><span class="box"><svg class="i"><use href="#i-check"/></svg></span><span>{확인 항목 1}</span></li>
+    <li><span class="box"><svg class="i"><use href="#i-check"/></svg></span><span>{확인 항목 2}</span></li>
+  </ul>
+</section>
+
+<footer><span>{문서 제목}</span><span>{모듈·시스템 이름}</span></footer>
+</main>
+</div>
+<button class="totop" id="totop" aria-label="맨 위로"><svg class="i"><use href="#i-up"/></svg></button>
+<script>
+const sections = [...document.querySelectorAll('main section.sec')];
+const topnav = document.getElementById('topnav');
+const sidenav = document.getElementById('sidenav');
+const icon = id => `<svg class="i"><use href="#i-${id}"/></svg>`;
+
+// 상단 · 좌측 목차 생성
+const groups = {};
+sections.forEach(s => {
+  const { nav, group, icon: ic } = s.dataset;
+  topnav.insertAdjacentHTML('beforeend', `<a href="#${s.id}">${nav}</a>`);
+  (groups[group] ||= []).push(`<a href="#${s.id}">${icon(ic)}${nav}</a>`);
+});
+sidenav.innerHTML = Object.entries(groups)
+  .map(([g, items]) => `<div class="side-group"><h5>${g}</h5>${items.join('')}</div>`).join('');
+
+// 스크롤 진행 바 · 현재 섹션 표시
+const links = document.querySelectorAll('#topnav a, #sidenav a');
+const progress = document.getElementById('progress');
+const totop = document.getElementById('totop');
+let current = '';
+function onScroll() {
+  const h = document.documentElement;
+  const max = h.scrollHeight - h.clientHeight;
+  progress.style.width = (max > 0 ? h.scrollTop / max * 100 : 0) + '%';
+  totop.classList.toggle('show', h.scrollTop > 400);
+  let cur = sections[0].id;
+  sections.forEach(s => { if (s.getBoundingClientRect().top <= 140) cur = s.id; });
+  if (h.scrollTop >= max - 4) cur = sections[sections.length - 1].id;
+  if (cur === current) return;
+  current = cur;
+  links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + cur));
+  const act = topnav.querySelector('a.active');
+  if (act) topnav.scrollTo({ left: act.offsetLeft - topnav.clientWidth / 2 + act.clientWidth / 2, behavior: 'smooth' });
+}
+window.addEventListener('scroll', onScroll, { passive: true });
+onScroll();
+totop.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+
+// 코드 탭 전환
+document.querySelectorAll('.code').forEach(block => {
+  const tabs = block.querySelectorAll('.tab[data-pane]');
+  const panes = block.querySelectorAll('.pane');
+  tabs.forEach(tab => tab.addEventListener('click', () => {
+    tabs.forEach(t => t.classList.toggle('on', t === tab));
+    panes.forEach((p, i) => p.classList.toggle('on', i === +tab.dataset.pane));
+  }));
+});
+
+// 복사: 현재 탭의 명령·코드만 복사 (프롬프트·출력 제외)
+function copyText(text) {
+  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+  const ta = document.createElement('textarea');
+  ta.value = text; document.body.appendChild(ta); ta.select();
+  document.execCommand('copy'); ta.remove();
+  return Promise.resolve();
+}
+document.querySelectorAll('.copy').forEach(btn => {
+  const label = btn.innerHTML;
+  btn.addEventListener('click', () => {
+    const pre = btn.closest('.code').querySelector('.pane.on pre').cloneNode(true);
+    if (!pre.classList.contains('out')) pre.querySelectorAll('.pr, .out, .err').forEach(el => el.remove());
+    copyText(pre.textContent.trim()).then(() => {
+      btn.innerHTML = icon('check') + '복사됨';
+      setTimeout(() => (btn.innerHTML = label), 1500);
+    });
+  });
+});
+
+// 체크리스트 토글
+document.querySelectorAll('.checklist li').forEach(li => li.addEventListener('click', () => li.classList.toggle('done')));
+</script>
+</body>
+</html>

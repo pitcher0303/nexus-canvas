@@ -5,6 +5,9 @@ import com.nexus.canvas.application.file.FileService.Download;
 import com.nexus.canvas.domain.file.FileId;
 import com.nexus.canvas.was.security.NexusUser;
 import com.nexus.canvas.was.security.NexusUserPrincipal;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.nio.charset.StandardCharsets;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ContentDisposition;
@@ -25,30 +28,36 @@ import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBo
 
 /// 파일 API. 올리기는 multipart `file` 하나이고, 내려받기는 서버를 거쳐 권한을 확인한 뒤 스트리밍한다.
 /// 사용자가 올린 HTML·SVG가 실행되지 않도록 `nosniff`를 붙이고, PNG·JPEG·GIF·WebP 이미지만 인라인으로 준다.
+@Tag(name = "File", description = "파일 업로드·다운로드·썸네일 스트리밍.")
 @RestController
 @RequestMapping("/api/files")
 @RequiredArgsConstructor
 public class FileController {
     private final FileService files;
 
+    @Operation(summary = "파일 업로드", description = "multipart/form-data의 file 파트로 파일을 올린다(최대 100MB).")
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    FileRef upload(@NexusUserPrincipal NexusUser me, @RequestPart("file") MultipartFile file) {
+    FileRef upload(@NexusUserPrincipal NexusUser me,
+                   @Parameter(description = "업로드할 파일") @RequestPart("file") MultipartFile file) {
         return FileRef.from(files.upload(me.userId(), cleanName(file.getOriginalFilename()),
                 file.getContentType(), file.getSize(), file::getInputStream));
     }
 
     /// `?download`가 있으면 이미지여도 내려받기(`Content-Disposition: attachment`)로 준다.
+    @Operation(summary = "파일 원본 조회·다운로드", description = "권한을 확인한 뒤 스트리밍한다. download 파라미터가 있으면 이미지도 첨부 파일로 내려준다.")
     @GetMapping("/{id}")
-    ResponseEntity<StreamingResponseBody> content(@NexusUserPrincipal NexusUser me,
-                                                  @PathVariable String id,
-                                                  @RequestParam(required = false) String download) {
+    ResponseEntity<StreamingResponseBody> content(
+            @NexusUserPrincipal NexusUser me,
+            @Parameter(description = "파일 ID") @PathVariable String id,
+            @Parameter(description = "강제 다운로드 여부 (파라미터 존재 시 attachment)") @RequestParam(required = false) String download) {
         return respond(files.download(me.userId(), new FileId(id), false, download != null));
     }
 
+    @Operation(summary = "파일 썸네일 조회", description = "이미지 파일의 썸네일을 스트리밍한다.")
     @GetMapping("/{id}/thumbnail")
     ResponseEntity<StreamingResponseBody> thumbnail(@NexusUserPrincipal NexusUser me,
-                                                    @PathVariable String id) {
+                                                    @Parameter(description = "파일 ID") @PathVariable String id) {
         return respond(files.download(me.userId(), new FileId(id), true, false));
     }
 
