@@ -58,16 +58,19 @@ export function CalendarPage() {
     colorOf: (n: (typeof nodes)[number]) => (space ? statusColor(space, n.stageId) : 'var(--pri)'), isDoneNode: doneNode,
   }
 
-  // 막대 끌기: 잡은 날 → 놓은 날 만큼 이동 (노드는 하위 함께, 기간 Todo는 길이 유지)
+  // 막대 끌기: 막대의 어디를 잡았든 놓은 날이 새 시작일이 된다 (노드는 하위 함께, 기간 Todo는 길이 유지)
   const drag = usePointerDrag<BarGrab, string>({
     findTarget: (x, y) => { const el = elementAt(x, y, '[data-day]'); return el ? { el, data: el.dataset.day! } : null },
     onDrop: (g, t) => {
       if (!t) return
-      const days = differenceInCalendarDays(parseISO(t.data), parseISO(g.grab))
-      if (!days) return
-      if (g.kind === 'todo') { const td = focuses.find((x) => x.id === g.id); if (td) void ta.moveTo(td.id, shift(td.date, days)); return }
+      if (g.kind === 'todo') {
+        const td = focuses.find((x) => x.id === g.id)
+        if (td && td.date !== t.data) void ta.moveTo(td.id, t.data)
+        return
+      }
       const n = nodes.find((x) => x.id === g.id)
-      if (n?.start && n.due) void na.setPeriod(n.id, shift(n.start, days), shift(n.due, days), true)
+      const days = n?.start ? differenceInCalendarDays(parseISO(t.data), parseISO(n.start)) : 0
+      if (n?.start && n.due && days) void na.setPeriod(n.id, t.data, shift(n.due, days), true)
     },
   })
   const onDrag = (e: PointerEvent<HTMLElement>, g: BarGrab) => drag(e, g)
