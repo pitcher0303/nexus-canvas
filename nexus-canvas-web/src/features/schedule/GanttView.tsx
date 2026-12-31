@@ -178,8 +178,10 @@ export function GanttView({ space, nodes, sprints }: { space: Space; nodes: Node
     useContextMenuStore.getState().show({ x: e.clientX, y: e.clientY, title: format(parseISO(date), 'M월 d일'),
       items: [{ icon: CalendarPlus, label: `새 루트 노드 (${format(parseISO(date), 'M/d')} 시작)`, run: () => actions.addRoot(date, space.id) }] })
   }
-  const allOpen = roots.every((r) => expanded[r.id])
-  const toggleAll = () => nodes.filter((n) => childrenOf(nodes, n.id).length).forEach((n) => setExpanded(n.id, !allOpen))
+  // 하위가 있는 노드만 펼침·접힘이 있다. 하위 없는 루트까지 세면 "모두 펼침"이 되지 않아 [모두 접기]가 나오지 않았다
+  const parents = nodes.filter((n) => childrenOf(nodes, n.id).length > 0)
+  const allOpen = parents.length > 0 && parents.every((n) => expanded[n.id])
+  const toggleAll = () => parents.forEach((n) => setExpanded(n.id, !allOpen))
   const thin = dw < 22
   const tl = days.length * dw
   const curSprint = sprints.find((sp) => today >= sp.start && today <= sp.end)

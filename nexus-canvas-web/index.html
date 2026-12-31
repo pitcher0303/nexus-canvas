@@ -6,9 +6,17 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="theme-color" content="#11131f" />
     <title>Nexus Canvas</title>
+    <!-- 첫 화면 대기 표시: 스크립트를 받는 동안(외부 로그인에서 돌아올 때 등) 빈 화면 대신 보인다.
+         React가 #root를 그리면 이 내용은 바뀌어 사라진다. CSS 파일이 오기 전이라 여기에 둔다 -->
+    <style>
+      .boot { position: fixed; inset: 0; display: grid; place-items: center; background: #f6f7fb; font: 14px/1.5 system-ui, -apple-system, 'Segoe UI', 'Malgun Gothic', sans-serif; color: #6b7080; }
+      .boot > div { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+      .boot i { width: 28px; height: 28px; border-radius: 50%; border: 3px solid #e3e4f2; border-top-color: #5b5bd6; animation: boot-spin .8s linear infinite; }
+      @keyframes boot-spin { to { transform: rotate(360deg); } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="boot" role="status" aria-live="polite"><div><i></i><span>화면을 불러오는 중…</span></div></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
