@@ -17,7 +17,7 @@
 |---|---|---|
 | `steering/conventions.md` | 공용 | 커밋 규칙, 테스트, `echo "y" \|`, Strands SDK 규칙은 도구와 상관없다. 고칠 점: `.kiro/steering/learnings.md` 참조는 Kiro 경로, "모델 선택"은 Kiro 모델 기준, "기술 스택"은 빈 칸 |
 | `steering/run-npm-build-command.md` | 공용 | 도구가 아니라 이 PC의 Windows 셸에 맞춘 규칙 |
-| `skills/html-pages` | 공용 | 도구 기능에 기대지 않는다. 고칠 점: `aggregation-rules.md`, `question-generation-rules.md`, `review-tasks-prompt.md`는 tasks-review에서 잘못 복사된 파일로 보인다(해시 같음, SKILL.md가 참조하지 않음) |
+| `skills/html-pages` | 공용 | 도구 기능에 기대지 않는다. tasks-review에서 잘못 복사된 파일 3개(`aggregation-rules.md`, `question-generation-rules.md`, `review-tasks-prompt.md`)는 이 폴더에서 뺐다 |
 | `skills/tar-archive` | 공용 | ax-setup 저장소 전용이라 global보다 그 저장소 안에 두는 편이 맞다 |
 | `steering/core-workflow.md` | 조건부 | AI-DLC 규칙 세부 폴더(`.aidlc-rule-details/` 등)가 있어야 동작한다. 25KB라 global로 두면 모든 개발 요청에 환영 메시지·audit가 붙으니 쓰는 프로젝트에만 둔다 |
 | `steering/design-writing.md` | 조건부 | "Kiro Spec 세션"을 "Design 문서를 쓸 때"로 바꿔야 한다. 그 도구에 Context7 MCP가 설정되어 있어야 한다 |
