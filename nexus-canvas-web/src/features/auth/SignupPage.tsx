@@ -6,7 +6,7 @@ import { errorText } from '@/domain/api'
 import { auth, useNeedsSetup } from '@/domain/auth'
 import { AccountFields } from './AccountFields'
 import { AuthLayout } from './AuthLayout'
-import { accountProblem, emptyAccount } from './authText'
+import { accountProblem, emptyAccount, OPEN_AUTH } from './authText'
 import s from './login.module.css'
 
 export function SignupPage() {
@@ -30,7 +30,7 @@ export function SignupPage() {
       <AccountFields value={a} onChange={setA} confirm={confirm} onConfirm={setConfirm} />
       {err && <p role="alert" className={s.err}>{err}</p>}
       <Button type="submit" variant="primary" size="lg" loading={busy}>가입하기</Button>
-      <p className={s.foot}>이미 계정이 있나요? <Link to="/login">로그인</Link></p>
+      <p className={s.foot}>이미 계정이 있나요? <Link to="/login" state={OPEN_AUTH}>로그인</Link></p>
     </AuthLayout>
   )
 }

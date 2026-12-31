@@ -9,6 +9,39 @@ import { euro } from './authText'
 
 const fill = async (label: string, v: string) => userEvent.type(screen.getByLabelText(label), v)
 
+describe('허브 아이콘에서 펼쳐지는 폼', () => {
+  it('처음에는 접혀 있고, 허브를 누르면 펼쳐지며 Esc로 다시 접힌다', async () => {
+    renderRoute('/login')
+    const hub = await screen.findByRole('button', { name: '로그인 열기' })
+    expect(hub).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(hub)
+    expect(hub).toHaveAttribute('aria-expanded', 'true')
+    await userEvent.click(screen.getByLabelText('아이디'))
+    await userEvent.keyboard('{Escape}')
+    expect(hub).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('입력칸에 포커스가 가면 펼쳐지고, 가입하기로 넘어가면 처음부터 펼쳐져 있다', async () => {
+    renderRoute('/login')
+    await userEvent.click(await screen.findByLabelText('아이디'))
+    expect(screen.getByRole('button', { name: '로그인 열기' })).toHaveAttribute('aria-expanded', 'true')
+    await userEvent.click(screen.getByRole('link', { name: '가입하기' }))
+    expect(await screen.findByRole('button', { name: '가입하기 열기' })).toHaveAttribute('aria-expanded', 'true')
+  })
+})
+
+describe('서버가 멈췄을 때', () => {
+  it('허브를 눌러도 열리지 않고 "서버와 연결이 끊겼어요"를 알린다', async () => {
+    server.use(http.get('/api/auth/setup', () => new HttpResponse(null, { status: 503 })))
+    renderRoute('/login')
+    expect(await screen.findByText(/서버와 연결이 끊겼어요/)).toBeInTheDocument()
+    const hub = screen.getByRole('button', { name: '로그인 열기' })
+    expect(hub).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(hub)
+    expect(hub).toHaveAttribute('aria-expanded', 'false')
+  })
+})
+
 describe('가입', () => {
   it('모든 칸을 채우면 가입하고 허브로 간다', async () => {
     const { router } = renderRoute('/signup')

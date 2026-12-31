@@ -8,7 +8,7 @@ import { errorText } from '@/domain/api'
 import { auth, usePending, type NewAccount } from '@/domain/auth'
 import { AccountFields } from './AccountFields'
 import { AuthLayout } from './AuthLayout'
-import { accountProblem } from './authText'
+import { accountProblem, OPEN_AUTH } from './authText'
 import s from './login.module.css'
 
 export function SelectAccountPage() {
@@ -26,9 +26,9 @@ export function SelectAccountPage() {
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   if (pending.isError) return (
-    <AuthLayout title="외부 계정 연결" onSubmit={(e) => e.preventDefault()}>
+    <AuthLayout title="외부 계정 연결" defaultOpen onSubmit={(e) => e.preventDefault()}>
       <p role="alert" className={s.err}>외부 로그인 정보가 없거나 시간이 지났어요. 다시 로그인해 주세요</p>
-      <p className={s.foot}><Link to="/login">로그인으로</Link></p>
+      <p className={s.foot}><Link to="/login" state={OPEN_AUTH}>로그인으로</Link></p>
     </AuthLayout>
   )
   const id = loginId || p?.preferredUsername || ''

@@ -6,7 +6,7 @@ import { TextInput } from '@/design/inputs'
 import { ApiError } from '@/domain/api'
 import { auth, useNeedsSetup, useProviders } from '@/domain/auth'
 import { AuthLayout } from './AuthLayout'
-import { euro } from './authText'
+import { euro, OPEN_AUTH } from './authText'
 import { ProviderLogo } from './providerLogos'
 import s from './login.module.css'
 
@@ -37,7 +37,7 @@ export function LoginPage() {
       <Button type="submit" variant="primary" size="lg" loading={busy}>로그인</Button>
       {providers.length > 0 && <div className={s.or}><span>또는</span></div>}
       {providers.map((p) => <Button key={p.id} size="lg" onClick={() => auth.startOAuth(p.id)}><ProviderLogo id={p.id} name={p.name} />{p.name}{euro(p.name)} 로그인</Button>)}
-      <p className={s.foot}>계정이 없나요? <Link to="/signup">가입하기</Link></p>
+      <p className={s.foot}>계정이 없나요? <Link to="/signup" state={OPEN_AUTH}>가입하기</Link></p>
     </AuthLayout>
   )
 }

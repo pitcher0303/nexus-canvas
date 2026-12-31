@@ -1,8 +1,22 @@
-.page { display: grid; grid-template-columns: 1.1fr 1fr; min-height: 100vh; background: #fff; }
-/* 왼쪽 그림: 초기 HTML 목업(docs/mockup .login-art)의 보라·남색 빛 번짐 */
-.intro { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: 28px; padding: 48px 56px; color: #fff;
-  background: radial-gradient(600px 400px at 20% 10%, rgba(139, 92, 246, .55), transparent 60%), radial-gradient(500px 400px at 90% 90%, rgba(91, 91, 240, .6), transparent 60%), #10122a; }
+/* 화면 전체가 한 장의 어두운 배경. 초기 HTML 목업(docs/mockup .login-art)의 보라·남색 빛 번짐이 왼쪽에서 오른쪽까지 이어지고 천천히 움직인다 */
+.page { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: 1.1fr 1fr; min-height: 100vh; background: #10122a; }
+.page::before, .page::after { content: ''; position: absolute; z-index: -1; border-radius: 50%; filter: blur(70px); pointer-events: none; }
+.page::before { width: 620px; height: 460px; top: -120px; left: -80px; background: rgba(139, 92, 246, .5); animation: drift1 18s ease-in-out infinite alternate; }
+.page::after { width: 560px; height: 480px; bottom: -160px; left: 38%; background: rgba(91, 91, 240, .45); animation: drift2 22s ease-in-out infinite alternate; }
+@keyframes drift1 { to { transform: translate(180px, 120px) scale(1.15); } }
+@keyframes drift2 { to { transform: translate(260px, -140px) scale(.9); } }
+.intro { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: 28px; padding: 48px 56px; color: #fff; }
 .logo { position: absolute; top: 40px; left: 56px; display: flex; align-items: center; gap: 10px; font-size: 20px; }
+.logo svg { color: #c4b5fd; }
+/* 큰 허브 그림: 선이 차례로 이어지고 노드가 깜빡인다 */
+/* 돌아도 잘리지 않게 칸 안쪽에 둔다 (그림은 가운데에서 반지름 약 140px 안에 있다) */
+.hubArt { position: absolute; right: 32px; bottom: 32px; width: 320px; opacity: .35; pointer-events: none; animation: spin 90s linear infinite; }
+.hubLine { stroke: #a5a6fb; stroke-width: 2; stroke-dasharray: 110; stroke-dashoffset: 110; animation: link 4.2s ease-in-out infinite; }
+.hubNode { fill: #c4b5fd; transform-box: fill-box; transform-origin: center; animation: blink 4.2s ease-in-out infinite; }
+.hubCore { fill: #fff; }
+@keyframes link { 0% { stroke-dashoffset: 110; } 35%, 70% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -110; } }
+@keyframes blink { 0%, 100% { opacity: .35; transform: scale(.8); } 40% { opacity: 1; transform: scale(1.15); } }
+@keyframes spin { to { transform: rotate(360deg); } }
 .logo em { font-style: normal; color: #a5a6fb; }
 .intro h1 { margin: 0; font-size: 34px; line-height: 1.35; letter-spacing: -.03em; animation: rise .6s ease both; }
 .feat { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 0; list-style: none; }
@@ -13,17 +27,113 @@
 .feat svg { flex-shrink: 0; color: #b3b4fb; }
 .feat b { margin-right: 6px; color: #fff; }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-.formWrap { display: grid; place-items: center; padding: 40px; }
-.form { width: 360px; display: flex; flex-direction: column; gap: 12px; animation: rise .5s ease both; }
-.form > h2 { margin-bottom: 2px; font-size: 24px; font-weight: 750; }
-.lead { margin: -6px 0 6px; color: var(--muted); font-size: 13px; }
-.form label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 550; color: var(--text-2); }
+/* 오른쪽: 같은 어두운 배경 위에 떠 있는 흰 카드. 옅은 점 무늬가 카드 둘레에만 보인다 */
+.formWrap { position: relative; display: grid; place-items: center; padding: 40px; }
+/* 화면 전체 점 무늬(왼쪽·오른쪽 모두). 마우스 둘레의 점은 더 밝게(.dotsLit), 마우스를 따라 빛이 번진다(.spot).
+   마우스 위치는 AuthLayout이 .page의 --mx·--my로 넣는다 */
+.dots, .dotsLit, .spot { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.dots { background-image: radial-gradient(rgba(255, 255, 255, .13) 1px, transparent 1.4px); background-size: 22px 22px;
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, .9), rgba(0, 0, 0, .45)); }
+.dotsLit { background-image: radial-gradient(rgba(196, 181, 253, .75) 1px, transparent 1.6px); background-size: 22px 22px;
+  mask-image: radial-gradient(220px circle at var(--mx, -999px) var(--my, -999px), #000, transparent 75%); }
+.spot { background: radial-gradient(480px circle at var(--mx, -999px) var(--my, -999px), rgba(139, 92, 246, .28), rgba(91, 91, 240, .1) 40%, transparent 70%);
+  transition: opacity .5s ease; }
+.page:not(.pointerIn) .spot, .page:not(.pointerIn) .dotsLit { opacity: 0; }
+.dotsLit { transition: opacity .5s ease; }
+.form { position: relative; width: 400px; max-width: 100%; display: flex; flex-direction: column; gap: 14px; padding: 36px 36px 28px;
+  /* 젖빛 유리 카드(글래스모피즘): 흰 바탕을 조금 비치게 하고 뒤를 흐려, 배경의 빛 번짐·점 무늬가 은은하게 비친다. 글자 색은 밝은 카드 그대로 */
+  border: 1px solid rgba(255, 255, 255, .55); border-top-color: rgba(255, 255, 255, .9); border-radius: 20px; overflow: hidden;
+  /* 어두운 배경이 비쳐 회색으로 보이지 않게, 흰색을 진하게 하고 비치는 배경도 밝게(brightness) 한다 */
+  background: linear-gradient(160deg, rgba(255, 255, 255, .95), rgba(255, 255, 255, .88));
+  backdrop-filter: blur(20px) saturate(150%) brightness(1.8); -webkit-backdrop-filter: blur(20px) saturate(150%) brightness(1.8);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 0 0 6px rgba(255, 255, 255, .05), 0 30px 80px -20px rgba(0, 0, 0, .55), 0 0 60px -10px rgba(139, 92, 246, .35);
+  opacity: 0; transform: scale(.4); filter: blur(6px); pointer-events: none;
+  transition: opacity .35s ease, transform .55s cubic-bezier(.2, .9, .25, 1.15), filter .4s ease; }
+/* 허브와 카드는 같은 칸에 겹친다. 접힘: 허브만 보인다 → 펼침: 허브가 커지며 사라지고 카드가 가운데서 퍼진다 */
+.stage { display: grid; place-items: center; }
+.stage > * { grid-area: 1 / 1; }
+.open .form { opacity: 1; transform: none; filter: none; pointer-events: auto; }
+.hub { position: relative; display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 0; border: 0; background: none; color: #cfd1ea; cursor: pointer;
+  transition: opacity .3s ease, transform .5s cubic-bezier(.2, .9, .25, 1); }
+.hub:focus-visible { outline: none; }
+.open .hub { opacity: 0; transform: scale(1.4); pointer-events: none; }
+/* 허브 아이콘: 왼쪽 배경 그림과 같은 옅은 모양. 천천히 돌고, 올리면 조금 진해진다 */
+.hubIcon { width: 260px; opacity: .42; animation: spin 90s linear infinite; transition: opacity .4s ease, transform .4s ease; }
+.hub:hover .hubIcon, .hub:focus-visible .hubIcon { opacity: .62; transform: scale(1.04); }
+.hubIcon .hubCore { fill: rgba(255, 255, 255, .85); }
+/* 아이콘 뒤 빛 번짐: 아이콘 가운데(높이 282px의 절반)에 두고 천천히 숨 쉬듯 커졌다 작아진다 */
+.hub::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 141px; width: 320px; height: 320px; translate: -50% -50%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(139, 92, 246, .42), rgba(91, 91, 240, .18) 45%, transparent 70%); filter: blur(28px);
+  animation: breathe 6s ease-in-out infinite; transition: opacity .4s ease; }
+@keyframes breathe { 0%, 100% { transform: scale(.9); opacity: .75; } 50% { transform: scale(1.1); opacity: 1; } }
+/* 마우스에서 허브로 이어지는 화살표: 점선이 허브 쪽으로 흐르고, "연결 시작"은 옅게 */
+.aim { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; overflow: visible; opacity: 0; transition: opacity .35s ease; }
+.aimPath { fill: none; stroke: rgba(196, 181, 253, .55); stroke-width: 1.5; stroke-linecap: round; stroke-dasharray: 5 7; animation: aimFlow .9s linear infinite; }
+.aimHead { fill: rgba(196, 181, 253, .7); }
+.aimText { fill: rgba(207, 209, 234, .7); font-size: 12px; font-weight: 550; letter-spacing: .04em; transform-box: fill-box; transform-origin: center; }
+@keyframes aimFlow { to { stroke-dashoffset: -12; } }
+/* 되풀이(자라남 → "연결 시작" → 사라짐)는 AuthLayout의 paintAim이 시간으로 계산해 넣는다.
+   CSS 애니메이션으로 하면 마우스를 따라 곡선이 바뀔 때 자라나던 길이가 처음으로 돌아갔다 */
+.aimReveal { fill: none; stroke: #fff; stroke-width: 18; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.aimText { opacity: 0; }
+
+/* 서버가 멈춤: 화살표는 붉게 물들어 허브 앞에서 끊기고, 허브는 빛이 빠져 선이 끊긴 채 가운데만 천천히 깜빡인다 */
+.aim[data-down='true'] .aimPath { stroke: rgba(253, 164, 175, .55); animation-duration: 2.4s; }
+.aim[data-down='true'] .aimText { fill: rgba(253, 164, 175, .85); }
+.offline { cursor: default; }
+/* 멈춤 안내: 평소에는 숨기고, 멈춘 허브에 마우스를 올리면 허브 가운데 아래에 옅은 알약으로 떠오른다 */
+.offlineHint { position: absolute; left: 50%; top: 141px; translate: -50% 34px; padding: 6px 12px; border-radius: 999px; white-space: nowrap;
+  border: 1px solid rgba(253, 164, 175, .25); background: rgba(16, 18, 42, .55); backdrop-filter: blur(8px);
+  color: #fecdd3; font-size: 12.5px; font-weight: 550; opacity: 0; transform: translateY(4px); transition: opacity .3s ease, transform .3s ease; pointer-events: none; }
+.offline:hover .offlineHint, .offline:focus-visible .offlineHint { opacity: 1; transform: none; }
+.offline .hubIcon { opacity: .3; filter: grayscale(.85); }
+.offline:hover .hubIcon, .offline:focus-visible .hubIcon { opacity: .36; transform: none; }
+.offline .hubLine { stroke: #8f92b8; stroke-dasharray: 10 14; stroke-dashoffset: 0; animation: none; }
+.offline .hubNode { animation: none; opacity: .35; }
+.offline .hubCore { fill: #fda4af; transform-box: fill-box; transform-origin: center; animation: offBeat 1.8s ease-in-out infinite; }
+.offline::before { background: radial-gradient(circle, rgba(244, 63, 94, .22), rgba(91, 91, 240, .08) 45%, transparent 70%); }
+@keyframes offBeat { 0%, 100% { opacity: .45; transform: scale(.85); } 50% { opacity: 1; transform: scale(1); } }
+/* 화면 읽기 프로그램에만 읽히는 글 */
+.srOnly { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+/* 카드 위쪽 색 띠 */
+.form::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(90deg, #8b5cf6, #5b5bf0, #38bdf8, #8b5cf6) 0 0 / 300% 100%;
+  animation: flow 6s linear infinite; }
+@keyframes flow { to { background-position: 300% 0; } }
+.mark { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 13px; color: #fff;
+  background: linear-gradient(135deg, #8b5cf6, #5b5bf0); box-shadow: 0 8px 18px -6px rgba(91, 91, 240, .55); }
+.form > h2 { margin: 4px 0 0; font-size: 25px; font-weight: 780; letter-spacing: -.03em; }
+.lead { margin: -8px 0 8px; color: var(--muted); font-size: 13px; }
+.form label { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--text-2); }
+/* 입력칸: 조금 높게, 반쯤 비치는 옅은 바탕. 누르면 흰 바탕 + 보라 테두리 */
+.form label input { height: 42px; padding: 0 13px; border: 1px solid var(--line); border-radius: 10px; background: rgba(248, 249, 252, .7); font-size: 14px;
+  outline: none; transition: border-color .15s, box-shadow .15s, background .15s; }
+.form label input:hover { border-color: #d5d8e6; }
+.form label input:focus { border-color: var(--pri); background: #fff; box-shadow: 0 0 0 4px var(--pri-ring); }
 .pw { border: 1px solid var(--line); border-radius: var(--r-sm); padding: 8px 11px; outline: none; }
-.pw:focus { border-color: var(--pri); box-shadow: 0 0 0 3px var(--pri-ring); }
-.err { margin: 0; color: var(--bad); font-size: 12.5px; }
-.or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; }
+/* 버튼: 로그인·가입은 보라 그라데이션, 외부 로그인은 흰 바탕 */
+.form > button { min-height: 44px; border-radius: 10px; font-weight: 650; transition: transform .12s, box-shadow .15s, background .15s, border-color .15s; }
+.form > button[type='submit'] { margin-top: 4px; border: 0; color: #fff; background: linear-gradient(135deg, #7c5cf6, #5b5bf0);
+  box-shadow: 0 10px 22px -10px rgba(91, 91, 240, .8); }
+.form > button[type='submit']:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 14px 26px -10px rgba(91, 91, 240, .9); }
+.form > button[type='submit']:active:not(:disabled) { transform: none; }
+.form > button:not([type='submit']) { gap: 10px; border: 1px solid var(--line); background: rgba(255, 255, 255, .75); color: var(--text); }
+.form > button:not([type='submit']):hover:not(:disabled) { border-color: #c9ccf8; background: var(--pri-soft); }
+.err { margin: 0; padding: 9px 12px; border-radius: 9px; background: #fef2f2; color: var(--bad); font-size: 12.5px; }
+.or { display: flex; align-items: center; gap: 10px; margin: 2px 0; color: var(--muted); font-size: 12px; }
 .or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
-.foot { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; text-align: center; }
-.foot a { color: var(--pri); font-weight: 600; }
+.foot { margin: 6px 0 0; color: var(--muted); font-size: 12.5px; text-align: center; }
+/* 카드 맨 아래 안내(가입하기·로그인으로)만 선으로 나눈다 */
+.foot:last-child { padding-top: 16px; border-top: 1px solid var(--line-2); }
+.foot a { color: var(--pri); font-weight: 650; }
+.foot a:hover { text-decoration: underline; }
 .code { font-family: var(--mono, monospace); letter-spacing: .15em; text-transform: uppercase; }
 @media (max-width: 880px) { .page { grid-template-columns: 1fr; } .intro { display: none; } }
+/* 움직임 줄이기를 켠 사용자에게는 배경·그림 애니메이션을 멈춘다 */
+@media (prefers-reduced-motion: reduce) {
+  .page::before, .page::after, .hubArt, .hubLine, .hubNode, .form::before, .hubIcon, .hub::before, .aimPath, .offline .hubCore { animation: none; }
+  .form, .hub { transition: opacity .2s ease; }
+  .form { transform: none; filter: none; }
+  .open .hub { transform: none; }
+  .hubLine { stroke-dashoffset: 0; }
+}
