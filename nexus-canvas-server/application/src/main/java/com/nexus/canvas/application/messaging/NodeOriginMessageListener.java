@@ -8,6 +8,7 @@ import com.nexus.canvas.domain.messaging.ChannelMemberRepository;
 import com.nexus.canvas.domain.messaging.ChannelRepository;
 import com.nexus.canvas.domain.messaging.Message;
 import com.nexus.canvas.domain.messaging.MessageRepository;
+import com.nexus.canvas.domain.messaging.SystemMessageType;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -41,7 +42,7 @@ class NodeOriginMessageListener {
         }
         String text = actorName(event) + "님이 '" + quote(origin.getBody()) + "' 메시지로 #["
                 + event.nodeKey() + "](" + event.nodeId().value() + ") 노드를 만들었습니다";
-        Message saved = messages.save(Message.system(channel, text, event.at()));
+        Message saved = messages.save(Message.system(channel, SystemMessageType.NODE_CREATED, event.actor(), text, event.at()));
         eventPublisher.publishEvent(new SystemMessageAdded(saved.getId(), saved.getChannelId()));
     }
 

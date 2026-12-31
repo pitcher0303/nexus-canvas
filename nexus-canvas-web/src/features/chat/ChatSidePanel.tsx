@@ -1,4 +1,5 @@
 // ChatSidePanel (스레드가 닫혀 있을 때 오른쪽): 이 대화의 노드·스레드 카드 + 사용 안내
+import { isSystemMessage } from '@/domain/messages'
 import { ExternalLink, MessagesSquare } from 'lucide-react'
 import type { MouseEvent } from 'react'
 import { cx } from '@/design/cx'
@@ -35,7 +36,7 @@ function NodeThreadCard({ nodeId }: { nodeId: string }) {
   const key = useNodeKey(nodeId)
   const users = useUsers().data ?? []
   const th = (useChannels().data ?? []).find((c) => c.type === 'thread' && c.nodeId === nodeId)
-  const replies = (useMessages(th?.id ?? '').data ?? []).filter((m) => m.userId !== 'system').length
+  const replies = (useMessages(th?.id ?? '').data ?? []).filter((m) => !isSystemMessage(m)).length
   const assignee = info.node && users.find((u) => u.id === info.node.assigneeId)
   // 카드 클릭 = 스레드 열기 / 노드 상세 중 고르는 메뉴, 우클릭 = 노드 메뉴(NodeTarget)
   const pick = (e: MouseEvent) => useContextMenuStore.getState().show({

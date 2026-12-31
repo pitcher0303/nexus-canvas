@@ -1,4 +1,5 @@
 // RecentChatCard: 프로젝트 채널의 최근 메시지. 누르면 작은 창으로
+import { isSystemMessage } from '@/domain/messages'
 import { format, parseISO } from 'date-fns'
 import { useQueries } from '@tanstack/react-query'
 import { EmptyState } from '@/design/display'
@@ -14,7 +15,7 @@ export function RecentChatCard({ spaceId }: { spaceId: string }) {
   const msgs = useQueries({
     queries: chans.map((c) => ({ queryKey: qk.messages(c.id), queryFn: () => fetchMessagePage(c.id).then((p) => p.messages) })),
     combine: (rs) => rs.flatMap((r) => r.data ?? []),
-  }).filter((m) => m.userId !== 'system').sort((a, b) => b.at.localeCompare(a.at)).slice(0, 5)
+  }).filter((m) => !isSystemMessage(m)).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 5)
   return (
     <section className={s.card}>
       <h3>최근 대화</h3>

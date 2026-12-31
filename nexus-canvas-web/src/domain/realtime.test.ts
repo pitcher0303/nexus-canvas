@@ -5,7 +5,7 @@ import { qk } from './api'
 import { applyEvent, type RealtimeEvent } from './realtime'
 import type { Channel, Message, Node, Notification } from './types'
 
-const dto = (id: string, extra = {}) => ({ id, channelId: 'c1', userId: 'u2', at: '2025-03-14T00:00:00Z', text: id, files: [], replyTo: null, replyToDeleted: false, fromThreadNodeId: null, sharedFrom: null, sharedFromDeleted: false, linkedNodeIds: [], readBy: 0, deleted: false, ...extra })
+const dto = (id: string, extra = {}) => ({ id, channelId: 'c1', userId: 'u2', kind: 'USER' as const, systemType: null, at: '2025-03-14T00:00:00Z', text: id, files: [], replyTo: null, replyToDeleted: false, fromThreadNodeId: null, sharedFrom: null, sharedFromDeleted: false, linkedNodeIds: [], readBy: 0, deleted: false, ...extra })
 const msg = (id: string): Message => ({ id, channelId: 'c1', userId: 'u2', at: '2025-03-14T00:00:00Z', text: id, files: [], replyTo: null, readBy: 0 })
 const ch: Channel = { id: 'c1', type: 'channel', spaceId: 's1', name: 'nx', members: ['u1'], unread: 0, muted: false, hidden: false }
 const node = (id: string): Node => ({ id, key: id, number: 1, spaceId: 's1', title: id, desc: '', parentId: null, rank: 'i', stageId: 'g', assigneeId: 'u1', priority: 'mid', start: null, due: null })

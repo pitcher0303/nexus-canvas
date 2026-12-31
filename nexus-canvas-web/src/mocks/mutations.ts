@@ -77,7 +77,7 @@ export const mutationHandlers = [
     const origin = rest.originMessageId ? messages.find((m) => m.id === rest.originMessageId) : undefined
     if (origin) {
       const quote = origin.text.replace(/([@#])\[([^\]]*)\]\([^)]*\)/g, '$1$2').replace(/\s+/g, ' ').trim().slice(0, 30) || '파일'
-      messages.push({ id: `sys-${Date.now()}`, channelId: origin.channelId, userId: 'system', at: new Date().toISOString(), files: [], replyTo: null, readBy: 0,
+      messages.push({ id: `sys-${Date.now()}`, channelId: origin.channelId, userId: ME, kind: 'system', systemType: 'node_created', at: new Date().toISOString(), files: [], replyTo: null, readBy: 0,
         text: `${users.find((u) => u.id === ME)?.name ?? ''}님이 '${quote}' 메시지로 #[${res.created.key}](${res.created.id}) 노드를 만들었습니다` })
     }
     return HttpResponse.json(toChanges({ ...res, created: [res.created] }), { status: 201 })

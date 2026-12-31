@@ -8,6 +8,7 @@ import com.nexus.canvas.domain.messaging.ChannelEvent;
 import com.nexus.canvas.domain.messaging.ChannelRepository;
 import com.nexus.canvas.domain.messaging.Message;
 import com.nexus.canvas.domain.messaging.MessageRepository;
+import com.nexus.canvas.domain.messaging.SystemMessageType;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -40,8 +41,24 @@ class ChannelSystemMessageListener {
             case ChannelEvent.Closed e -> "스레드가 종료되었습니다";
             case ChannelEvent.Reopened e -> "스레드가 다시 열렸습니다";
         };
-        Message saved = messages.save(Message.system(channel, text, event.occurredAt()));
+        SystemMessageType type = switch (event) {
+            case ChannelEvent.MemberJoined e -> SystemMessageType.MEMBER_JOINED;
+            case ChannelEvent.MemberLeft e -> SystemMessageType.MEMBER_LEFT;
+            case ChannelEvent.Closed e -> SystemMessageType.THREAD_CLOSED;
+            case ChannelEvent.Reopened e -> SystemMessageType.THREAD_REOPENED;
+        };
+        Message saved = messages.save(Message.system(channel, type, actorOf(event), text, event.occurredAt()));
         eventPublisher.publishEvent(new SystemMessageAdded(saved.getId(), saved.getChannelId()));
+    }
+
+    /// 시스템 메시지의 작성자 = 그 일을 한 사람
+    private static UserId actorOf(ChannelEvent event) {
+        return switch (event) {
+            case ChannelEvent.MemberJoined e -> e.actor();
+            case ChannelEvent.MemberLeft e -> e.actor();
+            case ChannelEvent.Closed e -> e.actor();
+            case ChannelEvent.Reopened e -> e.actor();
+        };
     }
 
     private String joinedText(ChannelEvent.MemberJoined event) {

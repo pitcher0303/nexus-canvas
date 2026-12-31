@@ -1,4 +1,5 @@
 // ThreadsInbox (/chat/threads, /chat/threads-:projectId): 필터 전체·안 읽음·내가 참여·진행 중. 누르면 오른쪽에 스레드
+import { isSystemMessage } from '@/domain/messages'
 import { MessageSquareShare } from 'lucide-react'
 import { Link } from 'react-router'
 import { useState } from 'react'
@@ -50,7 +51,7 @@ function ThreadCard({ ch, filter, on, onOpen }: { ch: Channel; filter: F; on: bo
   const key = useNodeKey(ch.nodeId)
   const me = useMe().data
   const users = useUsers().data ?? []
-  const msgs = (useMessages(ch.id).data ?? []).filter((m) => m.userId !== 'system')
+  const msgs = (useMessages(ch.id).data ?? []).filter((m) => !isSystemMessage(m))
   const last = msgs.at(-1)
   const people = [...new Set(msgs.map((m) => m.userId))]
   const mine = people.includes(me?.id ?? '') || info.node?.assigneeId === me?.id || msgs.some((m) => me && m.text.includes(`@${me.name}`))

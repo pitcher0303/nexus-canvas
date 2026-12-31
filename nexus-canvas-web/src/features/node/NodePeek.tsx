@@ -1,4 +1,5 @@
 // NodePeek: 미리보기 패널 안의 노드 내용 (docs/nexus-canvas-web/old/react-spec/04-node.md)
+import { isSystemMessage } from '@/domain/messages'
 import { differenceInCalendarDays, format, parseISO } from 'date-fns'
 import { CalendarDays, ChartGantt, ChartPie, Ellipsis, FileText, Flag, ListPlus, Maximize2, MessagesSquare, Network, Pencil, User as UserIcon, Zap } from 'lucide-react'
 import { useState, type CSSProperties } from 'react'
@@ -31,7 +32,7 @@ const PRIO: [Priority, string][] = [['high', '높음'], ['mid', '보통'], ['low
 /** 스레드 상태: 없음 / 진행 중(답글 수·안 읽음·마지막 시각) / 종료됨. 버튼으로 열기·시작 */
 function ThreadStatus({ nodeId }: { nodeId: string }) {
   const th = (useChannels().data ?? []).find((c) => c.type === 'thread' && c.nodeId === nodeId)
-  const replies = (useMessages(th?.id ?? '').data ?? []).filter((m) => m.userId !== 'system')
+  const replies = (useMessages(th?.id ?? '').data ?? []).filter((m) => !isSystemMessage(m))
   const chat = useChatActions()
   if (!th) return (
     <span className={s.thStat}>

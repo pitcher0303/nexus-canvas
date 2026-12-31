@@ -634,6 +634,7 @@ nexus-canvas-server/             부모 pom (packaging = pom, <modules>)
 | 즐겨찾기 | 사람마다 따로, `Space` 밖의 `SpacePreference`에 둔다 (1.1 "자주 바뀐다") | 4.2 |
 | 노드 트리 경계 | 노드마다 애그리거트 + `NodeGraph` 도메인 서비스. 트리와 얽힌 `Node` 메서드는 package-private이라 `NodeGraph`만 부른다. 결과는 `NodeGraphChange`, 이벤트는 서비스가 낸다. 담당자는 스페이스 멤버만, 깊이 제한 없음(순환만 막음), 삭제된 노드는 형제 정렬에서 뺀다. 형제 순서는 문자열 키(`RankKey`)라 옮길 때 그 노드만 바뀐다. 노드 쓰기는 모두 `NodeSequence` 잠금 뒤에 읽는다 | 4.3 |
 | 대화방과 멤버 | `Channel`과 `ChannelMember`를 별도 애그리거트로 둔다 (안 읽은 수는 원자 갱신). `CHANNEL`은 항상 스페이스에 속하고, `#KEY-general`·스레드는 스페이스 멤버를 따라간다(직접 못 나감, 숨기기만). 수동 스레드 종료·열기는 방 멤버 누구나. 이름 변경은 그 방 멤버 | 4.5 |
+| 시스템 메시지 | `Message.kind`(`USER`·`SYSTEM`)와 `systemType`(세부 종류)으로 가린다. 작성자가 null인지로 가리지 않는다: 시스템 메시지의 `authorId`는 그 일을 한 사람이다(V4 이전 것은 null). 문장은 남길 때 서버가 만든다. 안 읽은 수를 올리지 않고, 검색·공유·노드 연결·삭제 대상이 아니다 (V4 마이그레이션) | 4.5 |
 | 메시지 | `Message`는 파일·연결을 자식 엔티티(`MessageFile`, `MessageLink`)로 둔다. 색인(`MessageNodeRef`, `MessageMention`)은 `Posted`·`LinksReplaced`로 통째로 다시 만들고 `BEFORE_COMMIT`으로 같은 트랜잭션에서 갱신. 이벤트를 또 만들어 내는 리스너가 생기면 그것은 동기 `@EventListener`로 둔다 |
 | 파일 | `StoredFile`은 정보만 갖고 내용은 저장소에 둔다. 저장 키(`files/{yyyy}/{MM}/{fileId}`, `thumbs/{fileId}`)는 도메인이 정한다. 100MB 초과는 413. 포트 `FileStorage`·`ThumbnailMaker`는 `application`에 두고 구현은 `infrastructure`. 썸네일 이미지 처리는 나중 | 4.6 |
 | 스레드 상태 | 스레드의 `closed`는 스레드 자신의 상태다. 노드 완료·재오픈과 무관하게 열려 있고 방 멤버가 직접 닫고 연다. 삭제된 노드의 스레드는 목록에서 숨기고 쓰기를 막는다 (`ThreadListener`와 노드→스레드 동기화는 두지 않는다) | 4.5 | 4.5, 6 |

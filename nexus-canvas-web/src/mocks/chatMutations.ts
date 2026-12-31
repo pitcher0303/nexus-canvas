@@ -1,4 +1,5 @@
 // 가짜 API: 메시지 보내기 · 스레드 만들기 · 읽음 · 알림 읽음 · 메시지 검색
+import { isSystemMessage } from '@/domain/messages'
 import { http, HttpResponse, delay } from 'msw'
 import { isDone } from '@/domain/nodeRules'
 import type { Channel, Message } from '@/domain/types'
@@ -64,7 +65,7 @@ export const chatHandlers = [
     const ch = channels.find((c) => c.id === params.cid)
     if (!ch || ch.type !== 'thread') return HttpResponse.json({ message: '스레드가 아닙니다' }, { status: 400 })
     ch.closed = (await request.json()).closed
-    messages.push({ id: `m${++seq}`, channelId: ch.id, userId: 'system', at: new Date().toISOString(), text: ch.closed ? '스레드가 종료되었습니다' : '스레드가 다시 열렸습니다', files: [], replyTo: null, readBy: 0 })
+    messages.push({ id: `m${++seq}`, channelId: ch.id, userId: ME, kind: 'system', systemType: ch.closed ? 'thread_closed' : 'thread_reopened', at: new Date().toISOString(), text: ch.closed ? '스레드가 종료되었습니다' : '스레드가 다시 열렸습니다', files: [], replyTo: null, readBy: 0 })
     return HttpResponse.json(toChannelDto(ch))
   }),
   // 새 대화: 1:1(이미 있으면 그 방) · 그룹(프로젝트 없음) · 프로젝트 채널
@@ -103,7 +104,7 @@ export const chatHandlers = [
     const names = (ids: string[]) => ids.map((id) => users.find((u) => u.id === id)?.name ?? id).join(', ')
     const added = ch.members.filter((m) => !before.has(m)), removed = [...before].filter((m) => !ch.members.includes(m))
     const note = [added.length && `${names(added)}님이 들어왔습니다`, removed.length && `${names(removed)}님이 나갔습니다`].filter(Boolean).join(' · ')
-    if (note) messages.push({ id: `m${++seq}`, channelId: ch.id, userId: 'system', at: new Date().toISOString(), text: note, files: [], replyTo: null, readBy: 0 })
+    if (note) messages.push({ id: `m${++seq}`, channelId: ch.id, userId: ME, kind: 'system', systemType: added.length ? 'member_joined' : 'member_left', at: new Date().toISOString(), text: note, files: [], replyTo: null, readBy: 0 })
     return ch.members.includes(ME) ? HttpResponse.json(toChannelDto(ch)) : new HttpResponse(null, { status: 204 })
   }),
   // 메시지 공유: 원글은 그대로 두고 다른 방에 "공유한 메시지"로 하나 더 남긴다 (보낸 사람 = 나, sharedFrom = 원글 정보).
@@ -114,7 +115,7 @@ export const chatHandlers = [
     const m = messages.find((x) => x.id === params.mid)
     const target = channels.find((c) => c.id === to)
     const src = m && channels.find((c) => c.id === m.channelId)
-    if (!m || m.userId === 'system' || !src?.members.includes(ME)) return HttpResponse.json({ message: '공유할 수 없는 메시지입니다' }, { status: 403 })
+    if (!m || isSystemMessage(m) || !src?.members.includes(ME)) return HttpResponse.json({ message: '공유할 수 없는 메시지입니다' }, { status: 403 })
     if (!target || !target.members.includes(ME) || target.id === m.channelId) return HttpResponse.json({ message: '공유할 수 없는 대화방입니다' }, { status: 400 })
     if (target.type === 'thread' && target.closed) return HttpResponse.json({ message: '종료된 스레드입니다' }, { status: 409 })
     // 공유한 것을 다시 공유하면 처음 원글을 가리킨다
@@ -141,7 +142,7 @@ export const chatHandlers = [
     await wait()
     const q = (new URL(request.url).searchParams.get('q') ?? '').trim().toLowerCase()
     const mine = new Set(channels.filter((c) => c.members.includes(ME)).map((c) => c.id))
-    const hits = q ? messages.filter((m) => mine.has(m.channelId) && !m.deleted && m.text.toLowerCase().includes(q)).slice(-20).reverse() : []
+    const hits = q ? messages.filter((m) => mine.has(m.channelId) && !m.deleted && !isSystemMessage(m) && m.text.toLowerCase().includes(q)).slice(-20).reverse() : []
     return HttpResponse.json(hits.map(toMessageDto))
   }),
 ]

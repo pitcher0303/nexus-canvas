@@ -1,5 +1,6 @@
 // 메시지 목록. 같은 사람이 같은 분에 연달아 보낸 메시지만 묶는다. 새 메시지가 오면 맨 아래로, 원글 이동 시 노란 강조
 // room을 주면(채팅 화면) hover 동작 · 우클릭 메뉴 · 답장 원글 · 노드 스레드 링크가 붙는다
+import { isSystemMessage } from '@/domain/messages'
 import { format, parseISO } from 'date-fns'
 import { Copy, Ellipsis, ExternalLink, Forward, Link2, ListPlus, Maximize2, MessagesSquare, Reply, SquarePlus, Trash2 } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -99,7 +100,7 @@ export function MessageList({ messages, compact, room }: { messages: Message[]; 
       {channelId && hasOlder && <button type="button" className={s.older} onClick={() => void chat.loadOlder(channelId)}>이전 메시지 더 보기</button>}
       {messages.map((m, i) => {
         // 시스템 메시지도 노드 언급(#[NX-11](id))은 눌러 볼 수 있게 그린다 (메시지로 노드를 만들었을 때 등)
-        if (m.userId === 'system') return <div key={m.id} className={s.system}>{m.text.includes('#[') ? <Markdown source={m.text} onNodeClick={onNode} className={s.systemMd} /> : m.text}</div>
+        if (isSystemMessage(m)) return <div key={m.id} className={s.system}>{m.text.includes('#[') ? <Markdown source={m.text} onNodeClick={onNode} className={s.systemMd} /> : m.text}</div>
         if (m.deleted) return <div key={m.id} className={s.system} data-message={m.id}>삭제된 메시지입니다</div>
         const prev = messages[i - 1]
         const grouped = !!prev && prev.userId === m.userId && minute(prev.at) === minute(m.at) && !m.replyTo

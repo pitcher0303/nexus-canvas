@@ -31,7 +31,7 @@ export const channels: Channel[] = [
 const at = (hm: string, dayOffset = 0) => { const x = new Date(); x.setDate(x.getDate() + dayOffset); const [h, m] = hm.split(':'); x.setHours(+h!, +m!, 0, 0); return x.toISOString() }
 let n = 0
 const m = (channelId: string, userId: string, time: string, text: string, extra: Partial<Message> = {}): Message =>
-  ({ id: `m${++n}`, channelId, userId, at: at(time), text, files: [], replyTo: null, readBy: 3, ...extra })
+  ({ id: `m${++n}`, channelId, userId, at: at(time), text, files: [], replyTo: null, readBy: 3, ...(userId === 'system' ? { kind: 'system' as const } : {}), ...extra })
 export const messages: Message[] = [
   m('c1', 'u3', '09:12', '오늘 스탠드업은 10시에 진행합니다'),
   m('c1', 'u2', '09:15', '네 확인했습니다. #NX-103 리뷰 요청 드렸어요'),

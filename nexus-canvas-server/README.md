@@ -13,3 +13,7 @@ Nexus Canvas 백엔드. Spring Boot 4 + Java 25, Maven 멀티 모듈의 루트�
 - 도메인 모델과 결정: [`docs/nexus-canvas-server/domain-model.md`](../docs/nexus-canvas-server/domain-model.md)
 - API 경로와 응답 모양: [`docs/nexus-canvas-server/backend-api.md`](../docs/nexus-canvas-server/backend-api.md). 웹 가짜 API(`../nexus-canvas-web/src/mocks`)가 받는 그대로다.
 - AI 도구용 작업 규칙: `AGENTS.md`
+
+## 추가 개발건
+- 스페이스와 캔버스 분리: 현재 1:1 관계인 캔버스를 분리하여 1:N 관계로 변경한다, 작업량이 많다, 노드와 space 가 맺고 있는 id 관계를 바꿔줘야한다.
+- 노드의 복제 기능을 추가한다. 첨부파일, 연결구조, 연결대화, 최근 활동을 제외하여 복제를 실행한다.

@@ -197,7 +197,7 @@
 | `notification.created` | `{ notification: NotificationResponse, signal }` | 알림함 맨 앞에 넣고 벨을 흔든다. `signal`이 true면 카드·브라우저 알림도 띄운다 (알림 설정의 browser가 켜져 있고 방해 금지 시간이 아닐 때) |
 
 - 보낸 사람에게도 온다(다른 탭용). **내 탭에서 보낸 것은 REST 응답으로 이미 반영했으니 메시지 ID로 거른다.**
-- 시스템 메시지("…님이 나갔습니다", 스레드 종료 등)도 `message.created`로 온다 (`userId`가 null). 내보내진 사람은 이 메시지를 받지 못하고 `channel.removed`만 받는다.
+- 시스템 메시지("…님이 나갔습니다", 스레드 종료 등)도 `message.created`로 온다 (`kind: "SYSTEM"`, `systemType` = `MEMBER_JOINED`·`MEMBER_LEFT`·`THREAD_CLOSED`·`THREAD_REOPENED`·`NODE_CREATED`. `userId`는 그 일을 한 사람이고 예전 메시지는 null일 수 있다). 시스템 메시지는 안 읽은 수를 올리지 않고 검색에도 나오지 않는다. 내보내진 사람은 이 메시지를 받지 못하고 `channel.removed`만 받는다.
 - 알림은 **커밋된 뒤에만** 간다. 받는 쪽이 접속해 있지 않으면 버려지므로, 다시 접속하면 `GET /api/channels`·메시지 목록으로 맞춘다.
 - 인증: CONNECT 프레임에서 정한다. 로그인 세션이 있으면 그 사용자, `local` 프로파일에서는 CONNECT 헤더 `X-User-Id`. 없거나 비활성 사용자면 연결이 거부된다. `/user/queue/events` 말고 다른 목적지를 구독하면 거부된다.
 - 개발 서버(`:5173`)에서 직접 연결하려면 `nexus.websocket.allowed-origin-patterns`(기본 `http://localhost:*`)에 출처가 들어 있어야 한다.

@@ -74,8 +74,18 @@ export interface NodeFile {
   file: FileRef; userId: Id; at: IsoDateTime; source: 'node' | 'chat'
   messageId?: Id; channelId?: Id
 }
+/** 시스템 메시지 세부 종류 (서버 SystemMessageType) */
+export type SystemMessageType = 'member_joined' | 'member_left' | 'thread_closed' | 'thread_reopened' | 'node_created'
+
+/**
+ * 대화 메시지. 시스템 메시지는 kind로 가린다 (domain/messages.ts isSystemMessage). userId는 쓴 사람이고,
+ * 시스템 메시지면 그 일을 한 사람이다. 예전 시스템 메시지처럼 작성자가 없으면 'system'
+ */
 export interface Message {
   id: Id; channelId: Id; userId: Id | 'system'; at: IsoDateTime; text: string
+  /** 없으면 'user' */
+  kind?: 'user' | 'system'
+  systemType?: SystemMessageType
   files: FileRef[]; replyTo: Id | null; fromThreadNodeId?: string; readBy: number
   /** 다른 대화방 메시지를 공유한 것이면 원글 정보 (userId = 공유한 사람, sharedFrom.userId = 원래 쓴 사람) */
   sharedFrom?: { channelId: Id; messageId: Id; userId: Id; at: IsoDateTime }
