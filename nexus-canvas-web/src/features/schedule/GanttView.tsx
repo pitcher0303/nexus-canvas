@@ -1,6 +1,6 @@
 // GanttView (docs/nexus-canvas-web/old/react-spec/08-schedule.md): 왼쪽 트리(끌어서 순서·상위 변경) + 오른쪽 타임라인(스프린트 띠·날짜·막대)
 import { format, parseISO } from 'date-fns'
-import { CalendarPlus, Check, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { CalendarPlus, Check, ChevronLeft, ChevronRight, Info, Plus } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent as RPointerEvent } from 'react'
 import { Button, IconButton } from '@/design/Button'
 import { SegmentedControl } from '@/design/choice'
@@ -10,7 +10,7 @@ import { DateInput, Select } from '@/design/inputs'
 import { useMe, useUsers } from '@/domain/api'
 import { childrenOf, descendantsOf, isDone, progressOf, rootOf, rootsOf, sprintOf } from '@/domain/nodeRules'
 import type { Node, Space, Sprint } from '@/domain/types'
-import { needsNewAssignee, userById } from '@/domain/users'
+import { hasNoAssignee, userById } from '@/domain/users'
 import { elementAt, usePointerDrag } from '@/hooks/usePointerDrag'
 import { useScrollMemory } from '@/hooks/useScrollMemory'
 import { familyColor } from '@/features/kanban/kanbanFilter'
@@ -25,6 +25,7 @@ import { openMenu, useContextMenuStore } from '@/shared/contextMenu'
 import { useUiStore } from '@/stores/ui'
 import { useViewState } from '@/stores/viewState'
 import { canShift, dayList, dayWidthFor, offsetOf, RANGES, rangeOf, shiftDay, shiftToShow, type RangeKey } from './ganttRange'
+import { dropLabel, dropPos, type DropPos } from './rowDrop'
 import { useBarDrag } from './useBarDrag'
 import { sprintMenuItems } from './useSprintActions'
 import s from './schedule.module.css'
@@ -102,20 +103,37 @@ export function GanttView({ space, nodes, sprints }: { space: Space; nodes: Node
     else void actions.setPeriod(n.id, n.start && shiftDay(n.start, d), n.due && shiftDay(n.due, d), true)
   }, (id) => descendantsOf(nodes, id).map((k) => k.id))
 
-  // 왼쪽 행 끌기: 놓은 행 위/아래로. 다른 상위의 행이면 그 상위 아래로 (자기 하위 안은 금지). 상위만 바꿀 때는 우클릭 "상위 노드 바꾸기"
-  const rowDrag = usePointerDrag<string, { id: string; after: boolean }>({
+  // 왼쪽 행 끌기: 놓을 행의 위쪽 = 그 행 앞(같은 레벨), 아래쪽 = 그 행 뒤(같은 레벨), 가운데 = 그 행의 하위로.
+  // 어느 쪽인지 행에 선·배경과 문장(data-drop-label)으로 보인다. 자기 하위 안으로는 옮길 수 없다
+  const marked = useRef<HTMLElement | null>(null)
+  const unmark = () => {
+    const el = marked.current
+    if (el) { delete el.dataset.dropPos; delete el.dataset.dropLabel }
+    marked.current = null
+  }
+  const rowDrag = usePointerDrag<string, { id: string; pos: DropPos }>({
     scroller: () => wrap.current,
     findTarget: (px, py, moved) => {
       const el = elementAt(px, py, '[data-grow]')
-      if (!el || el.dataset.grow === moved) return null
-      const bad = descendantsOf(nodes, moved).some((d) => d.id === el.dataset.grow)
+      if (!el || el.dataset.grow === moved) { unmark(); return null }
+      const id = el.dataset.grow!
+      const bad = descendantsOf(nodes, moved).some((d) => d.id === id)
       el.toggleAttribute('data-invalid', bad)
       const r = el.getBoundingClientRect()
-      return { el, data: { id: el.dataset.grow!, after: py > r.top + r.height / 2 } }
+      const pos = dropPos(py - r.top, r.height)
+      if (marked.current !== el) unmark()
+      marked.current = el
+      el.dataset.dropPos = pos
+      el.dataset.dropLabel = bad ? '자기 하위로는 옮길 수 없어요' : dropLabel(nodes.find((n) => n.id === id)?.key ?? '', pos)
+      return { el, data: { id, pos } }
     },
-    onDrop: (moved, t) => { if (t) void actions.move(moved, t.data.id, t.data.after) },
+    onDrop: (moved, t) => {
+      if (!t) return
+      if (t.data.pos === 'inside') void actions.moveUnder(moved, t.data.id)
+      else void actions.move(moved, t.data.id, t.data.pos === 'after')
+    },
     onStart: (id) => presenceDragStart(space.id, id),
-    onEnd: (id) => presenceDragEnd(id),
+    onEnd: (id) => { unmark(); presenceDragEnd(id) },
   })
 
   /** 빈 곳 우클릭: 누른 날짜로 시작하는 새 루트 노드 */
@@ -224,8 +242,8 @@ export function GanttView({ space, nodes, sprints }: { space: Space; nodes: Node
                   <ThreadMark nodeId={node.id} />
                   <PresenceLabel nodeId={node.id} compact />
                   {kids.length > 0 && <small className={s.kids}>{kids.length}</small>}
-                  {needsNewAssignee(users, node.assigneeId) && <span className={s.retired} title="담당자를 다시 정해 주세요">{user.unknown ? '담당자 없음' : '담당자 퇴사'}</span>}
-                  {users.length > 0 && <Avatar user={user} size={20} />}
+                  {hasNoAssignee(users, node.assigneeId) && <span className={s.retired} title={user.unknown || !node.assigneeId ? '담당자를 정해 주세요' : `${user.name} 퇴사 · 담당자를 정해 주세요`}>담당자 없음</span>}
+                  {users.length > 0 && node.assigneeId && <Avatar user={user} size={20} />}
                 </NodeTarget>
                 <div className={s.track} style={{ width: tl }} onContextMenu={(e) => { if (e.target === e.currentTarget) emptyMenu(e) }}>
                   {bs && be ? (() => {
@@ -247,7 +265,7 @@ export function GanttView({ space, nodes, sprints }: { space: Space; nodes: Node
           <button type="button" className={s.addRoot} onClick={() => actions.addRoot(undefined, space.id)}><Plus size={14} />새 루트 노드</button>
         </div>
       </div>
-      <p className={s.hint}>💡 막대를 끌면 일정 이동(하위 함께) · 오른쪽 끝을 끌면 마감 변경 · 더블클릭 = 기간 편집 · 왼쪽 행을 끌면 순서·상위 변경 · 우클릭 = 상위 노드 바꾸기 · 빈 곳 우클릭 = 그날 시작하는 새 노드 · 스프린트 띠 우클릭 = 스프린트 편집</p>
+      <p className={s.hint}><Info size={13} aria-hidden="true" />막대를 끌면 일정 이동(하위 함께) · 오른쪽 끝을 끌면 마감 변경 · 더블클릭 = 기간 편집 · 왼쪽 행을 다른 행의 위·아래쪽에 놓으면 같은 레벨에서 순서 변경, 가운데에 놓으면 그 노드의 하위로 · 우클릭 = 상위 노드 바꾸기 · 빈 곳 우클릭 = 그날 시작하는 새 노드 · 스프린트 띠 우클릭 = 스프린트 편집</p>
     </div>
   )
 }

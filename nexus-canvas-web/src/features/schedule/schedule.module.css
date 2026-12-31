@@ -35,6 +35,7 @@
 .group > span { position: absolute; right: 10px; bottom: -9px; font-size: 10.5px; font-weight: 700; color: var(--fam); background: #fff; padding: 0 6px; border-radius: 6px; line-height: 16px; white-space: nowrap; }
 .stDot { flex: none; width: 8px; height: 8px; border-radius: 50%; }
 .hint { margin: 8px 2px 0; font-size: 12px; color: var(--muted); }
+.hint > svg { vertical-align: -2px; margin-right: 5px; color: var(--pri); }
 
 .body { position: relative; min-width: 100%; }
 .todayLine { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--bad); opacity: .75; z-index: 1; pointer-events: none; }
@@ -44,6 +45,16 @@
 .row:hover .left { background-color: #fafbfd; }
 .left[data-drop-target] { outline: 2px dashed var(--pri); outline-offset: -2px; }
 .left[data-drop-target][data-invalid] { outline-color: var(--bad); background: #fdecec; }
+/* 놓을 자리 (rowDrop.ts): 위·아래 = 굵은 선(같은 레벨 사이에 끼움), 가운데 = 행 전체 배경(하위로). 오른쪽에 문장 */
+.left[data-drop-pos] { outline: none; }
+.left[data-drop-pos='inside'] { background-color: var(--pri-soft); outline: 2px solid var(--pri); outline-offset: -2px; }
+.left[data-drop-pos='before']::before, .left[data-drop-pos='after']::before { content: ''; position: absolute; left: 0; right: 0; height: 3px; background: var(--pri); border-radius: 2px; pointer-events: none; }
+.left[data-drop-pos='before']::before { top: -2px; }
+.left[data-drop-pos='after']::before { bottom: -2px; }
+.left[data-drop-pos]::after { content: attr(data-drop-label); position: absolute; right: 8px; top: 50%; transform: translateY(-50%); z-index: 3; padding: 1px 8px; border-radius: 999px; background: var(--pri); color: #fff; font-size: 11px; font-weight: 650; white-space: nowrap; pointer-events: none; box-shadow: var(--sh-1); }
+.left[data-drop-pos][data-invalid] { background: #fdecec; outline: 2px dashed var(--bad); outline-offset: -2px; }
+.left[data-drop-pos][data-invalid]::before { display: none; }
+.left[data-drop-pos][data-invalid]::after { background: var(--bad); }
 .left > b { font: 700 11.5px var(--mono); color: var(--pri); white-space: nowrap; }
 .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .doneText { color: var(--muted); text-decoration: line-through; }
