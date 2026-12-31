@@ -10,7 +10,8 @@ import { TodoTarget } from '@/features/todo/TodoTarget'
 import type { PlacedSpan } from './calendarLayout'
 import s from './calendar.module.css'
 
-export interface BarGrab { kind: 'node' | 'todo'; id: string; grab: string }
+/** 끄는 막대. 놓은 날이 새 시작일이라 어디를 잡았는지는 필요 없다 */
+export interface BarGrab { kind: 'node' | 'todo'; id: string }
 
 interface Props {
   week: string[]
@@ -36,12 +37,9 @@ export function WeekRow(p: Props) {
   const lanes = Math.max(0, ...p.placed.map((x) => x.lane + 1))
   const shownLanes = p.maxLanes === null ? lanes : Math.min(lanes, p.maxLanes)
   const hidden = p.placed.filter((x) => x.lane >= shownLanes).length
-  const grabDay = (e: PointerEvent<HTMLElement>, col: number, len: number) => {
-    const r = e.currentTarget.getBoundingClientRect()
-    return p.week[Math.min(6, col + Math.floor(((e.clientX - r.left) / Math.max(1, r.width)) * len))]!
-  }
   return (
-    <div className={cx(s.week, p.tall && s.tall)} style={{ '--lanes': shownLanes } as CSSProperties}>
+    <div className={cx(s.week, p.tall && s.tall)}
+      style={shownLanes > 0 ? { '--lane-rows': `repeat(${shownLanes}, ${p.tall ? 24 : 22}px)` } as CSSProperties : undefined}>
       {p.week.map((d, i) => {
         const dt = parseISO(d)
         return (
@@ -55,14 +53,14 @@ export function WeekRow(p: Props) {
       {p.placed.filter((x) => x.lane < shownLanes).map((x) => {
         const style = { gridColumn: `${x.col + 1} / span ${x.len}`, gridRow: x.lane + 2 } as CSSProperties
         const cls = cx(s.bar, x.cutStart && s.cutStart, x.cutEnd && s.cutEnd)
-        const down = (e: PointerEvent<HTMLElement>) => p.onDrag(e, { kind: x.kind, id: x.id, grab: grabDay(e, x.col, x.len) })
+        const down = (e: PointerEvent<HTMLElement>) => p.onDrag(e, { kind: x.kind, id: x.id })
         if (x.kind === 'todo') {
           const t = p.todoById.get(x.id)!
           return <TodoTarget key={`t-${x.id}`} todoId={x.id} context="calendarBar" className={cx(cls, s.todoBar, t.done && s.barDone)} style={style}
             extra={{ onPointerDown: down, 'data-cal-bar': '' }}>{t.title}</TodoTarget>
         }
         const n = p.nodeById.get(x.id)!
-        const u = p.userById.get(n.assigneeId)
+        const u = n.assigneeId ? p.userById.get(n.assigneeId) : undefined
         return (
           <NodeTarget key={`n-${x.id}`} nodeId={x.id} context="calendarBar" className={cx(cls, p.isDoneNode(n) && s.barDone)}
             style={{ ...style, '--c': p.colorOf(n) } as CSSProperties} extra={{ onPointerDown: down, 'data-cal-bar': '' }}>
@@ -77,7 +75,7 @@ export function WeekRow(p: Props) {
           <div key={d} style={{ gridColumn: i + 1 }} className={s.singleCol}>
             {p.singles.filter((t) => t.date === d).map((t) => (
               <TodoTarget key={t.id} todoId={t.id} context="calendarCell" className={cx(s.single, t.done && s.barDone)}
-                extra={{ onPointerDown: (e: PointerEvent<HTMLElement>) => p.onDrag(e, { kind: 'todo', id: t.id, grab: d }), 'data-cal-bar': '' }}>
+                extra={{ onPointerDown: (e: PointerEvent<HTMLElement>) => p.onDrag(e, { kind: 'todo', id: t.id }), 'data-cal-bar': '' }}>
                 <span className={s.tick} />{t.title}
               </TodoTarget>
             ))}

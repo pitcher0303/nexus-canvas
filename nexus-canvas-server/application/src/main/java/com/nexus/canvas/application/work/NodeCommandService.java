@@ -7,6 +7,7 @@ import com.nexus.canvas.domain.common.Guard;
 import com.nexus.canvas.domain.identity.User;
 import com.nexus.canvas.domain.identity.UserId;
 import com.nexus.canvas.domain.identity.UserRepository;
+import com.nexus.canvas.domain.messaging.MessageId;
 import com.nexus.canvas.domain.space.Space;
 import com.nexus.canvas.domain.space.SpaceId;
 import com.nexus.canvas.domain.space.StageId;
@@ -56,12 +57,15 @@ public class NodeCommandService {
 
     /// `nearId`가 있으면 그 노드의 앞(`nearAfter` false)·뒤(true)에 넣고, 없으면 같은 상위의 맨 뒤에 넣는다.
     /// 기간을 안 주면 기준 노드(near 또는 상위)의 기간을 물려받는다.
+    /// `originMessageId`가 있으면 그 메시지로 만든 노드다 (노드 상세 "만든 메시지", 그 방에 시스템 메시지).
     public record CreateNode(SpaceId spaceId, NodeId parentId, String title, String desc, UserId assigneeId,
-                             Priority priority, LocalDate start, LocalDate due, NodeId nearId, boolean nearAfter) {
+                             Priority priority, LocalDate start, LocalDate due, NodeId nearId, boolean nearAfter,
+                             MessageId originMessageId) {
     }
 
-    /// 값이 null인 필드는 바꾸지 않는다.
-    public record UpdateNode(String title, String desc, UserId assigneeId, Priority priority, StageId stageId) {
+    /// 값이 null인 필드는 바꾸지 않는다. `unassign`이 true면 담당자를 비운다 (`assigneeId`는 무시).
+    public record UpdateNode(String title, String desc, UserId assigneeId, boolean unassign, Priority priority,
+                             StageId stageId) {
     }
 
     private record Context(Space space, List<Node> active, Node node) {
@@ -73,13 +77,19 @@ public class NodeCommandService {
         Instant now = clock.instant();
         NodeDraft draft = new NodeDraft(space.getId(), command.parentId(), command.title(), command.desc(),
                 firstStage(space), command.assigneeId(), command.priority(),
-                periodOf(command.start(), command.due()), null);
+                periodOf(command.start(), command.due()), command.originMessageId());
         NodeSequence sequence = nodeRepository.lockSequence(space.getId());
         List<Node> active = nodeRepository.findAllActiveBySpace(space.getId());
         Near near = command.nearId() == null ? null : new Near(command.nearId(), command.nearAfter());
 
         NodeGraphChange change = NodeGraph.create(space, active, draft, sequence.next(), near, actor, now);
-        return commit(actor, space, change, null);
+        NodeChanges result = commit(actor, space, change, null);
+        if (command.originMessageId() != null && !result.created().isEmpty()) {
+            NodeView created = result.created().getFirst();
+            eventPublisher.publishEvent(new NodeCreatedFromMessage(created.id(), created.key(),
+                    command.originMessageId(), actor, now));
+        }
+        return result;
     }
 
     public NodeChanges update(UserId actor, NodeId id, UpdateNode command) {
@@ -101,7 +111,9 @@ public class NodeCommandService {
             touched.add(node);
         }
         NodeGraphChange assigned = NodeGraphChange.none();
-        if (command.assigneeId() != null) {
+        if (command.unassign()) {
+            assigned = NodeGraph.assign(space, node, null, actor, now);
+        } else if (command.assigneeId() != null) {
             requireActiveUser(command.assigneeId());
             assigned = NodeGraph.assign(space, node, command.assigneeId(), actor, now);
         }
@@ -124,6 +136,14 @@ public class NodeCommandService {
     public NodeChanges move(UserId actor, NodeId id, NodeId targetId, boolean after) {
         Context context = writable(actor, id, false);
         NodeGraphChange change = NodeGraph.move(context.space(), context.active(), id, targetId, after,
+                actor, clock.instant());
+        return commit(actor, context.space(), change, id);
+    }
+
+    /// `parentId`의 마지막 하위로 옮긴다. 자기 자신이나 자기 하위 안으로는 옮길 수 없다.
+    public NodeChanges moveInto(UserId actor, NodeId id, NodeId parentId) {
+        Context context = writable(actor, id, false);
+        NodeGraphChange change = NodeGraph.moveInto(context.space(), context.active(), id, parentId,
                 actor, clock.instant());
         return commit(actor, context.space(), change, id);
     }
@@ -188,8 +208,11 @@ public class NodeCommandService {
         return new Context(space, nodeRepository.findAllActiveBySpace(space.getId()), node);
     }
 
+    /// 담당자는 없을 수 있다 (null이면 확인하지 않는다). 있으면 활성 사용자여야 한다.
     private void requireActiveUser(UserId id) {
-        Guard.required(id, "담당자가 필요합니다");
+        if (id == null) {
+            return;
+        }
         userRepository.findById(id).filter(User::isActive)
                 .orElseThrow(() -> new DomainException.Invalid("없거나 비활성인 사용자입니다"));
     }

@@ -1,4 +1,5 @@
 // 가짜 API: 노드 활동 (시스템 기록 · 댓글) + 노드를 언급한 대화
+import { isSystemMessage } from '@/domain/messages'
 import { http, HttpResponse, delay } from 'msw'
 import type { Activity } from '@/domain/types'
 import { toActivityDto } from '@/domain/wire'
@@ -29,7 +30,7 @@ export function relatedMessages(nodeId: string, withThread = false) {
   const linked = new Set(links.filter((l) => l.nodeId === nodeId).map((l) => l.messageId))
   return messages.filter((m) => {
     const ch = mine.get(m.channelId)
-    if (!ch || m.userId === 'system') return false
+    if (!ch || isSystemMessage(m)) return false
     if (ch.type === 'thread' && ch.nodeId === nodeId) return withThread
     return re.test(m.text) || linked.has(m.id)
   }).map((m) => ({ m, how: (linked.has(m.id) && !re.test(m.text) ? '연결' : mine.get(m.channelId)!.type === 'thread' ? '스레드' : '언급') as Activity['how'] }))
@@ -46,7 +47,7 @@ export const activityHandlers = [
   http.put<{ mid: string }, { nodeIds: string[] }>('/api/messages/:mid/links', async ({ params, request }) => {
     await delay(50)
     const m = messages.find((x) => x.id === params.mid)
-    if (!m || m.userId === 'system') return HttpResponse.json({ message: '연결할 수 없는 메시지입니다' }, { status: 400 })
+    if (!m || isSystemMessage(m)) return HttpResponse.json({ message: '연결할 수 없는 메시지입니다' }, { status: 400 })
     const ids = [...new Set((await request.json()).nodeIds)]
     for (let i = links.length - 1; i >= 0; i--) if (links[i]!.messageId === m.id) links.splice(i, 1)
     links.push(...ids.map((nodeId) => ({ messageId: m.id, nodeId })))

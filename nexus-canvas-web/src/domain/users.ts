@@ -16,7 +16,17 @@ export const isRetired = (u: Pick<User, 'active' | 'unknown'> | undefined) => !!
 export const isPickable = (u: Pick<User, 'active'>) => u.active !== false
 
 /**
- * 노드 담당자를 다시 정해야 하는가: 퇴사했거나 목록에 없다. 사용자 목록이 아직 안 왔으면 false (깜빡이지 않게)
+ * 노드 담당자를 다시 정해야 하는가: 정해 둔 담당자가 퇴사했거나 목록에 없다. 담당자를 안 정한 노드(null)는 false.
+ * 사용자 목록이 아직 안 왔으면 false (깜빡이지 않게)
  */
-export const needsNewAssignee = (users: User[], assigneeId: string) =>
-  users.length > 0 && (!users.some((u) => u.id === assigneeId) || isRetired(userById(users, assigneeId)))
+export const needsNewAssignee = (users: User[], assigneeId: string | null) =>
+  !!assigneeId && users.length > 0 && (!users.some((u) => u.id === assigneeId) || isRetired(userById(users, assigneeId)))
+
+/** 담당자 없는 노드로 보는가 (백로그): 안 정했거나(null) 정해 둔 사람이 퇴사했거나 목록에 없다 */
+export const hasNoAssignee = (users: User[], assigneeId: string | null) => !assigneeId || needsNewAssignee(users, assigneeId)
+
+/** 이름·아이디·태그로 찾기. 빈 검색어는 모두 */
+export function matchUser(u: Pick<User, 'name' | 'loginId' | 'tags'>, q: string) {
+  const query = q.trim().toLowerCase()
+  return !query || [u.name, u.loginId, ...(u.tags ?? [])].some((t) => t.toLowerCase().includes(query))
+}

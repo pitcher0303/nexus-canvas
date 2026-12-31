@@ -54,17 +54,20 @@ export function useChatActions() {
       const cached = qc.getQueryData<Channel[]>(qk.channels)?.find((c) => c.type === 'thread' && c.nodeId === nodeId)
       if (cached) return cached
       const ch = fromChannel((await send<OpenedDto>('POST', `/threads/${nodeId}`)).channel)
-      // 진행 중이던 목록 조회(새 스레드가 없는 옛 목록)가 늦게 도착해 덮어쓰지 않게 먼저 멈춘다
-      await qc.cancelQueries({ queryKey: qk.channels })
+      // 진행 중이던 목록 조회(새 스레드가 없는 옛 목록)가 늦게 도착해 덮어쓰지 않게 먼저 멈춘다.
+      // exact: 메시지 키(['channels', id, 'messages'])도 'channels'로 시작해서, 빼면 열던 방의 메시지 조회까지 멈춘다
+      await qc.cancelQueries({ queryKey: qk.channels, exact: true })
       setChannel(ch)
       return ch
     },
     async markRead(channelId: string) {
       const ch = qc.getQueryData<Channel[]>(qk.channels)?.find((c) => c.id === channelId)
       if (!ch?.unread) return
-      await qc.cancelQueries({ queryKey: qk.channels })
+      await qc.cancelQueries({ queryKey: qk.channels, exact: true })
       setChannel({ ...ch, unread: 0 })
       await send('POST', `/channels/${channelId}/read`).catch(() => undefined)
+      // 서버는 이 방(스레드면 그 노드)을 가리키는 안 읽은 알림도 읽음으로 바꾼다 → 벨·알림함을 다시 받는다
+      void qc.invalidateQueries({ queryKey: qk.notifications })
     },
     async setThreadClosed(channelId: string, closed: boolean) {
       const ch = fromChannel(await send<ChannelDto>('POST', `/channels/${channelId}/closed`, { closed }))
@@ -79,7 +82,7 @@ export function useChatActions() {
       } catch (e) { toast(errorText(e, '대화방을 만들지 못했어요'), { kind: 'warn' }); return undefined }
     },
     async updateRoom(id: string, fields: Partial<Pick<Channel, 'name' | 'muted' | 'hidden'>>) {
-      await qc.cancelQueries({ queryKey: qk.channels })
+      await qc.cancelQueries({ queryKey: qk.channels, exact: true })
       const old = qc.getQueryData<Channel[]>(qk.channels)?.find((c) => c.id === id)
       if (old) setChannel({ ...old, ...fields })
       try { const ch = fromChannel(await send<ChannelDto>('PATCH', `/channels/${id}`, fields)); if (ch.hidden) void qc.invalidateQueries({ queryKey: qk.channels }); else setChannel(ch) }

@@ -48,12 +48,13 @@ public final class AuthDtos {
         }
     }
 
-    /// 새 계정 만들기. 이름·이메일을 비우면 공급자 값을 쓴다. loginId는 사용자가 정한다.
+    /// 새 계정 만들기. 이름·이메일을 비우면 공급자 값을 쓴다. loginId·password는 사용자가 정한다 (아이디로도 로그인할 수 있다).
     @Schema(description = "외부 계정 기반 새 계정 생성 요청")
     public record CreateAccountRequest(
             @Schema(description = "로그인 아이디") String loginId,
             @Schema(description = "이메일 (생략 시 공급자 값 사용)") String email,
-            @Schema(description = "표시 이름 (생략 시 공급자 값 사용)") String name
+            @Schema(description = "표시 이름 (생략 시 공급자 값 사용)") String name,
+            @Schema(description = "비밀번호 (외부 계정 없이 아이디로 로그인할 때 쓴다)") String password
     ) {
     }
 

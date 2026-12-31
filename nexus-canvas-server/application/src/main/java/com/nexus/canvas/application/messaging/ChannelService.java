@@ -60,8 +60,12 @@ public class ChannelService {
     public record UpdateChannel(String name, Boolean muted, Boolean hidden) {
     }
 
-    @Transactional(readOnly = true)
+    /// 내 방 목록. 나와의 대화는 사용자마다 처음부터 있어야 하므로, 아직 없으면 여기서 만든다
+    /// (가입·외부 계정·시드 데이터 등 사용자가 생기는 길이 여러 곳이라 목록을 볼 때 한 번에 챙긴다).
     public List<ChannelView> myChannels(UserId me) {
+        if (channelRepository.findByMemberKey(Channel.selfKey(me)).isEmpty()) {
+            createView(me, Channel.self(me), List.of(), clock.instant());
+        }
         return chatQueryRepository.findChannels(me);
     }
 
@@ -144,8 +148,10 @@ public class ChannelService {
 
     /// 읽음 처리: 내 안 읽은 수를 0으로, 읽음 위치를 지금으로.
     public ChannelView markRead(UserId me, ChannelId id) {
-        access.requireMember(id, me);
+        Joined joined = access.requireMember(id, me);
         channelMemberRepository.markRead(id, me, clock.instant());
+        // 이 방(스레드면 그 노드)을 가리키는 안 읽은 알림도 읽음으로 (알림함·벨의 안 읽음 표시)
+        eventPublisher.publishEvent(new ChannelRead(me, id, joined.channel().getNodeId()));
         return view(id, me);
     }
 

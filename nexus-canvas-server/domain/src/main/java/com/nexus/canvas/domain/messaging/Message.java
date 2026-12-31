@@ -13,6 +13,8 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.EmbeddedId;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderColumn;
@@ -51,10 +53,19 @@ public class Message extends AbstractAggregateRoot<Message> {
     @AttributeOverride(name = "value", column = @Column(name = "channel_id", nullable = false))
     private ChannelId channelId;
 
-    /// null = 시스템 메시지
+    /// 쓴 사람. 시스템 메시지면 그 일을 한 사람 (예전 시스템 메시지는 null일 수 있다)
     @Embedded
     @AttributeOverride(name = "value", column = @Column(name = "author_id"))
     private UserId authorId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 16)
+    private MessageKind kind;
+
+    /// 시스템 메시지의 세부 종류 (사람이 쓴 글이면 null)
+    @Enumerated(EnumType.STRING)
+    @Column(name = "system_type", length = 32)
+    private SystemMessageType systemType;
 
     @Column(name = "created_at", nullable = false)
     private Instant at;
@@ -107,7 +118,7 @@ public class Message extends AbstractAggregateRoot<Message> {
     }
 
     public boolean isSystem() {
-        return authorId == null;
+        return kind == MessageKind.SYSTEM;
     }
 
     public boolean isDeleted() {
@@ -130,10 +141,14 @@ public class Message extends AbstractAggregateRoot<Message> {
         return message;
     }
 
-    /// 시스템 메시지 (들어옴·나감, 스레드 종료 등). 닫힌 스레드에도 남길 수 있고 이벤트는 기록하지 않는다.
-    public static Message system(Channel channel, String text, Instant at) {
+    /// 시스템 메시지 (들어옴·나감, 스레드 종료 등). 닫힌 스레드에도 남길 수 있고 이벤트는 기록하지 않는다
+    /// (안 읽은 수도 올리지 않는다). actor = 그 일을 한 사람 (작성자로 남는다).
+    public static Message system(Channel channel, SystemMessageType type, UserId actor, String text, Instant at) {
         Guard.required(channel, "대화방이 필요합니다");
-        return create(channel.getId(), null, Guard.text(text, "내용이 필요합니다"), List.of(), at);
+        Message message = create(channel.getId(), actor, Guard.text(text, "내용이 필요합니다"), List.of(), at);
+        message.kind = MessageKind.SYSTEM;
+        message.systemType = Guard.required(type, "시스템 메시지 종류가 필요합니다");
+        return message;
     }
 
     /// 다른 방에 공유한다. 원글은 그대로 두고 target에 새 메시지를 만든다: 보낸 사람 = sharer,
@@ -154,6 +169,7 @@ public class Message extends AbstractAggregateRoot<Message> {
     /// "기존 노드에 연결"을 통째로 바꾼다 (빈 목록 = 모두 해제). 같으면 아무것도 하지 않는다.
     public void replaceLinks(Collection<NodeId> nodeIds, UserId actor, Instant at) {
         Guard.check(!isDeleted(), "삭제된 메시지는 바꿀 수 없습니다");
+        Guard.check(!isSystem(), "시스템 메시지는 노드에 연결할 수 없습니다");
         Set<NodeId> next = new LinkedHashSet<>(nodeIds == null ? List.of() : nodeIds);
         if (next.equals(new LinkedHashSet<>(getLinkedNodeIds()))) {
             return;
@@ -169,7 +185,8 @@ public class Message extends AbstractAggregateRoot<Message> {
         if (isDeleted()) {
             return;
         }
-        if (authorId == null || !authorId.equals(by)) {
+        // 시스템 메시지는 행동한 사람이 작성자로 남아도 지울 수 없다
+        if (isSystem() || authorId == null || !authorId.equals(by)) {
             throw new DomainException.Forbidden("내 메시지만 지울 수 있습니다");
         }
         this.deletedAt = Guard.required(at, "삭제 시각이 필요합니다");
@@ -184,6 +201,7 @@ public class Message extends AbstractAggregateRoot<Message> {
         message.id = MessageId.generate();
         message.channelId = Guard.required(channelId, "대화방이 필요합니다");
         message.authorId = author;
+        message.kind = MessageKind.USER;
         message.at = Guard.required(at, "시각이 필요합니다");
         message.body = text;
         distinctFiles.forEach(fileId -> message.files.add(new MessageFile(fileId)));

@@ -49,7 +49,7 @@ public class SpaceQueryRepositoryImpl implements SpaceQueryRepository {
 
         JPAQuery<SpaceRow> query = queryFactory
                 .select(Projections.constructor(SpaceRow.class,
-                        space.id, space.key, space.name, space.desc, space.archivedAt))
+                        space.id, space.key, space.name, space.desc, space.archivedAt, space.openToAll))
                 .from(space);
         if (memberOnly) {
             query.join(space.members, member).where(member.userId.value.eq(me.value()));
@@ -72,11 +72,13 @@ public class SpaceQueryRepositoryImpl implements SpaceQueryRepository {
                         members.getOrDefault(row.id(), List.of()),
                         stages.getOrDefault(row.id(), List.of()),
                         pinned.contains(row.id().value()),
-                        row.archivedAt() != null))
+                        row.archivedAt() != null,
+                        row.openToAll()))
                 .toList();
     }
 
-    public record SpaceRow(SpaceId id, SpaceKey key, String name, String desc, Instant archivedAt) {
+    public record SpaceRow(SpaceId id, SpaceKey key, String name, String desc, Instant archivedAt,
+                           boolean openToAll) {
     }
 
     private Map<SpaceId, List<SpaceMemberView>> membersOf(List<String> spaceIds) {

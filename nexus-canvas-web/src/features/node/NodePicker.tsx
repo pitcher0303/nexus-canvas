@@ -15,7 +15,7 @@ export function NodePicker({ value, onChange, spaceId }: NodePickerProps) {
   const all = useAllNodes()
   const spaces = (useSpaces().data ?? []).filter((p) => !spaceId || p.id === spaceId)
   const query = q.trim().toLowerCase()
-  const hit = (n: Node) => !query || n.id.toLowerCase().includes(query) || n.title.toLowerCase().includes(query)
+  const hit = (n: Node) => !query || n.key.toLowerCase().includes(query) || n.title.toLowerCase().includes(query)
   const toggle = (id: string) => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id])
   const byId = new Map(all.map((n) => [n.id, n]))
   return (
@@ -23,8 +23,8 @@ export function NodePicker({ value, onChange, spaceId }: NodePickerProps) {
       {value.length > 0 && (
         <div className={s.picked}>
           {value.map((id) => (
-            <button key={id} type="button" className={s.pill} onClick={() => toggle(id)} aria-label={`${id} 연결 해제`}>
-              <b>{id}</b>{byId.get(id)?.title}<X size={12} />
+            <button key={id} type="button" className={s.pill} onClick={() => toggle(id)} aria-label={`${byId.get(id)?.key ?? '노드'} 연결 해제`}>
+              <b>{byId.get(id)?.key}</b>{byId.get(id)?.title}<X size={12} />
             </button>
           ))}
         </div>

@@ -18,6 +18,8 @@ interface SpaceJpaRepository extends JpaRepository<Space, SpaceId> {
     @Query("select distinct s from Space s join s.members m where m.userId.value = :userId")
     List<Space> findAllByMember(@Param("userId") String userId);
 
+    List<Space> findAllByOpenToAllTrue();
+
     /// 어떤 스페이스라도 이 키를 지금 쓰거나 예전에 썼는가 (새 스페이스 생성용).
     @Query("select count(s) > 0 from Space s left join s.keyHistory h "
             + "where s.key.value = :key or h.oldKey.value = :key")

@@ -1,6 +1,7 @@
 // CardBoard: 칸반(상태 컬럼)과 스프린트 보드(스프린트 컬럼)가 같이 쓰는 보드. 컬럼·(선택)행·카드 끌기·가족 강조·연결선
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, ChevronsLeftRight, ChevronsRightLeft } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
+import { useViewState } from '@/stores/viewState'
 import { useScrollMemory } from '@/hooks/useScrollMemory'
 import { cx } from '@/design/cx'
 import { isDone, rootOf } from '@/domain/nodeRules'
@@ -34,6 +35,9 @@ export function CardBoard({ space, nodes, roots, mode, lanes, lines, onDrop, scr
   const familyFocus = useUiStore((st) => st.familyFocus)
   const [hoverRoot, setHoverRoot] = useState<string | null>(null)
   const [folded, setFolded] = useState<Record<string, boolean>>({})
+  // 접은 컬럼(스테이지·스프린트): 좁은 띠로 남아 이름·개수가 보이고 카드를 끌어 놓을 수 있다. 스페이스마다 기억한다
+  const [foldedCols, setFoldedCols] = useViewState<Record<string, boolean>>(`${scrollKey}:foldedCols:${space.id}`, {})
+  const toggleCol = (key: string) => setFoldedCols({ ...foldedCols, [key]: !foldedCols[key] })
   const active = hoverRoot ?? familyFocus
   const highlightOf = (n: Node): Highlight => {
     if (!active) return 'none'
@@ -73,12 +77,23 @@ export function CardBoard({ space, nodes, roots, mode, lanes, lines, onDrop, scr
           )}
           {!folded[lane.key] && (
             <div className={s.board}>
-              {lane.columns.map((col) => (
+              {lane.columns.map((col) => foldedCols[col.key] ? (
+                <section key={col.key} className={cx(s.col, s.colFolded, col.done && s.colDone)} data-col={col.key} data-lane={lane.key}
+                  aria-label={`${typeof col.title === 'string' ? col.title : col.key} (접힘)`}>
+                  <button type="button" className={s.colUnfold} aria-label="스테이지 펼치기" data-hint="스테이지 펼치기|접은 동안에도 카드를 여기로 끌어 놓을 수 있어요" onClick={() => toggleCol(col.key)}>
+                    <ChevronsLeftRight size={14} />
+                    <span className={s.dot} style={{ background: col.color ?? 'var(--muted)' }} />
+                    <span className={s.colCount}>{col.count ?? col.nodes.length}</span>
+                    <b className={s.colVertical}>{col.title}</b>
+                  </button>
+                </section>
+              ) : (
                 <section key={col.key} className={cx(s.col, col.done && s.colDone)} data-col={col.key} data-lane={lane.key} aria-label={typeof col.title === 'string' ? col.title : col.key}>
                   <header className={s.colHead}>
                     <span className={s.dot} style={{ background: col.color ?? 'var(--muted)' }} />
                     <b title={typeof col.title === 'string' ? col.title : undefined}>{col.title}</b><span className={s.colCount}>{col.count ?? col.nodes.length}</span>
                     {col.head}
+                    <button type="button" className={s.colFold} aria-label="스테이지 접기" data-hint="스테이지 접기" onClick={() => toggleCol(col.key)}><ChevronsRightLeft size={13} /></button>
                   </header>
                   <div className={s.cards}>
                     {col.nodes.map((n) => (

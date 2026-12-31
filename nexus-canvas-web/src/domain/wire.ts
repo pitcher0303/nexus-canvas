@@ -1,7 +1,8 @@
 // 서버 응답(wire)과 화면 도메인 타입 사이의 변환. 서버와 맞춰야 하는 이름·모양·대소문자는 여기에서만 다룬다.
 // 규칙: 서버 → 화면은 fromXxx, 화면 → 서버(가짜 API 응답, 요청 본문)는 toXxx. 서버 모양은 docs/nexus-canvas-server/backend-api.md
 import type {
-  Activity, Channel, ChannelType, FileRef, Focus, Id, IsoDate, IsoDateTime, Message, Node, NodeFile, Notification, NotificationType, Priority, Space, Stage, User,
+  Activity, Channel, ChannelType, FileRef, Focus, Id, IsoDate, IsoDateTime, Message, Node, NodeFile, Notification, NotificationType, Priority, Space, Stage,
+  SystemMessageType, User,
 } from './types'
 
 // ── 사용자 ──────────────────────────────────────────────
@@ -17,6 +18,8 @@ export const fromUser = (u: UserDto): User => ({ ...u, color: u.color ?? default
 export interface StageDto { id: Id; name: string; done: boolean; color: string | null }
 export interface SpaceDto {
   id: Id; key: string; name: string; desc: string; pinned: boolean; archived: boolean
+  /** 전체 공개(모든 사용자가 멤버). 예전 응답에는 없을 수 있다 */
+  openToAll?: boolean
   members: { userId: Id; role: 'MANAGER' | 'MEMBER' }[]; stages: StageDto[]
 }
 
@@ -25,6 +28,7 @@ export const toStage = (s: Stage): StageDto => ({ id: s.id, name: s.name, done: 
 
 export const fromSpace = (d: SpaceDto): Space => ({
   id: d.id, key: d.key, name: d.name, desc: d.desc, pinned: d.pinned, archived: d.archived,
+  ...(d.openToAll ? { openToAll: true } : {}),
   members: d.members.map((m) => m.userId), stages: d.stages.map(fromStage),
   roles: Object.fromEntries(d.members.map((m) => [m.userId, m.role])),
 })
@@ -33,7 +37,7 @@ export const isManager = (s: Space | undefined, userId: string | undefined) => !
 // ── 노드 ────────────────────────────────────────────────
 export interface NodeDto {
   id: Id; spaceId: Id; key: string; number: number; parentId: Id | null; rank: string; title: string; desc: string
-  stageId: Id; assigneeId: Id; priority: 'HIGH' | 'MID' | 'LOW'; start: IsoDate | null; due: IsoDate | null; deleted: boolean
+  stageId: Id; assigneeId: Id | null; priority: 'HIGH' | 'MID' | 'LOW'; start: IsoDate | null; due: IsoDate | null; deleted: boolean
 }
 /** 쓰기 응답. updated = 이번 요청으로 바뀐 노드 전부(만든 노드 포함), reopened = 다시 열린 상위(요청한 노드 제외) */
 export interface NodeChangesDto { created: NodeDto[]; updated: NodeDto[]; reopened: NodeDto[] }
@@ -107,6 +111,8 @@ export const toChannelDto = (c: Channel): ChannelDto => ({
 export interface SharedFromDto { channelId: Id; messageId: Id; userId: Id; at: IsoDateTime }
 export interface MessageDto {
   id: Id; channelId: Id; userId: Id | null; at: IsoDateTime; text: string; files: FileRefDto[]
+  /** SYSTEM이면 서버가 남긴 한 줄 (systemType = 세부 종류). userId는 그 일을 한 사람 */
+  kind: 'USER' | 'SYSTEM'; systemType: Uppercase<SystemMessageType> | null
   replyTo: Id | null; replyToDeleted: boolean; fromThreadNodeId: Id | null; sharedFrom: SharedFromDto | null; sharedFromDeleted: boolean
   linkedNodeIds: Id[]; readBy: number; deleted: boolean
 }
@@ -116,12 +122,14 @@ export interface MessagePageDto { messages: MessageDto[]; hasNext: boolean }
 export const fromMessage = (d: MessageDto): Message => ({
   id: d.id, channelId: d.channelId, userId: d.userId ?? 'system', at: d.at, text: d.text, files: d.files.map(fromFileRef),
   replyTo: d.replyTo, readBy: d.readBy,
+  ...(d.kind === 'SYSTEM' ? { kind: 'system' as const, ...(d.systemType ? { systemType: d.systemType.toLowerCase() as SystemMessageType } : {}) } : {}),
   ...(d.fromThreadNodeId ? { fromThreadNodeId: d.fromThreadNodeId } : {}), ...(d.sharedFrom ? { sharedFrom: d.sharedFrom } : {}),
   ...(d.linkedNodeIds.length ? { linkedNodeIds: d.linkedNodeIds } : {}),
   ...(d.deleted ? { deleted: true } : {}), ...(d.replyToDeleted ? { replyToDeleted: true } : {}), ...(d.sharedFromDeleted ? { sharedFromDeleted: true } : {}),
 })
 export const toMessageDto = (m: Message): MessageDto => ({
   id: m.id, channelId: m.channelId, userId: m.userId === 'system' ? null : m.userId, at: m.at, text: m.text, files: m.files.map(toFileRefDto),
+  kind: m.kind === 'system' ? 'SYSTEM' : 'USER', systemType: m.systemType ? m.systemType.toUpperCase() as Uppercase<SystemMessageType> : null,
   replyTo: m.replyTo, replyToDeleted: !!m.replyToDeleted, fromThreadNodeId: m.fromThreadNodeId ?? null, sharedFrom: m.sharedFrom ?? null,
   sharedFromDeleted: !!m.sharedFromDeleted, linkedNodeIds: m.linkedNodeIds ?? [], readBy: m.readBy, deleted: !!m.deleted,
 })
@@ -143,6 +151,6 @@ export const toNotificationDto = (n: Notification): NotificationDto => ({
 
 /** 화면 모델에는 역할이 없다. 첫 멤버를 관리자로 본다 (가짜 API 전용) */
 export const toSpace = (s: Space): SpaceDto => ({
-  id: s.id, key: s.key, name: s.name, desc: s.desc, pinned: s.pinned, archived: !!s.archived,
+  id: s.id, key: s.key, name: s.name, desc: s.desc, pinned: s.pinned, archived: !!s.archived, openToAll: !!s.openToAll,
   members: s.members.map((userId, i) => ({ userId, role: s.roles?.[userId] ?? (i === 0 ? 'MANAGER' : 'MEMBER') })), stages: s.stages.map(toStage),
 })

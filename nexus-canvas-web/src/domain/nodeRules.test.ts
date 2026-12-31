@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ancestorsOf, createNode, merge, moveNode, progressOf, reopenStageId, setPeriod, setStage, sprintOf, wrapInParent } from './nodeRules'
+import { ancestorsOf, createNode, merge, moveInto, moveNode, progressOf, reopenStageId, setPeriod, setStage, sprintOf, wrapInParent } from './nodeRules'
 import { rankFromOrder } from './rankKey'
 import type { Node, Space } from './types'
 
@@ -46,6 +46,30 @@ describe('재오픈 규칙', () => {
 
   it('자기 하위로는 옮길 수 없다', () => {
     expect(moveNode(tree(), space, 'NX-1', 'NX-3', false)).toBeNull()
+  })
+})
+
+describe('상위 아래로 넣기 (moveInto)', () => {
+  it('대상의 마지막 하위로 들어가고 열린 노드면 완료된 상위가 다시 열린다', () => {
+    const nodes = [...tree(), n('NX-9', null, 'doing', 1)]
+    const r = moveInto(nodes, space, 'NX-9', 'NX-4')!
+    const moved = r.updated.find((x) => x.id === 'NX-9')!
+    expect(moved.parentId).toBe('NX-4')
+    expect(ids(r.reopened).sort()).toEqual(['NX-1', 'NX-4'])
+  })
+
+  it('이미 하위가 있는 상위에 넣으면 맨 뒤에 놓인다', () => {
+    const nodes = [...tree(), n('NX-9', null, 'done', 1)]
+    const r = moveInto(nodes, space, 'NX-9', 'NX-1')!
+    const moved = r.updated.find((x) => x.id === 'NX-9')!
+    expect(moved.parentId).toBe('NX-1')
+    expect(nodes.filter((x) => x.parentId === 'NX-1').every((x) => x.rank < moved.rank)).toBe(true)
+    expect(r.reopened).toEqual([])
+  })
+
+  it('자기 자신이나 자기 하위 안으로는 넣을 수 없다', () => {
+    expect(moveInto(tree(), space, 'NX-1', 'NX-1')).toBeNull()
+    expect(moveInto(tree(), space, 'NX-1', 'NX-3')).toBeNull()
   })
 })
 

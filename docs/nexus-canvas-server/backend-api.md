@@ -30,7 +30,7 @@
 |---|---|
 | User | id, loginId, name, role(`admin`/`user`), color(아바타 색), online?, tags?[string](`#` 없이 저장. 최대 10개, 각 20자. 다른 화면에는 3개까지 보이고 나머지는 +N) |
 | Project | id, key(영문 대문자 2~5), name, desc(마크다운), members[userId], pinned, statuses[Status] |
-| Status | id, name, done?(완료 스테이지. 프로젝트에 정확히 하나), color?(스테이지 색. `domain/statusColors.ts`의 10가지 중 하나. 없으면 순서에 따른 기본색. 목록 밖 값은 서버가 버린다) |
+| Status | id, name, done?(완료 스테이지. 프로젝트에 하나 이상, 여러 개 가능), color?(스테이지 색. `domain/statusColors.ts`의 10가지 중 하나. 없으면 순서에 따른 기본색. 목록 밖 값은 서버가 버린다) |
 | Node | id, projectId, title, desc(마크다운), parentId(null = 루트 노드), order(형제 순서), statusId, assigneeId, priority(`high`/`mid`/`low`), start/due(IsoDate 또는 null) |
 | Sprint | id, projectId, name, start, end |
 | Todo | id, ownerId, title, date, end(null = 하루), done, nodeIds[], memo?(마크다운), checklist?[{id, text, done}] |
@@ -75,10 +75,11 @@
 | GET | `/api/auth/providers` | | `{ id, name }[]` | 외부 로그인 공급자 목록 (로그인 화면의 버튼). `id`를 아래 `{공급자}`에 쓴다. 설정된 공급자가 없으면 빈 목록 |
 | GET | `/api/auth/oauth2/{공급자}?redirect-uri=` | | 302 | 외부 계정 로그인 시작(예: `nexus-keycloak`). 돌아갈 주소를 세션에 담고 `/oauth2/authorization/{공급자}`로 보낸다. 허용 목록 밖이면 400 |
 | GET | `/api/auth/pending` | | `{ provider, email, name, preferredUsername }` | 연결된 계정이 없는 외부 계정으로 처음 온 사람의 공급자 값. 세션에 없으면 404 |
-| POST | `/api/auth/pending/create` | `{ loginId, email?, name? }` | 201 User | 새 계정 만들기. 이메일·이름을 비우면 공급자 값. 로그인된 상태가 된다 |
+| POST | `/api/auth/pending/create` | `{ loginId, password, email?, name? }` | 201 User | 새 계정 만들기. 아이디·비밀번호 계정을 만들고 외부 계정을 연결한다(아이디로도 로그인할 수 있다). 비밀번호는 가입과 같은 규칙(400). 이메일·이름을 비우면 공급자 값. 로그인된 상태가 된다 |
 | POST | `/api/auth/pending/link` | `{ loginId, password }` | User | 기존 계정에 연결. 그 계정의 비밀번호로 확인. 이미 다른 계정에 연결된 외부 계정이면 409 |
 
 외부 로그인이 끝나면 서버가 브라우저를 웹앱으로 보낸다 (`nexus.auth.*`): 성공은 돌아갈 주소, 연결된 계정이 없으면 `pending-redirect-uri`(선택 화면), 실패는 `failure-redirect-uri?error=메시지`.
+공급자가 서버 주소로 바로 돌아오는 환경(local: `redirect-uri`가 `:8080`, 웹앱은 `:5173`)에서는 이 주소들을 웹앱 주소를 붙인 절대 주소로 쓴다. 경로만 쓰면 서버의 같은 경로로 가서 401이 난다. 웹은 돌아갈 주소(`redirect-uri`)를 `location.origin`을 붙여 보낸다.
 
 ## 4. 프로젝트
 
@@ -94,19 +95,19 @@
 
 위 표는 가짜 API(MSW) 기준이다. 서버는 `Project`를 `Space`로 바꾸고, 스테이지·멤버를 통째로 `PUT`하지 않고 의도 단위로 나눈다 (`domain-model.md` 4.2). 응답은 모두 바뀐 스페이스 하나다.
 
-`SpaceResponse` = `{ id, key, name, desc, members: [{ userId, role: MANAGER|MEMBER }], stages: [{ id, name, done, color }], pinned, archived }`. `pinned`는 나의 즐겨찾기다.
+`SpaceResponse` = `{ id, key, name, desc, members: [{ userId, role: MANAGER|MEMBER }], stages: [{ id, name, done, color }], pinned, archived, openToAll }`. `pinned`는 나의 즐겨찾기다. `openToAll`은 전체 공개(모든 사용자가 멤버) 스페이스다.
 
 | 메서드 | 경로 | 요청 | 누가 | 비고 |
 |---|---|---|---|---|
 | GET | `/api/spaces` | | 로그인 사용자 | 내가 멤버인 스페이스 (보관 포함) |
 | GET | `/api/spaces/:id` | | 멤버 또는 전역 관리자 | |
-| POST | `/api/spaces` | `{ key, name, desc?, memberIds? }` | 로그인 사용자 | 201. 키는 대문자로 바꿔 받는다. 중복·예전 키면 409. 나를 `MANAGER`로, 기본 스테이지 3개와 `{key}-general` 방을 같이 만든다 |
-| PATCH | `/api/spaces/:id` | `{ name?, desc?, key?, pinned? }` | 멤버 (`key`는 관리자) | 보낸 것만 바꾼다. 보관된 스페이스는 이름·설명·키를 바꿀 수 없다(400) |
-| PUT | `/api/spaces/:id/members` | `{ memberIds }` | 관리자 | 새 사람은 `MEMBER`, 스페이스 방에도 들어간다. 빠진 사람은 모든 방에서 나간다. 빈 배열·마지막 관리자 제거는 400 |
+| POST | `/api/spaces` | `{ key, name, desc?, memberIds?, openToAll? }` | 로그인 사용자 (`openToAll`은 전역 관리자) | 201. 키는 대문자로 바꿔 받는다. 중복·예전 키면 409. 나를 `MANAGER`로, 기본 스테이지 3개와 `{key}-general` 방을 같이 만든다. `openToAll: true`면 활성 사용자 전부를 `MEMBER`로 넣는다(전역 관리자가 아니면 403). 새로 가입한 사람도 자동으로 들어온다 |
+| PATCH | `/api/spaces/:id` | `{ name?, desc?, key?, pinned?, openToAll? }` | 멤버 (`key`는 관리자, `openToAll`은 관리자이면서 전역 관리자) | 보낸 것만 바꾼다. 보관된 스페이스는 이름·설명·키를 바꿀 수 없다(400). `openToAll`은 `true`(켜기)만, 끄기는 400 |
+| PUT | `/api/spaces/:id/members` | `{ memberIds }` | 관리자 | 새 사람은 `MEMBER`, 스페이스 방에도 들어간다. 빠진 사람은 모든 방에서 나간다. 빈 배열·마지막 관리자 제거는 400. 전체 공개 스페이스에서 멤버를 빼면 400 |
 | PATCH | `/api/spaces/:id/members/:userId` | `{ role }` | 관리자 | 마지막 관리자를 `MEMBER`로 바꾸면 400 |
 | POST | `/api/spaces/:id/stages` | `{ name, color? }` | 멤버 | 201. 맨 뒤에 추가 |
-| PATCH | `/api/spaces/:id/stages/:stageId` | `{ name?, color?, done?, position? }` | 멤버 | `color`가 `""`이면 색을 지운다. `done`은 `true`만(그 스테이지가 완료가 되고 이전 완료는 일반이 된다). `position`은 옮긴 뒤 자리(0부터) |
-| DELETE | `/api/spaces/:id/stages/:stageId` | | 관리자 | 완료 스테이지는 400. 그 스테이지의 노드는 남은 첫 스테이지로 옮긴다 |
+| PATCH | `/api/spaces/:id/stages/:stageId` | `{ name?, color?, done?, position? }` | 멤버 | `color`가 `""`이면 색을 지운다. `done`은 완료로 정하기(`true`)·풀기(`false`). 완료 스테이지는 여러 개일 수 있고, 마지막 완료 스테이지를 풀면 400. `position`은 옮긴 뒤 자리(0부터) |
+| DELETE | `/api/spaces/:id/stages/:stageId` | | 관리자 | 마지막 완료 스테이지는 400. 그 스테이지의 노드는 남은 첫 스테이지로, 완료 스테이지였으면 남은 첫 완료 스테이지로 옮긴다 |
 | PUT / DELETE | `/api/spaces/:id/archive` | | 관리자 | 보관 / 보관 해제 |
 
 - 인증: 서버 세션 로그인(3-1). 로그인하지 않았으면 401. `local` 프로파일에서는 `X-User-Id: <사용자 ID>` 헤더로도 로그인한 것으로 본다(시드 사용자 `u1`~`u3`, 비밀번호는 아이디와 같다).
@@ -126,12 +127,12 @@
 |---|---|---|---|---|
 | GET | `/api/spaces/:sid/nodes` | | NodeResponse[] | 삭제되지 않은 노드 전부. 트리는 `parentId`로 묶고 `rank`(문자열 사전순)로 정렬해 만든다 |
 | GET | `/api/spaces/:sid/nodes/deleted` | | NodeResponse[] | 삭제된 노드(되살리기 화면) |
-| POST | `/api/spaces/:sid/nodes` | `{ parentId?, title, desc?, assigneeId, priority?, start?, due?, nearId?, nearAfter? }` | NodeChangesResponse (201) | 첫 스테이지에서 시작. `nearId`가 있으면 그 앞(`nearAfter:false`)·뒤(기본)에 넣는다. 기간을 안 주면 기준 노드(near 또는 상위) 것을 물려받는다 |
+| POST | `/api/spaces/:sid/nodes` | `{ parentId?, title, desc?, assigneeId?, priority?, start?, due?, nearId?, nearAfter?, originMessageId? }` | NodeChangesResponse (201) | 첫 스테이지에서 시작. `assigneeId`가 없으면 담당자 없음. `originMessageId`(채팅 "이 메시지로 노드 만들기")가 있으면 노드에 기억하고, 만든 사람이 그 방 멤버면 그 방에 시스템 메시지 `{이름}님이 '{원글 앞 30자}' 메시지로 #[NX-11](id) 노드를 만들었습니다`를 남긴다. `nearId`가 있으면 그 앞(`nearAfter:false`)·뒤(기본)에 넣는다. 기간을 안 주면 기준 노드(near 또는 상위) 것을 물려받는다 |
 | GET | `/api/nodes/:id` | | NodeResponse | |
-| PATCH | `/api/nodes/:id` | `{ title?, desc?, assigneeId?, priority?, stageId? }` | NodeChangesResponse | 보낸 것만 바꾼다. 담당자는 스페이스 멤버여야 한다(400) |
+| PATCH | `/api/nodes/:id` | `{ title?, desc?, assigneeId?, priority?, stageId? }` | NodeChangesResponse | 보낸 것만 바꾼다(null은 바꾸지 않음). 담당자는 스페이스 멤버여야 한다(400). `assigneeId: ""`이면 담당자를 비운다 |
 | PUT | `/api/nodes/:id/period` | `{ start, due, withChildren? }` | NodeChangesResponse | `withChildren`이면 시작일이 움직인 날 수만큼 하위 전체도 옮긴다 |
-| POST | `/api/nodes/:id/move` | `{ targetId, after? }` | NodeChangesResponse | target 앞(`after:false`)·뒤(기본). 자기 하위로는 400 |
-| POST | `/api/nodes/:id/wrap` | `{ title, assigneeId, desc? }` | NodeChangesResponse (201) | 새 상위로 묶기. `desc`는 새 상위 노드의 설명 |
+| POST | `/api/nodes/:id/move` | `{ targetId, after?, inside? }` | NodeChangesResponse | target 앞(`after:false`)·뒤(기본)로 같은 레벨에 놓는다. `inside:true`면 target의 마지막 하위로 넣는다(`after` 무시). 자기 자신·자기 하위로는 400 |
+| POST | `/api/nodes/:id/wrap` | `{ title, assigneeId?, desc? }` | NodeChangesResponse (201) | 새 상위로 묶기. `desc`는 새 상위 노드의 설명 |
 | DELETE | `/api/nodes/:id` | | NodeChangesResponse | 소프트 삭제. 하위는 한 단계 위로 올라간다 |
 | POST | `/api/nodes/:id/restore` | | NodeChangesResponse | 되살리기 |
 | GET | `/api/nodes/:id/activities` | | ActivityResponse[] | 최신순. 대화 항목은 내가 멤버인 방의 것만 |
@@ -170,7 +171,7 @@
 | POST | `/api/channels` | `{ type, name?, memberIds?, spaceId? }` | `{ channel, created }` (새로 만들면 201, 이미 있으면 200) | `SELF`(나와의 대화)·`DM`(`memberIds`에 상대 한 명)은 같은 방이 하나만 있어서 이미 있으면 그 방을 돌려주고 내 숨김을 푼다. `GROUP`은 `name`과 나 말고 한 명 이상. `CHANNEL`은 `spaceId`·`name`과 그 스페이스 멤버 중 고른 사람(아니면 400). 나는 항상 멤버로 들어가고 "들어왔습니다"는 남기지 않는다. `THREAD`는 400 |
 | PATCH | `/api/channels/:id` | `{ name?, muted?, hidden? }` | ChannelResponse | `name`은 GROUP·CHANNEL만(아니면 400, 빈 값이면 안 바꿈). `muted`·`hidden`은 나만의 값 |
 | PUT | `/api/channels/:id/members` | `{ memberIds }` | ChannelResponse, 나를 뺀 목록이면 **204** | SELF·DM·스페이스를 따라가는 방은 400. 들어온/나간 사람은 시스템 메시지로 남는다. 스페이스 채널은 스페이스 멤버만 |
-| POST | `/api/channels/:id/read` | | ChannelResponse | 내 unread = 0, 읽음 위치 = 지금 |
+| POST | `/api/channels/:id/read` | | ChannelResponse | 내 unread = 0, 읽음 위치 = 지금. 이 방(스레드면 그 노드)을 가리키는 내 안 읽은 알림도 읽음으로 바꾼다 |
 | POST | `/api/channels/:id/closed` | `{ closed }` | ChannelResponse | 스레드만(아니면 400). 시스템 메시지가 남는다 |
 | POST | `/api/threads/:nodeId` | | `{ channel, created }` (새로 만들면 201) | 노드 스레드를 찾고 없으면 만든다. **스레드는 이 요청으로만 생긴다.** 멤버 = 스페이스 멤버 전체, 열린 채로 시작 |
 | GET | `/api/channels/:id/messages?before=&size=` | | `{ messages, hasNext }` | 최신부터 `size`개(기본 50, 최대 100), **오래된 순**. `before`는 메시지 ID이고 그보다 오래된 것만. `hasNext`가 true면 그 쪽 첫 메시지 ID를 `before`로 다음 쪽을 읽는다 |
@@ -196,7 +197,7 @@
 | `notification.created` | `{ notification: NotificationResponse, signal }` | 알림함 맨 앞에 넣고 벨을 흔든다. `signal`이 true면 카드·브라우저 알림도 띄운다 (알림 설정의 browser가 켜져 있고 방해 금지 시간이 아닐 때) |
 
 - 보낸 사람에게도 온다(다른 탭용). **내 탭에서 보낸 것은 REST 응답으로 이미 반영했으니 메시지 ID로 거른다.**
-- 시스템 메시지("…님이 나갔습니다", 스레드 종료 등)도 `message.created`로 온다 (`userId`가 null). 내보내진 사람은 이 메시지를 받지 못하고 `channel.removed`만 받는다.
+- 시스템 메시지("…님이 나갔습니다", 스레드 종료 등)도 `message.created`로 온다 (`kind: "SYSTEM"`, `systemType` = `MEMBER_JOINED`·`MEMBER_LEFT`·`THREAD_CLOSED`·`THREAD_REOPENED`·`NODE_CREATED`. `userId`는 그 일을 한 사람이고 예전 메시지는 null일 수 있다). 시스템 메시지는 안 읽은 수를 올리지 않고 검색에도 나오지 않는다. 내보내진 사람은 이 메시지를 받지 못하고 `channel.removed`만 받는다.
 - 알림은 **커밋된 뒤에만** 간다. 받는 쪽이 접속해 있지 않으면 버려지므로, 다시 접속하면 `GET /api/channels`·메시지 목록으로 맞춘다.
 - 인증: CONNECT 프레임에서 정한다. 로그인 세션이 있으면 그 사용자, `local` 프로파일에서는 CONNECT 헤더 `X-User-Id`. 없거나 비활성 사용자면 연결이 거부된다. `/user/queue/events` 말고 다른 목적지를 구독하면 거부된다.
 - 개발 서버(`:5173`)에서 직접 연결하려면 `nexus.websocket.allowed-origin-patterns`(기본 `http://localhost:*`)에 출처가 들어 있어야 한다.
@@ -224,7 +225,7 @@
 | POST | `/nodes` | NewNodeInput | `{ created, updated, reopened }` (201) | 아래 "노드 만들기" |
 | PATCH | `/nodes/:id` | `{ title?, desc?, assigneeId?, priority?, statusId? }` | Node[] (바뀐 노드 전부) | statusId가 바뀌면 상태 규칙. 상태·담당자 변경은 활동 기록 |
 | PUT | `/nodes/:id/period` | `{ start, due, withChildren? }` | Node[] | 기간 규칙 |
-| POST | `/nodes/:id/move` | `{ targetId, after }` | `{ updated, reopened }` | target 앞/뒤로. 자기 하위로는 400 |
+| POST | `/nodes/:id/move` | `{ targetId, after?, inside? }` | `{ updated, reopened }` | target 앞/뒤로, `inside:true`면 target의 마지막 하위로. 자기 하위로는 400 |
 | POST | `/nodes/:id/wrap` | `{ title, assigneeId }` | `{ created, updated, reopened }` (201) | 새 상위로 묶기 |
 | GET | `/nodes/:id/activity` | | Activity[] (최신순) | 시스템 기록 + 댓글 + 이 노드를 `#노드ID`로 언급했거나 이 노드에 연결한 메시지(내가 속한 방, 그 노드의 스레드 자체는 제외). how = `언급` / `스레드` / `연결` |
 | POST | `/nodes/:id/comments` | `{ text }` | Activity (201) | 빈 값 400 |
@@ -241,6 +242,7 @@
 - **기간 바꾸기 (`setPeriod`)**: `withChildren`이면 시작일이 움직인 날 수만큼 하위 전체(손자 포함)의 시작·마감도 옮긴다. 원래 시작일이 없던 노드는 하위를 옮기지 않는다
 - **노드 만들기 (`createNode`)**: 번호 = 프로젝트 최대 번호 + 1. 상태 = 첫 스테이지, 우선순위 기본 `mid`. 기간을 안 주면 기준 노드(near, 없으면 상위)의 기간을 물려받는다. near가 있으면 그 앞/뒤, 없으면 형제 맨 뒤에 넣고 형제 order를 0부터 다시 매긴다. 새 노드는 열린 상태라 완료된 상위 체인을 다시 연다
 - **옮기기 (`moveNode`)**: target과 상위가 다르면 target의 상위 아래로 옮긴다(상위 변경). 자기 하위로는 못 옮긴다. 상위가 바뀌고 옮긴 노드가 열려 있으면 새 상위 체인을 다시 연다
+- **하위로 넣기 (`moveInto`)**: target의 마지막 하위로 옮긴다. 자기 자신·자기 하위 안으로는 못 옮긴다. 상위가 바뀌고 옮긴 노드가 열려 있으면 새 상위 체인을 다시 연다. 웹에서는 노드 우클릭 "상위 노드 바꾸기…"로 부른다(루트로 올릴 때는 마지막 루트 노드의 뒤로 보내는 `after` 이동). 타임라인 행 끌기는 앞/뒤 이동만 한다
 - **새 상위로 묶기 (`wrapInParent`)**: 대상 노드 자리(같은 상위, 바로 앞)에 새 노드를 만들고 대상을 그 아래 첫 번째로 옮긴다. 새 노드는 대상의 기간을 물려받는다
 - **활동 기록** (kind = `system`): 상태 변경 `상태를 {이전} → {다음}(으)로 바꿨습니다`, 담당자 변경 `담당자를 {이름}님으로 바꿨습니다`, 첨부 `파일 첨부: {이름}`, 첨부 떼기 `첨부 파일 삭제: {이름}`, 대화 첨부 빼기 `대화 첨부 파일을 노드에서 뺌: {이름}`
 

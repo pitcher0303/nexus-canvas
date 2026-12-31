@@ -54,7 +54,7 @@ public class Node {
     private StageId stageId;
 
     @Embedded
-    @AttributeOverride(name = "value", column = @Column(name = "assignee_id", nullable = false))
+    @AttributeOverride(name = "value", column = @Column(name = "assignee_id"))
     private UserId assigneeId;
 
     @Enumerated(EnumType.STRING)
@@ -93,7 +93,7 @@ public class Node {
         node.title = Guard.text(draft.title(), "제목이 필요합니다");
         node.desc = draft.desc() == null ? "" : draft.desc();
         node.stageId = Guard.required(draft.stageId(), "스테이지가 필요합니다");
-        node.assigneeId = Guard.required(draft.assigneeId(), "담당자가 필요합니다");
+        node.assigneeId = draft.assigneeId();
         node.priority = draft.priority() == null ? Priority.MID : draft.priority();
         node.period = draft.period() == null ? NodePeriod.none() : draft.period();
         node.originMessageId = draft.originMessageId();
@@ -126,9 +126,9 @@ public class Node {
 
     // ---- 아래는 트리·스페이스 규칙과 얽혀 있어 NodeTree(같은 패키지)만 부른다 ----
 
-    /// 담당자를 바꾼다. 스페이스 멤버인지는 NodeTree가 확인한다.
+    /// 담당자를 바꾼다. null이면 담당자 없음. 스페이스 멤버인지는 NodeTree가 확인한다.
     void assign(UserId assigneeId) {
-        this.assigneeId = Guard.required(assigneeId, "담당자가 필요합니다");
+        this.assigneeId = assigneeId;
     }
 
     /// 스테이지를 바꾼다. 상위 재오픈은 NodeTree가 한다.

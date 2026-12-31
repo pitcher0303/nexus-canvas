@@ -3,7 +3,7 @@
 import { toast } from '@/design/toast'
 
 type Opener = (nodeId: string) => void
-let opener: Opener = (nodeId) => toast(`#${nodeId} 스레드는 채팅 단계에서 연결됩니다`)
+let opener: Opener = () => toast('스레드는 채팅 단계에서 연결됩니다')
 
 export const setThreadOpener = (fn: Opener) => { opener = fn }
 export const openThread = (nodeId: string) => opener(nodeId)

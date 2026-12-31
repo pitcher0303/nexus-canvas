@@ -23,7 +23,7 @@ export function NodePeriodDialog({ nodeId, onClose }: { nodeId: string; onClose:
     onClose()
   }
   return (
-    <Modal open title={`${nodeId} 기간 편집`} onClose={onClose} onConfirm={save} width={440}
+    <Modal open title={`${info.node.key} 기간 편집`} onClose={onClose} onConfirm={save} width={440}
       footer={<>
         <Button variant="ghost" onClick={() => { void actions.setPeriod(nodeId, null, null); onClose() }}>일정 비우기 (백로그)</Button>
         <span style={{ flex: 1 }} />

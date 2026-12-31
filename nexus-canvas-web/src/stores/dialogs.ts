@@ -12,15 +12,19 @@ export interface NodeCreateRequest {
   wrapId?: string
   start?: IsoDate
   spaceId?: string
+  /** 이 메시지로 만드는 노드 (채팅 "이 메시지로 노드 만들기"). 서버가 그 방에 "… 메시지로 NX-11 노드를 만들었습니다"를 남긴다 */
+  originMessageId?: string
   onCreated?: (nodeId: string) => void
 }
 export interface TodoAddRequest { title?: string; nodeIds?: string[]; date?: IsoDate }
 
-type Kind = 'nodeCreate' | 'nodePeriod' | 'todoAdd' | 'todoLinks' | 'messageShare' | 'messageLink' | 'messageView'
+type Kind = 'nodeCreate' | 'nodePeriod' | 'nodeMove' | 'todoAdd' | 'todoLinks' | 'messageShare' | 'messageLink' | 'messageView'
 
 interface DialogState {
   nodeCreate: NodeCreateRequest | null
   nodePeriod: string | null
+  /** 상위를 바꿀 노드 */
+  nodeMove: string | null
   todoAdd: TodoAddRequest | null
   todoLinks: string | null
   /** 다른 대화방에 공유할 메시지 */
@@ -34,7 +38,7 @@ interface DialogState {
 }
 
 export const useDialogs = create<DialogState>()((set) => ({
-  nodeCreate: null, nodePeriod: null, todoAdd: null, todoLinks: null, messageShare: null, messageLink: null, messageView: null,
+  nodeCreate: null, nodePeriod: null, nodeMove: null, todoAdd: null, todoLinks: null, messageShare: null, messageLink: null, messageView: null,
   open: (kind, value) => set({ [kind]: value } as Partial<DialogState>),
   close: (kind) => set({ [kind]: null } as Partial<DialogState>),
 }))

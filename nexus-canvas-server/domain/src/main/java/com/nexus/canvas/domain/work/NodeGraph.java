@@ -89,14 +89,15 @@ public final class NodeGraph {
         return changes.build();
     }
 
-    /// 담당자를 바꾼다. 스페이스 멤버만 담당자가 될 수 있다. 같은 담당자면 아무것도 바꾸지 않는다.
+    /// 담당자를 바꾼다. 스페이스 멤버만 담당자가 될 수 있다. `assigneeId`가 null이면 담당자를 비운다.
+    /// 같은 담당자면 아무것도 바꾸지 않는다.
     public static NodeGraphChange assign(Space space, Node node, UserId assigneeId, UserId actor, Instant at) {
         requireWritable(space);
         Guard.required(node, "노드가 필요합니다");
         Guard.check(node.getSpaceId().equals(space.getId()), "다른 스페이스의 노드입니다");
         Guard.check(!node.isDeleted(), "삭제된 노드는 바꿀 수 없습니다");
         requireMember(space, assigneeId);
-        if (node.getAssigneeId().equals(assigneeId)) {
+        if (Objects.equals(node.getAssigneeId(), assigneeId)) {
             return NodeGraphChange.none();
         }
         UserId from = node.getAssigneeId();
@@ -148,6 +149,28 @@ public final class NodeGraph {
         ChangeSet changes = new ChangeSet(actor, at);
         changes.touch(moved);
         placeAmong(forest, moved, target, after, changes);
+        if (reparent && !isDone(space, moved)) {
+            reopenAncestors(space, forest, moved, changes);
+        }
+        return changes.build();
+    }
+
+    /// 옮긴다: moved를 parent의 마지막 하위로 넣는다 (상위 아래로 "넣기").
+    /// 자기 자신이나 자기 하위 안으로는 옮길 수 없다(400). 상위가 바뀌고 옮긴 노드가 열려 있으면 새 상위 체인을 다시 연다.
+    public static NodeGraphChange moveInto(Space space, List<Node> nodes, NodeId movedId, NodeId parentId,
+                                           UserId actor, Instant at) {
+        requireWritable(space);
+        NodeTracer forest = new NodeTracer(space.getId(), nodes);
+        Node moved = forest.require(movedId);
+        Node parent = forest.require(parentId);
+        Guard.check(moved != parent, "자기 자신 아래로는 옮길 수 없습니다");
+        Guard.check(forest.descendants(movedId).stream().noneMatch(d -> d == parent),
+                "자기 하위로는 옮길 수 없습니다");
+        boolean reparent = !Objects.equals(moved.getParentId(), parent.getId());
+        moved.placeAt(parent.getId(), moved.getRank());
+        ChangeSet changes = new ChangeSet(actor, at);
+        changes.touch(moved);
+        placeAmong(forest, moved, null, true, changes);
         if (reparent && !isDone(space, moved)) {
             reopenAncestors(space, forest, moved, changes);
         }
@@ -321,8 +344,11 @@ public final class NodeGraph {
         Guard.check(!space.isArchived(), "보관된 스페이스는 바꿀 수 없습니다");
     }
 
+    /// 담당자는 없을 수 있다 (null = 담당자 없음). 있으면 스페이스 멤버여야 한다.
     private static void requireMember(Space space, UserId userId) {
-        Guard.required(userId, "담당자가 필요합니다");
+        if (userId == null) {
+            return;
+        }
         Guard.check(space.isMember(userId), "담당자는 스페이스 멤버여야 합니다");
     }
 

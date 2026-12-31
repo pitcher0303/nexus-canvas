@@ -106,11 +106,14 @@ function placeAmong(nodes: Node[], node: Node, target: Node | null, after: boole
 }
 
 export interface NewNodeInput {
-  spaceId: string; title: string; desc?: string; assigneeId: string
+  /** null = 담당자 없음 */
+  spaceId: string; title: string; desc?: string; assigneeId: string | null
   priority?: Node['priority']; start?: IsoDate | null; due?: IsoDate | null
   parentId: string | null
   /** 형제 사이에 넣을 때 기준 노드. 없으면 맨 뒤 */
   near?: { id: string; after: boolean }
+  /** 이 메시지로 만든 노드 (서버로만 보낸다. 규칙 계산에는 쓰지 않는다) */
+  originMessageId?: string
 }
 
 export interface CreateResult { created: Node; updated: Node[]; reopened: Node[] }
@@ -151,6 +154,20 @@ export function moveNode(nodes: Node[], space: Space, movedId: string, targetId:
   return { updated: [...placed, ...reopened], reopened }
 }
 
+/**
+ * 상위 아래로 넣기: moved를 parent의 마지막 하위로 옮긴다. 자기 자신이나 자기 하위 안으로는 옮길 수 없다(null).
+ * 상위가 바뀌고 옮긴 노드가 열려 있으면 새 상위 체인을 다시 연다
+ */
+export function moveInto(nodes: Node[], space: Space, movedId: string, parentId: string): Change | null {
+  const m = nodes.find((n) => n.id === movedId), p = nodes.find((n) => n.id === parentId)
+  if (!m || !p || m.id === p.id || descendantsOf(nodes, m.id).some((d) => d.id === p.id)) return null
+  const reparent = m.parentId !== p.id
+  const moved = { ...m, parentId: p.id }
+  const all = nodes.map((n) => (n.id === m.id ? moved : n))
+  const placed = placeAmong(all, moved, null, true)
+  const reopened = reparent && !isDone(space, m) ? reopenAncestors(all, space, m.id) : []
+  return { updated: [...placed, ...reopened], reopened }
+}
 /** 새 상위로 묶기: id 자리에 새 노드를 만들고 id를 그 아래로 옮긴다. 새 노드는 id의 기간을 물려받는다 */
 export function wrapInParent(nodes: Node[], space: Space, id: string, input: Omit<NewNodeInput, 'parentId' | 'near' | 'spaceId'>): CreateResult | null {
   const node = nodes.find((n) => n.id === id)

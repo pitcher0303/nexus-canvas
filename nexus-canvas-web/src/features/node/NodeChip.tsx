@@ -5,13 +5,15 @@ import { cx } from '@/design/cx'
 import { NodeTarget } from './NodeTarget'
 import { useNodeInfo } from './useNodeInfo'
 import s from './node.module.css'
+import { useNodeKey } from './useNodeKey'
 
 export function NodeChip({ nodeId, showTitle = true, onPrimary }: { nodeId: string; showTitle?: boolean; onPrimary?: () => void }) {
   const info = useNodeInfo(nodeId)
+  const key = useNodeKey(nodeId)
   return (
     <NodeTarget nodeId={nodeId} context="chip" as="span" onPrimary={onPrimary}
       className={cx(s.chip, info.done && s.chipDone)} style={{ '--c': info.node ? info.statusColor : '#c5c9d8' } as CSSProperties}>
-      <b>{nodeId}</b>{showTitle && <span className={s.chipTitle}>{info.node?.title ?? (info.loading ? '…' : '없는 노드')}</span>}
+      <b>{key}</b>{showTitle && <span className={s.chipTitle}>{info.node?.title ?? (info.loading ? '…' : '없는 노드')}</span>}
     </NodeTarget>
   )
 }

@@ -29,24 +29,34 @@
 .focusChip > b { font-family: var(--mono); }
 .focusChip > button { display: inline-flex; align-items: center; gap: 4px; border: 0; background: #fff; color: var(--pri); border-radius: 14px; padding: 3px 8px; font-size: 12px; cursor: pointer; }
 
-.scroller { position: relative; flex: 1; overflow: auto; padding-bottom: 20px; }
+/* 보드가 화면 아래까지 차서, 카드가 없는 빈 곳에 놓아도 그 스테이지로 들어간다 (마지막 레인의 컬럼이 늘어남) */
+.scroller { position: relative; flex: 1; overflow: auto; padding-bottom: 20px; display: flex; flex-direction: column; }
 .withLines { padding-top: 30px; }
+.lane { flex: none; }
 .lane + .lane { margin-top: 14px; }
+.lane:last-child { flex: 1 0 auto; display: flex; flex-direction: column; }
 .laneHead { display: flex; align-items: center; gap: 6px; border: 0; background: none; font-weight: 700; font-size: 13.5px; padding: 4px 2px 8px; cursor: pointer; color: var(--text); }
 .laneHead > svg { transition: transform .2s var(--ease); }
 .laneHead[aria-expanded='true'] > svg { transform: rotate(90deg); }
 .laneHead > small { color: var(--muted); font-weight: 600; }
-.board { display: flex; gap: 14px; align-items: flex-start; min-width: min-content; }
-.col { width: 284px; flex-shrink: 0; background: #eef0f5; border-radius: var(--r-panel); padding: 8px; transition: background .15s, outline-color .15s; }
+.board { display: flex; gap: 14px; align-items: stretch; min-width: min-content; flex: 1 0 auto; min-height: 240px; }
+.col { width: 284px; flex-shrink: 0; display: flex; flex-direction: column; background: #eef0f5; border-radius: var(--r-panel); padding: 8px; transition: background .15s, outline-color .15s; }
 .col[data-drop-target] { background: var(--pri-soft); outline: 2px dashed var(--pri); outline-offset: -2px; }
 .colDone { background: #ecf5ef; }
+/* 스테이지 접기: 머리 오른쪽 버튼. 접은 컬럼은 좁은 띠(이름은 세로로)이고 여전히 끌어 놓을 수 있다 */
+.colFold { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; }
+.colFold:hover { background: #fff; color: var(--pri); }
+.colFolded { width: 44px; padding: 6px 4px; }
+.colUnfold { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 4px 0; border: 0; border-radius: 8px; background: none; color: var(--text); cursor: pointer; }
+.colUnfold:hover { background: rgba(255, 255, 255, .6); color: var(--pri); }
+.colVertical { writing-mode: vertical-rl; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: 320px; }
 .colHead { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 7px; padding: 4px 6px 10px; font-size: 13px; }
 /* 컬럼 이름은 남은 너비를 다 쓰고, 길면 두 줄까지 보여 준 뒤 … (전체 이름은 title) */
 .colHead > b { flex: 1 1 0; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; line-height: 1.35; }
 .colHead > .dot, .colHead > .colCount { flex: none; }
 .colCount { color: var(--muted); font-size: 12px; font-weight: 600; background: #fff; border-radius: 10px; padding: 0 7px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
-.cards { display: flex; flex-direction: column; gap: 8px; min-height: 40px; }
+.cards { display: flex; flex-direction: column; gap: 8px; min-height: 40px; flex: 1; }
 .dropHint { border: 1.5px dashed #cfd2df; border-radius: var(--r); padding: 18px 8px; text-align: center; font-size: 12px; color: #a3a8bd; }
 
 .cardWrap { transition: opacity .2s, filter .2s; }
@@ -74,6 +84,8 @@
 .subRow > b { font: 700 11px var(--mono); color: var(--pri); }
 .subRow.done .subTitle { color: var(--muted); text-decoration: line-through; }
 .subTitle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 하위 줄의 스테이지 이름 (루트 노드만 보기에서 하위가 어느 스테이지인지) */
+.subStage { flex: none; padding: 0 6px; border-radius: 999px; font-size: 10.5px; font-weight: 650; line-height: 17px; white-space: nowrap; color: var(--c); background: color-mix(in srgb, var(--c) 12%, #fff); }
 
 /* 가족 강조: 같은 가족은 빛나고, 고정된 가족은 다른 가족을 볼 때 한 단계 더 흐리게, 나머지는 흐리게 */
 .hl_family .card { box-shadow: 0 0 0 2px var(--pri-ring), var(--sh-2); animation: breathe 2.4s ease-in-out infinite; }

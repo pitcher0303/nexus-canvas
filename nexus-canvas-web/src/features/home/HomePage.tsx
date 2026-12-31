@@ -12,7 +12,6 @@ import { spaceColor } from '@/domain/spaceColor'
 import { useSpaceActions } from '@/domain/spaces'
 import type { Space } from '@/domain/types'
 import { useUiStore } from '@/stores/ui'
-import { DueSoonCard } from './DueSoonCard'
 import { SpaceSummary } from './SpaceSummary'
 import s from './home.module.css'
 
@@ -66,7 +65,7 @@ export function HomePage() {
           ))}
         </div>
       </aside>
-      <section className={s.summary} aria-label="스페이스 요약"><DueSoonCard />{current && <SpaceSummary space={current} />}</section>
+      <section className={s.summary} aria-label="스페이스 요약">{current && <SpaceSummary space={current} />}</section>
     </div>
   )
 }

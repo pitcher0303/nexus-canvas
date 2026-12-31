@@ -20,6 +20,8 @@ export interface Space {
   members: Id[]; pinned: boolean; stages: Stage[]
   /** 보관된 스페이스는 읽기만 된다 (노드·대화 쓰기가 막힌다) */
   archived?: boolean
+  /** 전체 공개: 모든 사용자가 멤버다 (새 가입자도 들어온다). 멤버를 뺄 수 없고, 켜면 끌 수 없다. 전역 관리자만 켠다 */
+  openToAll?: boolean
   /** 멤버 역할. 관리자는 멤버·역할·보관·스테이지 삭제를 바꾼다. 없는 멤버는 MEMBER로 본다 */
   roles?: Record<Id, SpaceRole>
 }
@@ -38,7 +40,8 @@ export interface Node {
   rank: string
   /** 삭제된 노드 (실시간 알림으로 올 때만 true. 목록에는 오지 않는다) */
   deleted?: boolean
-  stageId: Id; assigneeId: Id; priority: Priority
+  /** 담당자. null = 담당자 없음 (백로그) */
+  stageId: Id; assigneeId: Id | null; priority: Priority
   start: IsoDate | null; due: IsoDate | null
 }
 
@@ -73,8 +76,18 @@ export interface NodeFile {
   file: FileRef; userId: Id; at: IsoDateTime; source: 'node' | 'chat'
   messageId?: Id; channelId?: Id
 }
+/** 시스템 메시지 세부 종류 (서버 SystemMessageType) */
+export type SystemMessageType = 'member_joined' | 'member_left' | 'thread_closed' | 'thread_reopened' | 'node_created'
+
+/**
+ * 대화 메시지. 시스템 메시지는 kind로 가린다 (domain/messages.ts isSystemMessage). userId는 쓴 사람이고,
+ * 시스템 메시지면 그 일을 한 사람이다. 예전 시스템 메시지처럼 작성자가 없으면 'system'
+ */
 export interface Message {
   id: Id; channelId: Id; userId: Id | 'system'; at: IsoDateTime; text: string
+  /** 없으면 'user' */
+  kind?: 'user' | 'system'
+  systemType?: SystemMessageType
   files: FileRef[]; replyTo: Id | null; fromThreadNodeId?: string; readBy: number
   /** 다른 대화방 메시지를 공유한 것이면 원글 정보 (userId = 공유한 사람, sharedFrom.userId = 원래 쓴 사람) */
   sharedFrom?: { channelId: Id; messageId: Id; userId: Id; at: IsoDateTime }

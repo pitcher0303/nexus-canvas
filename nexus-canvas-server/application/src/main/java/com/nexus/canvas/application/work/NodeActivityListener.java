@@ -37,7 +37,8 @@ class NodeActivityListener {
     void on(NodeEvent event) {
         switch (event) {
             case NodeEvent.StageChanged e -> record(e, stageChangedText(e));
-            case NodeEvent.Assigned e -> record(e, "담당자를 " + userName(e.to()) + "님으로 바꿨습니다");
+            case NodeEvent.Assigned e -> record(e, e.to() == null ? "담당자를 비웠습니다"
+                    : "담당자를 " + userName(e.to()) + "님으로 바꿨습니다");
             case NodeEvent.Deleted e -> record(e, "노드를 삭제했습니다");
             case NodeEvent.Restored e -> record(e, "노드를 되살렸습니다");
             case NodeEvent.FileAttached e -> record(e, "파일 첨부: " + e.fileName());

@@ -5,6 +5,7 @@ import com.nexus.canvas.application.work.NodeCommandService.CreateNode;
 import com.nexus.canvas.application.work.NodeCommandService.UpdateNode;
 import com.nexus.canvas.application.work.NodeQueryService;
 import com.nexus.canvas.domain.identity.UserId;
+import com.nexus.canvas.domain.messaging.MessageId;
 import com.nexus.canvas.domain.space.SpaceId;
 import com.nexus.canvas.domain.space.StageId;
 import com.nexus.canvas.domain.work.NodeId;
@@ -76,10 +77,12 @@ public class NodeController {
                                @RequestBody CreateNodeRequest request) {
         return NodeChangesResponse.from(commands.create(me.userId(), new CreateNode(new SpaceId(spaceId),
                 request.parentId() == null ? null : new NodeId(request.parentId()), request.title(), request.desc(),
-                request.assigneeId() == null ? null : new UserId(request.assigneeId()),
+                request.assigneeId() == null || request.assigneeId().isBlank() ? null : new UserId(request.assigneeId()),
                 NodeDtos.priority(request.priority()), request.start(), request.due(),
                 request.nearId() == null ? null : new NodeId(request.nearId()),
-                !Boolean.FALSE.equals(request.nearAfter()))));
+                !Boolean.FALSE.equals(request.nearAfter()),
+                request.originMessageId() == null || request.originMessageId().isBlank()
+                        ? null : new MessageId(request.originMessageId()))));
     }
 
     @Operation(summary = "노드 상세 조회")
@@ -96,7 +99,8 @@ public class NodeController {
                                @RequestBody UpdateNodeRequest request) {
         return NodeChangesResponse.from(commands.update(me.userId(), new NodeId(id), new UpdateNode(
                 request.title(), request.desc(),
-                request.assigneeId() == null ? null : new UserId(request.assigneeId()),
+                request.assigneeId() == null || request.assigneeId().isBlank() ? null : new UserId(request.assigneeId()),
+                request.assigneeId() != null && request.assigneeId().isBlank(),
                 NodeDtos.priority(request.priority()),
                 request.stageId() == null ? null : new StageId(request.stageId()))));
     }
@@ -115,6 +119,10 @@ public class NodeController {
     NodeChangesResponse move(@NexusUserPrincipal NexusUser me,
                              @Parameter(description = "노드 ID") @PathVariable String id,
                              @RequestBody MoveRequest request) {
+        if (Boolean.TRUE.equals(request.inside())) {
+            return NodeChangesResponse.from(commands.moveInto(me.userId(), new NodeId(id),
+                    new NodeId(request.targetId())));
+        }
         return NodeChangesResponse.from(commands.move(me.userId(), new NodeId(id),
                 new NodeId(request.targetId()), !Boolean.FALSE.equals(request.after())));
     }
@@ -126,7 +134,8 @@ public class NodeController {
                              @Parameter(description = "노드 ID") @PathVariable String id,
                              @RequestBody WrapRequest request) {
         return NodeChangesResponse.from(commands.wrap(me.userId(), new NodeId(id), request.title(),
-                request.assigneeId() == null ? null : new UserId(request.assigneeId()), request.desc()));
+                request.assigneeId() == null || request.assigneeId().isBlank() ? null : new UserId(request.assigneeId()),
+                request.desc()));
     }
 
     @Operation(summary = "노드 삭제", description = "노드와 하위 노드를 소프트 삭제한다.")

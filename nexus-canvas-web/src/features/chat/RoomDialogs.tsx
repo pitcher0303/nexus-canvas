@@ -1,12 +1,12 @@
 // 대화방 창: 멤버(보기·초대·내보내기, 1:1에 추가하면 새 그룹) · 이름 변경 · 새 대화(1:1 / 그룹 / 프로젝트 채널)
-import { isPickable } from '@/domain/users'
+import { isPickable, matchUser } from '@/domain/users'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Button } from '@/design/Button'
 import { SegmentedControl } from '@/design/choice'
 import { cx } from '@/design/cx'
 import { Avatar, UserTags } from '@/design/display'
-import { Select, TextInput } from '@/design/inputs'
+import { SearchInput, Select, TextInput } from '@/design/inputs'
 import { Modal } from '@/design/Modal'
 import { toast } from '@/design/toast'
 import { useChannels, useMe, useSpaces, useUsers } from '@/domain/api'
@@ -28,6 +28,7 @@ function MembersDialog() {
   const chat = useChatActions()
   const navigate = useNavigate()
   const [pick, setPick] = useState<string[]>([])
+  const [q, setQ] = useState('')
   const close = () => useRoomDialogs.setState({ members: null })
   if (!ch) return null
   const inRoom = users.filter((u) => ch.members.includes(u.id)), others = users.filter((u) => !ch.members.includes(u.id) && isPickable(u))
@@ -53,7 +54,8 @@ function MembersDialog() {
         </div>
       ))}
       {others.length > 0 && <><div className={s.pickHead}>{ch.type === 'dm' ? '사람 추가해 그룹 만들기' : '초대할 사람'}</div>
-        <div className={s.pills}>{others.map((u) => (
+        <SearchInput className={s.userSearch} aria-label="사용자 찾기" placeholder="이름·아이디·태그로 찾기" value={q} onChange={(e) => setQ(e.target.value)} />
+        <div className={s.pills}>{others.filter((u) => pick.includes(u.id) || matchUser(u, q)).map((u) => (
           <button key={u.id} type="button" aria-pressed={pick.includes(u.id)} className={cx(s.pill, pick.includes(u.id) && s.pillOn)}
             onClick={() => setPick(pick.includes(u.id) ? pick.filter((x) => x !== u.id) : [...pick, u.id])}><Avatar user={u} size={18} />{u.name}<UserTags user={u} max={2} /></button>
         ))}</div></>}
@@ -85,9 +87,12 @@ function NewChatDialog() {
   const [type, setType] = useState<'dm' | 'group' | 'channel'>('dm')
   const [pick, setPick] = useState<string[]>([])
   const [name, setName] = useState('')
+  const [q, setQ] = useState('')
   const [spaceId, setSpaceId] = useState(spaces[0]?.id ?? '')
   const close = () => useRoomDialogs.setState({ newChat: false })
   const others = users.filter((u) => u.id !== me?.id && isPickable(u) && (type !== 'channel' || spaces.find((p) => p.id === spaceId)?.members.includes(u.id)))
+  // 고른 사람은 검색어에 안 맞아도 남긴다
+  const shown = others.filter((u) => pick.includes(u.id) || matchUser(u, q))
   const valid = type === 'dm' ? pick.length === 1 : type === 'group' ? pick.length > 0 && !!name.trim() : !!name.trim() && !!spaceId
   const toggle = (id: string) => setPick(type === 'dm' ? [id] : pick.includes(id) ? pick.filter((x) => x !== id) : [...pick, id])
   const create = async () => {
@@ -99,15 +104,16 @@ function NewChatDialog() {
   return (
     <Modal open title="새 대화" onClose={close} onConfirm={create} width={480}
       footer={<><Button variant="ghost" onClick={close}>취소</Button><Button variant="primary" disabled={!valid} onClick={create}>시작</Button></>}>
-      <SegmentedControl label="대화 종류" value={type} onChange={(v) => { setType(v); setPick([]) }} items={[['dm', '1:1'], ['group', '그룹'], ['channel', '스페이스 채널']]} />
+      <SegmentedControl label="대화 종류" value={type} onChange={(v) => { setType(v); setPick([]); setQ('') }} items={[['dm', '1:1'], ['group', '그룹'], ['channel', '스페이스 채널']]} />
       <div style={{ height: 12 }} />
       {type !== 'dm' && <label>이름<TextInput value={name} onChange={(e) => setName(e.target.value)} placeholder={type === 'channel' ? '예: nexus-design' : '예: 점심 메이트'} /></label>}
       {type === 'channel' && <label>스페이스<Select value={spaceId} onChange={(e) => setSpaceId(e.target.value)}>{spaces.map((p) => <option key={p.id} value={p.id}>{p.key} · {p.name}</option>)}</Select></label>}
-      {type !== 'channel' ? (
-        <div className={s.pills}>{others.map((u) => (
+      {type !== 'channel' ? (<>
+        <SearchInput className={s.userSearch} aria-label="사용자 찾기" placeholder="이름·아이디·태그로 찾기" value={q} onChange={(e) => setQ(e.target.value)} />
+        <div className={s.pills}>{shown.map((u) => (
           <button key={u.id} type="button" aria-pressed={pick.includes(u.id)} className={cx(s.pill, pick.includes(u.id) && s.pillOn)} onClick={() => toggle(u.id)}><Avatar user={u} size={18} />{u.name}<UserTags user={u} max={2} /></button>
         ))}</div>
-      ) : <p className={s.none}>스페이스 멤버 {others.length + 1}명이 자동으로 들어갑니다.</p>}
+      {!shown.length && <p className={s.none}>찾는 사용자가 없어요</p>}</>) : <p className={s.none}>스페이스 멤버 {others.length + 1}명이 자동으로 들어갑니다.</p>}
     </Modal>
   )
 }

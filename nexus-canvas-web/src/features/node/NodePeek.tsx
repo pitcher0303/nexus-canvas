@@ -1,4 +1,5 @@
 // NodePeek: 미리보기 패널 안의 노드 내용 (docs/nexus-canvas-web/old/react-spec/04-node.md)
+import { isSystemMessage } from '@/domain/messages'
 import { differenceInCalendarDays, format, parseISO } from 'date-fns'
 import { CalendarDays, ChartGantt, ChartPie, Ellipsis, FileText, Flag, ListPlus, Maximize2, MessagesSquare, Network, Pencil, User as UserIcon, Zap } from 'lucide-react'
 import { useState, type CSSProperties } from 'react'
@@ -31,7 +32,7 @@ const PRIO: [Priority, string][] = [['high', '높음'], ['mid', '보통'], ['low
 /** 스레드 상태: 없음 / 진행 중(답글 수·안 읽음·마지막 시각) / 종료됨. 버튼으로 열기·시작 */
 function ThreadStatus({ nodeId }: { nodeId: string }) {
   const th = (useChannels().data ?? []).find((c) => c.type === 'thread' && c.nodeId === nodeId)
-  const replies = (useMessages(th?.id ?? '').data ?? []).filter((m) => m.userId !== 'system')
+  const replies = (useMessages(th?.id ?? '').data ?? []).filter((m) => !isSystemMessage(m))
   const chat = useChatActions()
   if (!th) return (
     <span className={s.thStat}>
@@ -85,7 +86,8 @@ export function NodePeek({ nodeId, full }: { nodeId: string; full?: boolean }) {
           {space.stages.map((st) => <option key={st.id} value={st.id}>{st.name}</option>)}
         </Select></dd>
         <dt><UserIcon size={13} />담당자</dt>
-        <dd><Select aria-label="담당자" value={node.assigneeId} onChange={(e) => void actions.update(node.id, { assigneeId: e.target.value })}>
+        <dd><Select aria-label="담당자" value={node.assigneeId ?? ''} onChange={(e) => void actions.update(node.id, { assigneeId: e.target.value || null })}>
+          <option value="">담당자 없음</option>
           {/* 퇴사자는 고를 수 없다. 지금 담당자가 퇴사자면 "(퇴사)"를 붙여 그대로 보인다 */}
           {users.filter((u) => (space.members.includes(u.id) && isPickable(u)) || u.id === node.assigneeId).map((u) => <option key={u.id} value={u.id}>{nameWithTags(u, 2)}</option>)}
         </Select></dd>

@@ -1,10 +1,12 @@
 // ThreadFamilyStrip + ThreadScopeToggle: 상위 › 현재 › 하위 칩(답글 수·안 읽음). 누르면 그 노드 스레드로
+import { isSystemMessage } from '@/domain/messages'
 import { cx } from '@/design/cx'
 import { useChannels, useMessages } from '@/domain/api'
 import { childrenOf } from '@/domain/nodeRules'
 import { useNodeInfo } from '@/features/node/useNodeInfo'
 import { openThread } from '@/shared/openThread'
 import s from './chat.module.css'
+import { useNodeKey } from '@/features/node/useNodeKey'
 
 export function ThreadFamily({ nodeId, scope, onScope }: { nodeId: string; scope: 'self' | 'family'; onScope: (s: 'self' | 'family') => void }) {
   const info = useNodeInfo(nodeId)
@@ -29,10 +31,11 @@ export function ThreadFamily({ nodeId, scope, onScope }: { nodeId: string; scope
 
 function Chip({ id, current }: { id: string; current?: boolean }) {
   const th = (useChannels().data ?? []).find((c) => c.type === 'thread' && c.nodeId === id)
-  const n = (useMessages(th?.id ?? '').data ?? []).filter((m) => m.userId !== 'system').length
+  const n = (useMessages(th?.id ?? '').data ?? []).filter((m) => !isSystemMessage(m)).length
+  const key = useNodeKey(id)
   return (
     <button type="button" className={cx(s.fChip, current && s.fOn)} disabled={current} onClick={() => openThread(id)}>
-      {id}{n > 0 && <small>{n}</small>}{!!th?.unread && <i />}
+      {key}{n > 0 && <small>{n}</small>}{!!th?.unread && <i />}
     </button>
   )
 }

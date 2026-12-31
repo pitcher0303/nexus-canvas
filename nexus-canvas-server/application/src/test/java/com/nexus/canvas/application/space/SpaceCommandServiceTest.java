@@ -60,23 +60,52 @@ class SpaceCommandServiceTest {
         when(spaceRepository.isKeyAvailable(any(), any())).thenReturn(false);
 
         assertThatThrownBy(() -> service.create(manager,
-                new SpaceCommandService.CreateSpace(new SpaceKey("NX"), "새 스페이스", "", List.of())))
+                new SpaceCommandService.CreateSpace(new SpaceKey("NX"), "새 스페이스", "", List.of(), false)))
                 .isInstanceOf(DomainException.Conflict.class);
+    }
+
+    @Test
+    void 전체_공개_스페이스는_전역_관리자만_만든다() {
+        when(spaceRepository.isKeyAvailable(any(), any())).thenReturn(true);
+
+        assertThatThrownBy(() -> service.create(manager,
+                new SpaceCommandService.CreateSpace(new SpaceKey("ALL"), "전체", "", List.of(), true)))
+                .isInstanceOf(DomainException.Forbidden.class);
+    }
+
+    @Test
+    void 전체_공개는_끌_수_없다() {
+        space.openToAll(List.of(), Instant.EPOCH);
+
+        assertThatThrownBy(() -> service.update(manager, space.getId(),
+                new SpaceCommandService.UpdateSpace(null, null, null, null, false)))
+                .isInstanceOf(DomainException.class);
+    }
+
+    @Test
+    void 새_사용자는_전체_공개_스페이스에_멤버로_들어간다() {
+        UserId newcomer = new UserId("u-new");
+        when(spaceRepository.findAllOpenToAll()).thenReturn(List.of(space));
+
+        service.joinOpenSpaces(newcomer);
+
+        assertThat(space.isMember(newcomer)).isTrue();
     }
 
     @Test
     void 키는_스페이스_관리자만_바꾼다() {
         assertThatThrownBy(() -> service.update(member, space.getId(),
-                new SpaceCommandService.UpdateSpace(null, null, new SpaceKey("NY"), null)))
+                new SpaceCommandService.UpdateSpace(null, null, new SpaceKey("NY"), null, null)))
                 .isInstanceOf(DomainException.Forbidden.class);
     }
 
     @Test
     void 이름은_멤버면_바꾼다() {
         when(spaceQueryRepository.findSpace(space.getId(), member)).thenReturn(Optional.of(
-                new SpaceView(space.getId(), space.getKey(), "새 이름", "", List.of(), List.of(), false, false)));
+                new SpaceView(space.getId(), space.getKey(), "새 이름", "", List.of(), List.of(), false, false, false)));
 
-        service.update(member, space.getId(), new SpaceCommandService.UpdateSpace("새 이름", null, null, null));
+        service.update(member, space.getId(),
+                new SpaceCommandService.UpdateSpace("새 이름", null, null, null, null));
 
 
         verify(spaceRepository).save(space);

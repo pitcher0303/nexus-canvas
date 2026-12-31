@@ -11,6 +11,7 @@ import org.springframework.data.domain.AbstractAggregateRoot;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -67,6 +68,11 @@ public class Space extends AbstractAggregateRoot<Space> {
 
     /// 값이 있으면 보관된 스페이스. 지우지 않고 읽기 전용으로 남긴다 (키는 계속 쓰는 것으로 본다)
     private Instant archivedAt;
+
+    /// 전체 공개: 모든 사용자가 멤버인 스페이스. 켜면 그때 있는 사용자를 모두 넣고, 새로 가입한 사람도
+    /// 들어온다(서비스가 넣는다). 멤버를 뺄 수 없고, 끌 수 없다 (켜기만 한다)
+    @Column(name = "open_to_all", nullable = false)
+    private boolean openToAll;
 
     @Version
     private long version;
@@ -155,10 +161,20 @@ public class Space extends AbstractAggregateRoot<Space> {
         member.changeRole(role);
     }
 
+    /// 전체 공개로 바꾼다: users(지금 있는 사용자)를 일반 멤버(MEMBER)로 넣는다. 이미 멤버면 그대로다.
+    /// 전체 공개는 끌 수 없다 (끄면 들어와 있는 사람을 어떻게 할지 정할 수 없어서).
+    public void openToAll(Collection<UserId> users, Instant at) {
+        requireActive();
+        this.openToAll = true;
+        (users == null ? List.<UserId>of() : users).forEach(user -> addMember(user, SpaceRole.MEMBER, at));
+    }
+
     /// 멤버를 뺀다. 멤버가 아니면 NotFound, 마지막 멤버나 마지막 관리자면 거부한다.
+    /// 전체 공개 스페이스에서는 뺄 수 없다 (나가기·내보내기 모두).
     public void removeMember(UserId userId, Instant at) {
         requireActive();
         Guard.required(at, "시각이 필요합니다");
+        Guard.check(!openToAll, "전체 공개 스페이스에서는 멤버를 뺄 수 없습니다");
         SpaceMember member = memberOf(userId);
         Guard.check(members.size() > 1, "멤버는 한 명 이상이어야 합니다");
         if (member.isManager()) {
@@ -216,21 +232,27 @@ public class Space extends AbstractAggregateRoot<Space> {
         stages.add(toIndex, stage);
     }
 
-    /// 스테이지를 지운다. 완료 스테이지는 지울 수 없다 (완료를 다른 스테이지로 바꾼 뒤에 지운다.
-    /// 그래서 스테이지는 항상 한 개 이상 남는다). 그 스테이지의 노드는 호출하는 쪽이
-    /// firstStage()로 옮겨야 한다.
+    /// 스테이지를 지운다. 완료 스테이지는 하나 이상 남아야 하므로 마지막 완료 스테이지는 지울 수 없다
+    /// (그래서 스테이지도 항상 한 개 이상 남는다). 그 스테이지의 노드는 호출하는 쪽이 옮겨야 한다.
     public void removeStage(StageId stageId) {
         requireActive();
         Stage stage = stageOf(stageId);
-        Guard.check(!stage.isDone(), "완료 스테이지는 지울 수 없습니다");
+        Guard.check(!stage.isDone() || doneCount() > 1, "마지막 완료 스테이지는 지울 수 없습니다");
         stages.remove(stage);
     }
 
-    /// 이 스테이지를 완료 스테이지로 정한다. 지금의 완료 스테이지는 일반 스테이지가 된다.
-    public void markDoneStage(StageId stageId) {
+    /// 완료 스테이지로 정하거나 푼다. 완료 스테이지는 여러 개일 수 있고, 하나 이상은 남아야 한다.
+    public void changeStageDone(StageId stageId, boolean done) {
         requireActive();
         Stage target = stageOf(stageId);
-        stages.forEach(s -> s.changeDone(s == target));
+        if (!done && target.isDone()) {
+            Guard.check(doneCount() > 1, "완료 스테이지는 하나 이상 있어야 합니다");
+        }
+        target.changeDone(done);
+    }
+
+    private long doneCount() {
+        return stages.stream().filter(Stage::isDone).count();
     }
 
     public Optional<Stage> firstStage() {

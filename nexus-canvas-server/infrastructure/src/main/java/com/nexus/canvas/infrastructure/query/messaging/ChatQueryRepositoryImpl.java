@@ -12,12 +12,14 @@ import com.nexus.canvas.domain.identity.UserId;
 import com.nexus.canvas.domain.messaging.ChannelId;
 import com.nexus.canvas.domain.messaging.ChannelType;
 import com.nexus.canvas.domain.messaging.MessageId;
+import com.nexus.canvas.domain.messaging.MessageKind;
 import com.nexus.canvas.domain.messaging.QChannel;
 import com.nexus.canvas.domain.messaging.QChannelMember;
 import com.nexus.canvas.domain.messaging.QMessage;
 import com.nexus.canvas.domain.messaging.QMessageFile;
 import com.nexus.canvas.domain.messaging.QMessageLink;
 import com.nexus.canvas.domain.messaging.SharedFrom;
+import com.nexus.canvas.domain.messaging.SystemMessageType;
 import com.nexus.canvas.domain.space.SpaceId;
 import com.nexus.canvas.domain.work.NodeId;
 import com.nexus.canvas.domain.work.QNode;
@@ -143,6 +145,8 @@ public class ChatQueryRepositoryImpl implements ChatQueryRepository {
                 .where(message.channelId.value.in(JPAExpressions.select(mine.channelId.value).from(mine)
                                 .where(mine.userId.value.eq(me.value()))),
                         message.deletedAt.isNull(),
+                        // 시스템 메시지("…님이 들어왔습니다" 등)는 검색에서 뺀다
+                        message.kind.eq(MessageKind.USER),
                         message.body.lower().like(pattern, '\\'))
                 .orderBy(message.at.desc(), message.id.value.desc())
                 .limit(limit)
@@ -164,14 +168,16 @@ public class ChatQueryRepositoryImpl implements ChatQueryRepository {
                 .transform(GroupBy.groupBy(member.channelId).as(GroupBy.list(member.userId)));
     }
 
-    public record MessageRow(MessageId id, ChannelId channelId, UserId authorId, Instant at, String body,
+    public record MessageRow(MessageId id, ChannelId channelId, UserId authorId, MessageKind kind,
+                              SystemMessageType systemType, Instant at, String body,
                               MessageId replyTo, NodeId fromThreadNodeId, Instant deletedAt,
                               SharedFrom sharedFrom) {
     }
 
     private ConstructorExpression<MessageRow> messageRow() {
         return Projections.constructor(MessageRow.class,
-                message.id, message.channelId, message.authorId, message.at, message.body,
+                message.id, message.channelId, message.authorId, message.kind, message.systemType,
+                message.at, message.body,
                 message.replyTo, message.fromThreadNodeId, message.deletedAt, message.sharedFrom);
     }
 
@@ -201,7 +207,7 @@ public class ChatQueryRepositoryImpl implements ChatQueryRepository {
             boolean sharedFromDeleted = row.sharedFrom() != null
                     && !aliveReferences.contains(row.sharedFrom().messageId().value());
             return new MessageView(
-                    row.id(), row.channelId(), row.authorId(), row.at(),
+                    row.id(), row.channelId(), row.authorId(), row.kind(), row.systemType(), row.at(),
                     deleted ? "" : row.body(),
                     messageFiles,
                     row.replyTo(), replyToDeleted,

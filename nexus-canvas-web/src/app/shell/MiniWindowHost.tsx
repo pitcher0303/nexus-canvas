@@ -13,12 +13,13 @@ import { setRoomOpener } from '@/shared/openRoom'
 import { useMiniStore, type MiniGeo } from '@/stores/mini'
 import { useUiStore } from '@/stores/ui'
 import s from './MiniWindow.module.css'
+import { useNodeKeyOf } from '@/features/node/useNodeKey'
 
 const MIN_W = 320, MIN_H = 280, DEF_W = 380, DEF_H = 520
 
 /** 채팅 옆 스레드 패널이 그려지면 data-flash로 잠깐 강조 (그려질 때까지 몇 번 찾아본다) */
 function flashThreadPanel(nodeId: string, tries = 10) {
-  const el = document.querySelector<HTMLElement>(`section[aria-label="${nodeId.replace(/"/g, '')} 스레드"]`)
+  const el = document.querySelector<HTMLElement>(`section[data-thread="${nodeId.replace(/"/g, '')}"]`)
   if (!el) { if (tries > 0) window.setTimeout(() => flashThreadPanel(nodeId, tries - 1), 60); return }
   el.removeAttribute('data-flash')
   void el.offsetWidth
@@ -32,7 +33,7 @@ function defaultGeo(peekWidth: number): MiniGeo {
 }
 
 export function MiniWindowHost() {
-  const { wins, active, geo, open, minimize, close, activate, setGeo } = useMiniStore()
+  const { wins, active, geo, open, minimize, close, closeMinimized, activate, setGeo } = useMiniStore()
   const navigate = useNavigate()
   const { pathname, search } = useLocation()
   const inChat = pathname.startsWith('/chat')
@@ -41,6 +42,7 @@ export function MiniWindowHost() {
   const channels = useChannels().data ?? []
   const users = useUsers().data ?? []
   const me = useMe().data
+  const keyOf = useNodeKeyOf()
 
   // 여는 함수 등록: 채팅 화면이면 채팅 안에서, 아니면 작은 창
   useEffect(() => {
@@ -89,7 +91,7 @@ export function MiniWindowHost() {
   }
   const reset = () => setGeo(null)
   const label = (kind: string, id: string) => {
-    if (kind === 'thread') return { Icon: MessagesSquare, name: `${id} 스레드`, unread: channels.find((c) => c.nodeId === id)?.unread ?? 0 }
+    if (kind === 'thread') return { Icon: MessagesSquare, name: `${keyOf(id)} 스레드`, unread: channels.find((c) => c.nodeId === id)?.unread ?? 0 }
     const c = channels.find((x) => x.id === id)
     return { Icon: roomIcon(c), name: roomName(c, users, me?.id), unread: c?.unread ?? 0 }
   }
@@ -115,6 +117,10 @@ export function MiniWindowHost() {
               </div>
             )
           })}
+          {/* 2개 이상 쌓이면 한 번에 닫기. 독은 오른쪽부터 쌓이므로(row-reverse) 마지막에 두면 맨 왼쪽에 온다 */}
+          {wins.filter((w) => w.key !== active).length > 1 && (
+            <button type="button" className={s.closeAll} onClick={closeMinimized}><X size={13} />모두 닫기</button>
+          )}
         </div>
       )}
     </>

@@ -19,6 +19,9 @@ public interface NotificationRepository {
     /// 내 알림을 전부 읽음으로 (`UPDATE … SET is_read = true`). 바뀐 수를 돌려준다.
     int markAllRead(UserId recipientId);
 
+    /// 내 알림 중 이 대상(방·스레드)을 가리키는 안 읽은 알림을 읽음으로. 바뀐 수를 돌려준다.
+    int markReadByTarget(UserId recipientId, NotificationTarget target);
+
     /// 안 읽은 알림 수
     long countUnread(UserId recipientId);
 

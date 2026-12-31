@@ -1,5 +1,6 @@
 package com.nexus.canvas.application.notification;
 
+import com.nexus.canvas.application.messaging.ChannelRead;
 import com.nexus.canvas.application.realtime.RealtimeEvent;
 import com.nexus.canvas.application.realtime.RealtimePublisher;
 import com.nexus.canvas.domain.identity.User;
@@ -32,6 +33,7 @@ import com.nexus.canvas.domain.space.SpaceRepository;
 import com.nexus.canvas.domain.work.Node;
 import java.util.LinkedHashSet;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -82,6 +84,15 @@ class NotificationListener {
         this.publisher = publisher;
         this.transactions = new TransactionTemplate(transactionManager);
         this.transactions.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+    }
+
+    /// 방을 읽으면 그 방(스레드면 그 노드)을 가리키는 내 안 읽은 알림도 읽음으로 한다. 읽음 처리와 같은 트랜잭션.
+    @EventListener
+    void on(ChannelRead event) {
+        notifications.markReadByTarget(event.reader(), NotificationTarget.room(event.channelId()));
+        if (event.nodeId() != null) {
+            notifications.markReadByTarget(event.reader(), NotificationTarget.thread(event.nodeId()));
+        }
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)

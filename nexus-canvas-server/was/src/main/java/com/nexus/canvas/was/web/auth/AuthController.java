@@ -142,7 +142,7 @@ public class AuthController {
         PendingExternalIdentity pending = requirePending(request);
         UserView user = authService.registerWithIdentity(pending.issuer(), pending.subject(), body.loginId(),
                 firstText(body.email(), pending.email()),
-                firstText(body.name(), pending.name(), pending.preferredUsername()));
+                firstText(body.name(), pending.name(), pending.preferredUsername()), body.password());
         sessionLogin.clearPending(request);
         sessionLogin.login(request, response, user);
         return UserResponse.from(user);

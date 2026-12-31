@@ -7,7 +7,7 @@ import { activityHandlers, linksOf } from './activity'
 import { chatHandlers } from './chatMutations'
 import { fileHandlers } from './files'
 import { toChannelDto, toFocusDto, toMessageDto, toNodeDto, toNotificationDto, toSpace } from '@/domain/wire'
-import { mutationHandlers, store } from './mutations'
+import { joinOpenSpaces, mutationHandlers, store } from './mutations'
 
 // 화면 확인용 지연 (로딩 상태가 보이도록 아주 짧게)
 const wait = () => delay(80)
@@ -50,6 +50,7 @@ export const handlers = [
     if (db.users.some((u) => u.loginId === b.loginId)) return HttpResponse.json({ message: '이미 사용 중인 아이디입니다' }, { status: 409 })
     const u = { id: `u${db.users.length + 1}`, loginId: b.loginId.trim(), name: b.name.trim(), role: 'user' as const, color: '#6366f1', tags: [] }
     db.users.push(u)
+    joinOpenSpaces(u.id)   // 전체 공개 스페이스에는 가입하면 바로 멤버가 된다 (서버와 같다)
     return HttpResponse.json(u, { status: 201 })
   }),
   http.get('/api/me', async () => { await wait(); return HttpResponse.json(db.users.find((u) => u.id === ME)) }),

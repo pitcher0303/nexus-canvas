@@ -103,10 +103,13 @@ public final class MessagingDtos {
         }
     }
 
-    /// `userId`가 null이면 시스템 메시지다. 삭제된 메시지(`deleted`)는 `text`·`files`가 비어 있다.
+    /// `kind`: USER(사람이 쓴 글) · SYSTEM(서버가 남긴 한 줄, `systemType` = 세부 종류).
+    /// `userId`는 쓴 사람이고, 시스템 메시지면 그 일을 한 사람이다 (예전 시스템 메시지는 null일 수 있다).
+    /// 삭제된 메시지(`deleted`)는 `text`·`files`가 비어 있다.
     /// `replyToDeleted`·`sharedFromDeleted`는 원글이 삭제되었는지다. `readBy`는 읽은 사람 수.
-    @Schema(description = "메시지 응답 (userId가 null이면 시스템 메시지)")
-    public record MessageResponse(String id, String channelId, String userId, Instant at, String text,
+    @Schema(description = "메시지 응답 (kind가 SYSTEM이면 시스템 메시지, systemType은 그 세부 종류)")
+    public record MessageResponse(String id, String channelId, String userId, String kind, String systemType,
+                                  Instant at, String text,
                                   List<FileRef> files, String replyTo, boolean replyToDeleted,
                                   String fromThreadNodeId, SharedFromResponse sharedFrom,
                                   boolean sharedFromDeleted, List<String> linkedNodeIds, int readBy,
@@ -114,7 +117,8 @@ public final class MessagingDtos {
 
         public static MessageResponse from(MessageView view) {
             return new MessageResponse(view.id().value(), view.channelId().value(),
-                    view.authorId() == null ? null : view.authorId().value(), view.at(), view.body(),
+                    view.authorId() == null ? null : view.authorId().value(), view.kind().name(),
+                    view.systemType() == null ? null : view.systemType().name(), view.at(), view.body(),
                     view.files().stream().map(FileRef::from).toList(),
                     view.replyTo() == null ? null : view.replyTo().value(), view.replyToDeleted(),
                     view.fromThreadNodeId() == null ? null : view.fromThreadNodeId().value(),

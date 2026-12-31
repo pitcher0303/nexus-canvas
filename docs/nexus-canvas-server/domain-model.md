@@ -62,7 +62,7 @@ DDD 패턴을 그대로 지키는 것보다 **성능에 영향이 없는가**를
 | 스페이스 | Space | 노드·채널·스프린트를 묶는 단위. 키(`NX`)를 가진다. 서버·API·프론트 모두 Space로 통일한다. 지금 `backend-api.md`의 `/projects/...`와 프론트 `Project` 타입은 아직 옛 이름이다 (9장 14번) |
 | 노드 | Node | 업무 단위(티켓). 트리 구조. 내부 ID(`NodeId`)와 화면에 보이는 표시 키(`NX-104` = 스페이스 키 + 번호)가 다르다 |
 | 루트 노드 | root Node | `parentId = null`인 노드 |
-| 스테이지 | Stage | 캔버스 칸. 스페이스마다 정한다. 완료 스테이지는 정확히 하나 |
+| 스테이지 | Stage | 캔버스 칸. 스페이스마다 정한다. 완료 스테이지는 하나 이상(여러 개 가능) |
 | 캔버스 | (화면) | 스테이지별로 본 노드 (예전 노드 보드·칸반). 별도 데이터 없음 |
 | 타임라인 | Sprint + Node 기간 | 간트·스프린트 보드 |
 | 포커스 | Focus | 내 할 일. 노드에 연결할 수 있다 |
@@ -145,7 +145,7 @@ file ◀── messaging, work (FileId만 참조)
 - **계정과 로그인 수단**: `User`는 우리 서비스의 계정 하나이고, 비밀번호와 외부 계정(OAuth2/OIDC, Keycloak을 먼저)은 거기에 붙는 로그인 수단(`UserCredential`)이다. 한 계정에 외부 계정을 여러 개 연결할 수 있다. 서버 세션(쿠키)을 쓴다.
   - **불변식(`UserCredential`)**: 로그인 수단(비밀번호 또는 외부 계정)이 하나 이상. 마지막 수단은 해제할 수 없다.
   - **비밀번호 로그인**: `loginId` + 비밀번호. 해시(bcrypt)는 애플리케이션 층의 `PasswordEncoder`가 만들고, 도메인은 해시 문자열만 저장한다. 실패 횟수 잠금은 두지 않는다.
-  - **외부 계정으로 처음 온 경우**: 연결된 계정이 없으면 `User`를 바로 만들지 않는다. 외부 계정 정보는 세션에만 두고, 선택 화면으로 보낸다: **새 계정 만들기**(이름·이메일은 공급자 값을 채워 두고 `loginId`는 사용자가 정한다) 또는 **기존 계정에 연결**(비밀번호 등으로 로그인하며 연결).
+  - **외부 계정으로 처음 온 경우**: 연결된 계정이 없으면 `User`를 바로 만들지 않는다. 외부 계정 정보는 세션에만 두고, 선택 화면으로 보낸다: **새 계정 만들기**(이름·이메일은 공급자 값을 채워 두고 `loginId`·비밀번호는 사용자가 정한다. 비밀번호 계정을 만들고 외부 계정을 연결하므로 외부 계정 없이도 아이디로 로그인할 수 있다) 또는 **기존 계정에 연결**(비밀번호 등으로 로그인하며 연결).
   - **연결**: 이미 로그인한 상태에서 설정 화면의 "계정 연결"로 직접 한다. 이메일이 같다고 자동으로 합치지 않는다.
   - **프로필(이름·이메일)**: 계정을 만들 때 첫 로그인 수단의 값으로 채우고, 이후에는 사용자가 고친 값이 우선한다. 공급자별 값은 덮어쓰지 않는다.
 - **가입**: 누구나 가입할 수 있다. 이메일은 검증하지 않는다. 가입 때 이메일은 필수로 받는다 (재설정 메일을 받을 곳).
@@ -169,6 +169,7 @@ file ◀── messaging, work (FileId만 참조)
 | members | List&lt;SpaceMember&gt; (E) | 스페이스 멤버(`userId`, `role`). 같은 사용자는 한 번만. 즐겨찾기는 멤버 값이 아니라 `SpacePreference`가 가진다 |
 | stages | List&lt;Stage&gt; (E) | 순서 = 스테이지 순서 |
 | archivedAt | Instant? | 값이 있으면 보관된 스페이스. 지우지 않고 읽기 전용으로 남긴다 |
+| openToAll | boolean | 전체 공개. 모든 사용자가 멤버다 (V5 `open_to_all`). 켜면 끌 수 없다 |
 
 - **스페이스 역할 `SpaceRole`**: `MANAGER`(관리자), `MEMBER`. 전역 역할(`Role`)과 따로이고 멤버마다 하나를 가진다. 만든 사람이 `MANAGER`다.
 
@@ -180,17 +181,22 @@ file ◀── messaging, work (FileId만 참조)
   | 키 변경, 스테이지 삭제, 멤버 추가·제거·역할 변경, 보관·보관 해제 | `MANAGER` |
 
   전역 `ADMIN`·`SYSTEM_ADMIN`은 멤버가 아니어도 관리 동작을 할 수 있다(퇴사자의 스페이스를 정리하려고). `Space`는 전역 역할을 모르므로 거부(403)는 애플리케이션 서비스가 한다. `Space`는 `isManager(userId)`만 알려 준다.
+- **전체 공개(openToAll)**: 모든 사용자가 멤버인 스페이스. 암묵 멤버가 아니라 실제 멤버 행을 둔다 (담당자 고르기, `{key}-general` 방이 멤버 행을 따르므로).
+  - 전역 `ADMIN`·`SYSTEM_ADMIN`만 켠다. 만들 때 켜거나, 나중에 켠다(스페이스 `MANAGER`이면서 전역 관리자). 끌 수 없다(400).
+  - 켜면 `openToAll(users, now)`가 지금 활성 사용자 전부를 `MEMBER`로 넣는다. 만든 사람은 `MANAGER` 그대로다.
+  - 새로 가입하면 `User.register`가 기록한 `UserRegistered`를 `OpenSpaceJoinListener`(`@EventListener`, 가입 트랜잭션 안)가 받아 전체 공개 스페이스마다 넣는다.
+  - 켜져 있으면 `removeMember`가 거부된다(400). 나가기도 없다. 퇴사자는 멤버로 남는다(고르는 목록에서는 이미 빠진다).
 - **보관(archive)**: `archive(now)` / `unarchive()`. 보관하면 `Space`의 변경 메서드가 모두 거부된다(400). 노드·메시지 쓰기는 다른 컨텍스트이므로 서비스가 `isArchived()`로 막는다. 보관해도 키는 계속 쓰는 것으로 본다(`isKeyAvailable`). 스페이스 목록의 보관 스페이스 표시와 영구 삭제는 아직 정하지 않았다.
 - **불변식**
   - 멤버는 한 명 이상, 그중 `MANAGER`도 한 명 이상. 마지막 멤버를 빼거나 마지막 관리자를 `MEMBER`로 바꾸거나 빼면 400 (`PUT /members` 빈 배열도 400).
-  - 스테이지: 한 개 이상, 이름 빈 값 없음, `done` 스테이지는 정확히 하나, color(`Color` VO)는 정해진 10가지 중 하나(밖이거나 형식이 틀리면 버림). 지금 코드는 서버가 `StageColors` 팔레트를 들고 거른다. 사용자 아바타 색처럼 서버는 `#rrggbb` 형식만 검사하고 팔레트는 웹앱만 아는 쪽이 단순하다는 의견이 있어 확정 전이다 (9장 "남은 질문").
+  - 스테이지: 한 개 이상, 이름 빈 값 없음, `done` 스테이지는 하나 이상(여러 개 가능), color(`Color` VO)는 정해진 10가지 중 하나(밖이거나 형식이 틀리면 버림). 지금 코드는 서버가 `StageColors` 팔레트를 들고 거른다. 사용자 아바타 색처럼 서버는 `#rrggbb` 형식만 검사하고 팔레트는 웹앱만 아는 쪽이 단순하다는 의견이 있어 확정 전이다 (9장 "남은 질문").
   - 만들 때 기본 스테이지 `todo 할 일` / `doing 진행 중` / `done 완료`, 만든 사람을 `MANAGER` 멤버로.
   - 보관된 스페이스는 바꿀 수 없다.
 - **메서드**: 의도 단위로 나눈다. `PUT`으로 목록을 통째로 받는 API는 애플리케이션 서비스가 이전과 비교해 아래 메서드를 차례로 부른다.
   - 스페이스: `create`, `rename/describe`, `changeKey`(이전 키를 keyHistory에 보관, 응답은 노드 표시 키가 모두 바뀌므로 `SpaceKeyChanged` 이벤트. 유일 검사는 호출하는 쪽이 저장소로)
   - 멤버: `addMember(userId, role)`(이미 멤버면 그대로), `changeMemberRole`, `removeMember`(멤버가 아니면 NotFound, 마지막 멤버·마지막 관리자면 400), `isMember`, `isManager`
   - 보관: `archive(now)`, `unarchive()`, `isArchived()`
-  - 스테이지: `addStage`(맨 뒤, 완료 아님), `renameStage`, `recolorStage`, `moveStage(id, toIndex)`, `removeStage`(완료 스테이지는 못 지움), `markDoneStage`(지금 완료는 일반이 됨). 지운 스테이지의 노드는 서비스가 `firstStage()`로 옮긴다.
+  - 스테이지: `addStage`(맨 뒤, 완료 아님), `renameStage`, `recolorStage`, `moveStage(id, toIndex)`, `removeStage`(마지막 완료 스테이지는 못 지움), `changeStageDone(id, done)`(완료로 정하거나 풀기. 마지막 완료 스테이지는 못 풂). 지운 스테이지의 노드는 서비스가 `firstStage()`로, 완료 스테이지였으면 남은 첫 완료 스테이지로 옮긴다(완료 상태 유지).
   - 조회: `firstStage()`, `reopenStage()`(첫 번째 다음의 미완료, 없으면 첫 스테이지 = `reopenStatusId`), `isDoneStage(stageId)`, `findStage`
 - **즐겨찾기는 사람마다 따로다(결정). `SpacePreference`(AR)**: id, userId, spaceId, pinned. (userId, spaceId) 유일. 행이 없으면 즐겨찾기가 아니다. 자주 바뀌고 사람마다 따로라서 `Space`에 두면 스테이지 편집과 `@Version` 충돌이 나므로 밖에 뒀다(1.1). 멤버만 즐겨찾기할 수 있다는 규칙은 `Space.isMember`를 아는 애플리케이션 서비스가 확인한다(403). 스페이스를 지울 때 같이 지운다.
 
@@ -213,7 +219,7 @@ file ◀── messaging, work (FileId만 참조)
 | rank | String | 같은 상위 안 형제 순서 키. 문자열 사전순이 곧 순서다 (아래 "노드 순서 키") |
 | title, desc | String, Markdown | |
 | stageId | StageId | Space의 Stage를 ID로 참조 |
-| assigneeId | UserId | |
+| assigneeId | UserId? | 담당자. null이면 담당자 없음(백로그). 만들 때·바꿀 때 비워 둘 수 있다 |
 | priority | Priority (`HIGH`/`MID`/`LOW`) | 기본 MID |
 | period | NodePeriod (VO) | start?, due? . 생성자에서 `fixPeriod`(start > due면 due = start) |
 
@@ -241,8 +247,9 @@ file ◀── messaging, work (FileId만 참조)
 | `changeStage(space, nodes, id, stageId)` | `setStatus` | 열린 스테이지로 가면 상위 재오픈 |
 | `changePeriod(space, nodes, id, start, due, withChildren)` | `setPeriod` | 시작일이 움직인 날 수만큼 하위 이동 |
 | `move(space, nodes, movedId, targetId, after)` | `moveNode` | 자기 하위로는 400, 상위가 바뀌면 재오픈 |
+| `moveInto(space, nodes, movedId, parentId)` | `moveInto` | parent의 마지막 하위로. 자기 자신·자기 하위 안은 400, 상위가 바뀌면 재오픈 |
 | `wrap(space, nodes, id, draft, number)` | `wrapInParent` | id 자리에 새 노드를 두고 id를 그 아래로 (새 노드가 id의 순서 키를 이어받고, 다른 형제는 건드리지 않는다) |
-| `assign(space, node, userId)` | (새로) | 담당자는 스페이스 멤버만 |
+| `assign(space, node, userId)` | (새로) | 담당자는 스페이스 멤버만. `userId`가 null이면 담당자를 비운다 |
 | `delete(space, nodes, id, by, at)` | (새로) | 하위를 한 단계 올림 |
 | `restore(space, activeNodes, deleted)` | (새로) | 원래 자리로, 없어진 스테이지면 첫 스테이지로 |
 | `applySprintRemoval(space, nodes, removed, sprints, mode)` | `DELETE /sprints` | 스프린트 삭제 시 노드 처리(`KEEP`/`NEXT`/`BACKLOG`) |
@@ -621,7 +628,9 @@ nexus-canvas-server/             부모 pom (packaging = pom, <modules>)
 | 루트 안에 둘지 따로 둘지 | 성능이 먼저. 개수에 상한이 없거나 자주 바뀌거나 동시에 바뀌거나 페이지로 읽으면 DDD를 깨더라도 따로 둔다 | 1.1 |
 | 인증 | 서버 세션 + 비밀번호(bcrypt)와 외부 계정(OAuth2/OIDC, Keycloak 먼저)을 한 계정에 여러 개 연결. 연결은 직접. 이메일 검증·실패 횟수 잠금은 하지 않는다. `loginId`는 유지(유일, 가입 후 변경 가능), 이메일은 유일하지 않다 | 4.1 User |
 | 가입·시스템 관리자 | 누구나 가입(가입 화면 열어 둠). **맨 처음 계정은 처음 실행 화면에서 설정 코드로만** 만든다: 서버가 시작할 때 사용자가 없으면 일회용 코드를 로그(WARN)에 찍고, `POST /auth/setup`이 코드를 확인한 뒤 `SYSTEM_ADMIN`을 만든다(`SetupService`). 사용자가 없을 때 일반 가입·외부 계정 새로 만들기는 409. 서버에 붙어 있는 사람만 관리자가 되게 하려고 (역할 변경·비활성화 불가) | 4.1 |
-| 사용자 목록 | `GET /users`는 퇴사자도 `active: false`로 준다. 고르는 목록(멘션·담당자·초대)은 웹이 뺀다. 퇴사자가 담당인 노드는 "담당자 퇴사"로 눈에 띄게, 목록에 없는 계정은 "알 수 없는 사용자" | 4.1 |
+| 사용자 목록 | `GET /users`는 퇴사자도 `active: false`로 준다. 고르는 목록(멘션·담당자·초대)은 웹이 뺀다. 퇴사자가 담당인 노드는 담당자를 안 정한 노드와 같이 "담당자 없음"으로 눈에 띄게(퇴사한 사람 이름은 옆에), 목록에 없는 계정은 "알 수 없는 사용자" | 4.1 |
+| 노드 담당자 | 없어도 된다 (`assigneeId` null = 담당자 없음, 백로그). 수정 API는 null이 "바꾸지 않음"이라 비울 때는 빈 문자열(`""`)을 보낸다 (V3 마이그레이션) | 4.3 Node |
+| 나와의 대화 | 사용자마다 처음부터 하나 있다. 사용자가 생기는 길이 여러 곳(가입·외부 계정·처음 실행·시드)이라 내 방 목록(`GET /channels`)을 볼 때 없으면 만든다 | 4.5 |
 | 노드 상태 알림 받는 사람 | 바뀐 노드 담당자 + 그 스페이스를 **즐겨찾기한 멤버**(즐겨찾기 = 구독). 한 요청에서 나온 스테이지 변경(다시 열린 상위 포함)은 사람마다 알림 하나로 묶는다 (`TransactionBatches`) | 4.7 |
 | 노드 접속 표시 | 끄는 동안(캔버스 카드·간트 행·막대) MOVE, 미리보기에서 설명을 고치는 동안 EDIT. 열어 보기만은 알리지 않는다. 다른 사람 것만 테두리 색 + "이서연 이동 중" | 4-5 (backend-api) |
 | 로그인 세션·principal | 세션에는 `AuthenticatedUser`(사용자 ID)만 둔다 (비밀번호·외부 계정 로그인 모두 같은 형식, 직렬화가 작다). 컨트롤러는 `@NexusUserPrincipal NexusUser`로 받고, `NexusUserPrincipalAspect`(`@Aspect`, `spring-boot-starter-aspectj`)가 요청마다 `UserView`와 연결된 `ExternalIdentity`를 읽어 채운다 (비활성이 되면 그 요청에서 세션을 끝내고 401). CSRF는 쓰지 않는다. 로그인 실패는 없는 아이디·비밀번호 오류·비밀번호 없는 계정·비활성을 메시지로 나눠 모두 401로 준다. 가입하면 바로 로그인된 상태가 된다. 외부 로그인 뒤 돌아갈 주소는 `nexus.auth.allowed-redirect-uris`에 있는 것만(지금은 `*`) | 4.1 |
@@ -631,6 +640,7 @@ nexus-canvas-server/             부모 pom (packaging = pom, <modules>)
 | 즐겨찾기 | 사람마다 따로, `Space` 밖의 `SpacePreference`에 둔다 (1.1 "자주 바뀐다") | 4.2 |
 | 노드 트리 경계 | 노드마다 애그리거트 + `NodeGraph` 도메인 서비스. 트리와 얽힌 `Node` 메서드는 package-private이라 `NodeGraph`만 부른다. 결과는 `NodeGraphChange`, 이벤트는 서비스가 낸다. 담당자는 스페이스 멤버만, 깊이 제한 없음(순환만 막음), 삭제된 노드는 형제 정렬에서 뺀다. 형제 순서는 문자열 키(`RankKey`)라 옮길 때 그 노드만 바뀐다. 노드 쓰기는 모두 `NodeSequence` 잠금 뒤에 읽는다 | 4.3 |
 | 대화방과 멤버 | `Channel`과 `ChannelMember`를 별도 애그리거트로 둔다 (안 읽은 수는 원자 갱신). `CHANNEL`은 항상 스페이스에 속하고, `#KEY-general`·스레드는 스페이스 멤버를 따라간다(직접 못 나감, 숨기기만). 수동 스레드 종료·열기는 방 멤버 누구나. 이름 변경은 그 방 멤버 | 4.5 |
+| 시스템 메시지 | `Message.kind`(`USER`·`SYSTEM`)와 `systemType`(세부 종류)으로 가린다. 작성자가 null인지로 가리지 않는다: 시스템 메시지의 `authorId`는 그 일을 한 사람이다(V4 이전 것은 null). 문장은 남길 때 서버가 만든다. 안 읽은 수를 올리지 않고, 검색·공유·노드 연결·삭제 대상이 아니다 (V4 마이그레이션) | 4.5 |
 | 메시지 | `Message`는 파일·연결을 자식 엔티티(`MessageFile`, `MessageLink`)로 둔다. 색인(`MessageNodeRef`, `MessageMention`)은 `Posted`·`LinksReplaced`로 통째로 다시 만들고 `BEFORE_COMMIT`으로 같은 트랜잭션에서 갱신. 이벤트를 또 만들어 내는 리스너가 생기면 그것은 동기 `@EventListener`로 둔다 |
 | 파일 | `StoredFile`은 정보만 갖고 내용은 저장소에 둔다. 저장 키(`files/{yyyy}/{MM}/{fileId}`, `thumbs/{fileId}`)는 도메인이 정한다. 100MB 초과는 413. 포트 `FileStorage`·`ThumbnailMaker`는 `application`에 두고 구현은 `infrastructure`. 썸네일 이미지 처리는 나중 | 4.6 |
 | 스레드 상태 | 스레드의 `closed`는 스레드 자신의 상태다. 노드 완료·재오픈과 무관하게 열려 있고 방 멤버가 직접 닫고 연다. 삭제된 노드의 스레드는 목록에서 숨기고 쓰기를 막는다 (`ThreadListener`와 노드→스레드 동기화는 두지 않는다) | 4.5 | 4.5, 6 |
@@ -642,6 +652,8 @@ nexus-canvas-server/             부모 pom (packaging = pom, <modules>)
 | 서버 테스트 | 도메인 단위 테스트를 만들지 않는다. 기존 도메인 테스트는 모두 지웠다 | 1.3 |
 | 스페이스 권한 | 멤버에 `SpaceRole`(`MANAGER`/`MEMBER`). 키·멤버·스테이지 삭제·보관은 `MANAGER`, 그 밖의 편집은 멤버 전원. 전역 `ADMIN`은 멤버가 아니어도 관리. 스페이스는 누구나 만든다. 검사는 서비스가 한다 | 4.2 |
 | 스페이스 보관 | 지우지 않고 `archivedAt`으로 읽기 전용. 영구 삭제는 아직 없다 | 4.2 |
+| 전체 공개 스페이스 | `Space.openToAll` + 실제 멤버 행. 전역 관리자만 켜고 끌 수 없다. 켜면 활성 사용자 전부, 새 가입자는 `UserRegistered`로 자동 추가. 멤버 제거 불가. 암묵 멤버(행 없음)안은 담당자 고르기·스페이스 방이 멤버 행을 쓰므로 버렸다 | 4.2 |
+| 완료 스테이지 개수 | 여러 개 가능, 하나 이상. 완료 스테이지를 지우면 노드는 남은 완료 스테이지로 | 4.2 |
 | 스페이스 편집 메서드 | 멤버·스테이지는 통째로 교체하지 않고 의도 단위 메서드로 나눈다 | 4.2 메서드 |
 | 관리자 역할 | 서버가 준다 (공급자 클레임을 쓰지 않는다). `SYSTEM_ADMIN`·`ADMIN`·`USER` | 4.1 User.role |
 | 휴지통 보관 | 삭제 뒤 1개월 지나면 영구 삭제. 그 노드의 스레드 채널과 메시지도 같이 지운다 | 4.3 "노드 되살리기" |
@@ -678,3 +690,7 @@ nexus-canvas-server/             부모 pom (packaging = pom, <modules>)
 - 본문 참조: `#[NX-104](id)`·`@[이름](id)`로 저장·렌더 (`mention.ts`, `useMention.ts`, `renderMarkdown.ts`, `nodeIdsInText`)
 - 위 경로·타입·노드 ID·본문 참조, 로그인(가입·처음 실행·외부 로그인·계정 연결), 노드 삭제·휴지통, 삭제된 메시지 표시는 웹에 반영했다 (`docs/nexus-canvas-web/api-gap.md`). 주소 `/nodes/NX-104`(키로 열기)는 아직이다
 - 남은 것: 알림 설정 API 연동
+- 남은 것: **사용자 설정의 로그인 수단 관리** (요청만 받아 둠, 아직 만들지 않았다)
+  - 연결된 외부 계정 목록, 연결 해제, 다른 공급자 연결, 비밀번호 정하기·바꾸기
+  - 도메인은 이미 있다: `UserCredential.unlinkIdentity`·`setPassword`·`removePassword`(마지막 로그인 수단은 해제 거부). 필요한 것은 API(`GET/DELETE /api/me/identities`, `PUT /api/me/password` 등)와 웹 설정 화면
+  - 예전에 외부 계정으로만 만든 계정(비밀번호 없음)은 여기서 비밀번호를 정해야 아이디로 로그인할 수 있다. 지금 새로 만드는 계정은 비밀번호를 같이 정한다 (`pending/create`)

@@ -26,7 +26,8 @@ describe('채팅', () => {
     renderRoute('/chat/c1')
     const input = within(await room()).getByLabelText('메시지 입력')
     await userEvent.type(input, '#NX-10')
-    expect(await screen.findByRole('listbox', { name: '노드' })).toBeInTheDocument()
+    // 노드 목록은 스페이스 → 노드 순서로 늦게 도착한다. 그 전에는 "새 노드 만들기"만 있어 Enter가 그것을 고르므로 노드 항목을 기다린다
+    expect(await within(await screen.findByRole('listbox', { name: '노드' })).findByRole('option', { name: /^NX-101 / })).toBeInTheDocument()
     await userEvent.keyboard('{Enter}')
     expect(input).toHaveValue('#NX-101 ')
     await userEvent.clear(input)

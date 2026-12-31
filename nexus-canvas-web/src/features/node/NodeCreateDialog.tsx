@@ -1,4 +1,4 @@
-// NodeCreateDialog: 제목 · 상위(없음 = 대표) · 담당자 · 상세(마크다운). 완료된 상위를 고르면 재오픈 안내
+// NodeCreateDialog: 제목 · 상위(없음 = 대표) · 담당자(없어도 된다) · 상세(마크다운). 완료된 상위를 고르면 재오픈 안내
 import { useState } from 'react'
 import { Button } from '@/design/Button'
 import { Select, TextInput } from '@/design/inputs'
@@ -26,10 +26,11 @@ export function NodeCreateDialog({ req, onClose }: { req: NodeCreateRequest; onC
   const actions = useNodeActions()
   const [title, setTitle] = useState(req.title ?? '')
   const [parentId, setParentId] = useState<string | null>(req.parentId ?? null)
-  const [assigneeId, setAssigneeId] = useState('')
+  // undefined = 아직 안 고름(기본은 나), null = 담당자 없음
+  const [assigneeId, setAssigneeId] = useState<string | null | undefined>(undefined)
   const [desc, setDesc] = useState(req.desc ?? '')
   const [busy, setBusy] = useState(false)
-  const assignee = assigneeId || me?.id || ''
+  const assignee = assigneeId === undefined ? me?.id ?? null : assigneeId
   const parent = nodes.find((n) => n.id === parentId)
   const fixedParent = !!req.wrapId || !!req.near
   const heading = req.wrapId ? `${keyOf(req.wrapId)}을(를) 묶을 새 상위 노드` : req.near ? `${keyOf(req.near.id)} ${req.near.after ? '아래' : '위'}에 노드 추가` : parentId ? '하위 노드 추가' : '새 노드'
@@ -41,6 +42,7 @@ export function NodeCreateDialog({ req, onClose }: { req: NodeCreateRequest; onC
     const created = await actions.create({
       spaceId: space.id, title, desc, assigneeId: assignee, parentId,
       near: req.near, start: req.start ?? undefined, due: req.start ?? undefined,
+      ...(req.originMessageId ? { originMessageId: req.originMessageId } : {}),
     }, req.wrapId)
     setBusy(false)
     if (!created) return
@@ -67,7 +69,8 @@ export function NodeCreateDialog({ req, onClose }: { req: NodeCreateRequest; onC
         </p>
       )}
       <label>담당자
-        <Select value={assignee} onChange={(e) => setAssigneeId(e.target.value)}>
+        <Select value={assignee ?? ''} onChange={(e) => setAssigneeId(e.target.value || null)}>
+          <option value="">담당자 없음</option>
           {users.filter((u) => isPickable(u) && (!space || space.members.includes(u.id))).map((u) => <option key={u.id} value={u.id}>{nameWithTags(u, 2)}</option>)}
         </Select>
       </label>

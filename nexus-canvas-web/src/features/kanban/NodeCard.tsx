@@ -42,6 +42,7 @@ export function NodeCard({ node, space, nodes, roots, mode, highlight, onDragSta
   const kids = childrenOf(nodes, node.id)
   const assignee = userById(users, node.assigneeId)
   const reassign = needsNewAssignee(users, node.assigneeId)
+  const unassigned = !node.assigneeId || reassign
   const done = isDone(space, node)
   const stripe = mode === 'root' ? statusColor(space, node.stageId) : familyColor(roots, root?.id)
   const isRoot = !node.parentId
@@ -65,9 +66,10 @@ export function NodeCard({ node, space, nodes, roots, mode, highlight, onDragSta
         <div className={s.cardTitle}>{node.title}</div>
         <PresenceLabel nodeId={node.id} />
         <ProgressBar value={progressOf(nodes, space, node.id)} width={120} />
-        {reassign && <div className={s.retired} title="담당자를 다시 정해 주세요">{assignee.unknown ? '담당자 없음' : `담당자 퇴사 · ${assignee.name}`}</div>}
+        {/* 담당자 없음: 안 정했거나 지워진 계정. 퇴사자면 누가 맡았었는지 같이 보인다 */}
+        {unassigned && <div className={s.retired} title="담당자를 정해 주세요">{reassign && !assignee.unknown ? `담당자 없음 · ${assignee.name} 퇴사` : '담당자 없음'}</div>}
         <div className={s.cardMeta}>
-          {users.length > 0 && <Avatar user={assignee} size={20} />}
+          {users.length > 0 && node.assigneeId && <Avatar user={assignee} size={20} />}
           <PeriodLabel start={node.start} due={node.due} done={done} />
           <ThreadMark nodeId={node.id} />
           <FileMark nodeId={node.id} spaceId={space.id} />
@@ -86,6 +88,7 @@ export function NodeCard({ node, space, nodes, roots, mode, highlight, onDragSta
 /** 루트 노드만 보기에서 펼친 하위 트리. 행마다 NodeTarget(subRow), 끌기 가능 */
 function SubRows({ parentId, nodes, space, onDragStart, depth }: { parentId: string; nodes: Node[]; space: Space; onDragStart: NodeCardProps['onDragStart']; depth: number }) {
   const st = (n: Node) => space.stages.find((x) => x.id === n.stageId)
+  const users = useUsers().data ?? []
   return (
     <div className={s.subs}>
       {childrenOf(nodes, parentId).map((k) => (
@@ -94,6 +97,10 @@ function SubRows({ parentId, nodes, space, onDragStart, depth }: { parentId: str
             extra={{ onPointerDown: (e: PointerEvent<HTMLElement>) => onDragStart(e, k.id), 'data-card': k.id }}>
             <span className={s.dot} style={{ background: statusColor(space, k.stageId) }} title={st(k)?.name} />
             <b>{k.key}</b><span className={s.subTitle}>{k.title}</span>
+            {/* 하위는 루트 카드 안에 있어 컬럼으로 스테이지를 알 수 없다. 이름을 글자로 보인다 */}
+            <span className={s.subStage} style={{ '--c': statusColor(space, k.stageId) } as CSSProperties}>{st(k)?.name}</span>
+            {/* 담당자별로 묶어 볼 때도 하위는 루트의 줄에 있으니 담당자를 아바타로 보인다 */}
+            {users.length > 0 && k.assigneeId && <Avatar user={userById(users, k.assigneeId)} size={16} />}
           </NodeTarget>
           {childrenOf(nodes, k.id).length > 0 && <SubRows parentId={k.id} nodes={nodes} space={space} onDragStart={onDragStart} depth={depth + 1} />}
         </div>

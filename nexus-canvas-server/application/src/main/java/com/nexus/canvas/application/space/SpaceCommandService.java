@@ -51,14 +51,17 @@ public class SpaceCommandService {
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
 
-    public record CreateSpace(SpaceKey key, String name, String desc, Collection<UserId> memberIds) {
+    /// `openToAll`: 전체 공개(모든 사용자가 멤버). 전역 관리자만 켤 수 있다 (403).
+    public record CreateSpace(SpaceKey key, String name, String desc, Collection<UserId> memberIds, boolean openToAll) {
     }
 
     /// 값이 null인 필드는 바꾸지 않는다. `key`는 스페이스 관리자만 바꿀 수 있다.
-    public record UpdateSpace(String name, String desc, SpaceKey key, Boolean pinned) {
+    /// `openToAll`은 켜기(true)만 받고 스페이스 관리자이면서 전역 관리자여야 한다 (끌 수 없다).
+    public record UpdateSpace(String name, String desc, SpaceKey key, Boolean pinned, Boolean openToAll) {
     }
 
-    /// 값이 null인 필드는 바꾸지 않는다. `color`가 빈 문자열이면 색을 지운다. `done`은 true만 받는다.
+    /// 값이 null인 필드는 바꾸지 않는다. `color`가 빈 문자열이면 색을 지운다.
+    /// `done`: 완료 스테이지로 정하거나 푼다 (여러 개 가능, 하나 이상은 남아야 한다).
     public record UpdateStage(String name, String color, Boolean done, Integer position) {
     }
 
@@ -73,9 +76,36 @@ public class SpaceCommandService {
         List<UserId> others = distinct(command.memberIds()).stream().filter(user -> !user.equals(actor)).toList();
         requireActiveUsers(others);
         others.forEach(user -> draft.addMember(user, SpaceRole.MEMBER, now));
+        if (command.openToAll()) {
+            requireGlobalAdmin(actor);
+            draft.openToAll(activeUserIds(), now);
+        }
 
         Space space = spaceRepository.save(draft);
         return view(space.getId(), actor);
+    }
+
+    /// 새로 가입한 사용자를 전체 공개 스페이스마다 일반 멤버로 넣는다 (가입한 트랜잭션 안에서).
+    public void joinOpenSpaces(UserId user) {
+        Instant now = clock.instant();
+        for (Space space : spaceRepository.findAllOpenToAll()) {
+            if (!space.isArchived() && !space.isMember(user)) {
+                space.addMember(user, SpaceRole.MEMBER, now);
+                spaceRepository.save(space);
+            }
+        }
+    }
+
+    private void requireGlobalAdmin(UserId actor) {
+        boolean admin = userRepository.findById(actor).map(User::isAdmin).orElse(false);
+        if (!admin) {
+            throw new DomainException.Forbidden("전체 공개 스페이스는 관리자만 만들 수 있습니다");
+        }
+    }
+
+    /// 지금 있는 활성 사용자 전부 (전체 공개로 켤 때 넣는다. 퇴사자는 넣지 않는다)
+    private List<UserId> activeUserIds() {
+        return userRepository.findAll().stream().filter(User::isActive).map(User::getId).toList();
     }
 
     public SpaceView update(UserId actor, SpaceId id, UpdateSpace command) {
@@ -91,6 +121,14 @@ public class SpaceCommandService {
                 throw new DomainException.Conflict("이미 쓰고 있거나 쓰던 스페이스 키입니다");
             }
             space.changeKey(command.key(), clock.instant());
+        }
+        if (command.openToAll() != null && command.openToAll() != space.isOpenToAll()) {
+            Guard.check(command.openToAll(), "전체 공개는 끌 수 없습니다");
+            if (!space.isManager(actor)) {
+                throw new DomainException.Forbidden("스페이스 관리자만 바꿀 수 있습니다");
+            }
+            requireGlobalAdmin(actor);
+            space.openToAll(activeUserIds(), clock.instant());
         }
         spaceRepository.save(space);
         if (command.pinned() != null) {
@@ -154,8 +192,7 @@ public class SpaceCommandService {
             space.recolorStage(stageId, command.color().isBlank() ? null : command.color());
         }
         if (command.done() != null) {
-            Guard.check(command.done(), "완료 스테이지는 다른 스테이지를 완료로 지정해서 바꿉니다");
-            space.markDoneStage(stageId);
+            space.changeStageDone(stageId, command.done());
         }
         if (command.position() != null) {
             space.moveStage(stageId, command.position());
@@ -171,11 +208,14 @@ public class SpaceCommandService {
         Space space = access.requireManager(id, actor);
         Stage stage = space.findStage(stageId)
                 .orElseThrow(() -> new DomainException.NotFound("스테이지를 찾을 수 없습니다"));
-        Guard.check(!stage.isDone(), "완료 스테이지는 지울 수 없습니다");
+        // 완료 스테이지를 지우면 그 노드는 남은 완료 스테이지로 (완료 상태 유지), 아니면 남은 첫 스테이지로.
+        // 마지막 완료 스테이지는 Space가 지우지 못하게 막는다
         Stage target = space.getStages().stream()
                 .filter(other -> !other.getId().equals(stageId))
+                .filter(other -> !stage.isDone() || other.isDone())
                 .findFirst()
-                .orElseThrow(() -> new DomainException.Conflict("남는 스테이지가 없습니다"));
+                .orElseThrow(() -> new DomainException.Invalid(stage.isDone()
+                        ? "마지막 완료 스테이지는 지울 수 없습니다" : "남는 스테이지가 없습니다"));
 
         nodeRepository.lockSequence(id);
         List<Node> nodes = nodeRepository.findAllActiveBySpace(id);

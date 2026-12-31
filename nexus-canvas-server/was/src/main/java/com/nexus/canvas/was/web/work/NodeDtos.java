@@ -24,26 +24,28 @@ public final class NodeDtos {
 
     /// `nearId`가 있으면 그 노드의 앞(`nearAfter` false)·뒤(true, 기본)에 넣고, 없으면 같은 상위의 맨 뒤에 넣는다.
     /// `parentId`가 없으면 루트 노드다. 기간을 안 주면 기준 노드(near 또는 상위)의 기간을 물려받는다.
+    /// `originMessageId`: 이 메시지로 만든 노드 (채팅 "이 메시지로 노드 만들기"). 그 방에 시스템 메시지가 남는다.
     @Schema(description = "노드 생성 요청")
     public record CreateNodeRequest(
             @Schema(description = "상위 노드 ID (생략 시 루트 노드)") String parentId,
             @Schema(description = "제목") String title,
             @Schema(description = "설명") String desc,
-            @Schema(description = "담당자 사용자 ID") String assigneeId,
+            @Schema(description = "담당자 사용자 ID (생략하면 담당자 없음)") String assigneeId,
             @Schema(description = "우선순위 (HIGH, MID, LOW)") String priority,
             @Schema(description = "시작일") LocalDate start,
             @Schema(description = "마감일") LocalDate due,
             @Schema(description = "배치 기준 형제 노드 ID") String nearId,
-            @Schema(description = "기준 노드 뒤에 둘지 여부 (기본 true)") Boolean nearAfter
+            @Schema(description = "기준 노드 뒤에 둘지 여부 (기본 true)") Boolean nearAfter,
+            @Schema(description = "이 노드를 만든 원본 메시지 ID (그 방에 시스템 메시지가 남는다)") String originMessageId
     ) {
     }
 
-    /// 보낸 필드만 바꾼다 (null은 바꾸지 않음).
+    /// 보낸 필드만 바꾼다 (null은 바꾸지 않음). `assigneeId`가 빈 문자열(`""`)이면 담당자를 비운다.
     @Schema(description = "노드 수정 요청 (보낸 필드만 변경)")
     public record UpdateNodeRequest(
             @Schema(description = "제목") String title,
             @Schema(description = "설명") String desc,
-            @Schema(description = "담당자 사용자 ID") String assigneeId,
+            @Schema(description = "담당자 사용자 ID (빈 문자열이면 담당자를 비운다)") String assigneeId,
             @Schema(description = "우선순위 (HIGH, MID, LOW)") String priority,
             @Schema(description = "스테이지 ID") String stageId
     ) {
@@ -57,10 +59,12 @@ public final class NodeDtos {
     ) {
     }
 
+    /// `inside`가 true면 `targetId`의 마지막 하위로 넣는다 (`after`는 무시). 아니면 `targetId` 앞/뒤로 옮긴다.
     @Schema(description = "노드 이동 요청")
     public record MoveRequest(
-            @Schema(description = "대상 형제 노드 ID") String targetId,
-            @Schema(description = "대상 노드 뒤로 보낼지 여부 (기본 true)") Boolean after
+            @Schema(description = "대상 노드 ID") String targetId,
+            @Schema(description = "대상 노드 뒤로 보낼지 여부 (기본 true)") Boolean after,
+            @Schema(description = "대상 노드의 마지막 하위로 넣을지 여부 (true면 after 무시)") Boolean inside
     ) {
     }
 
@@ -95,7 +99,8 @@ public final class NodeDtos {
         public static NodeResponse from(NodeView view) {
             return new NodeResponse(view.id().value(), view.spaceId().value(), view.key(), view.number(),
                     view.parentId() == null ? null : view.parentId().value(), view.rank(), view.title(),
-                    view.desc(), view.stageId().value(), view.assigneeId().value(), view.priority().name(),
+                    view.desc(), view.stageId().value(),
+                    view.assigneeId() == null ? null : view.assigneeId().value(), view.priority().name(),
                     view.start(), view.due(), view.deleted());
         }
 

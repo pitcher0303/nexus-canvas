@@ -56,7 +56,9 @@ export function useNodeActions() {
   async function update(id: string, fields: NodeFields) {
     const c = await ctx(id)
     if (!c) return
-    await run(c.p.id, [{ ...c.node, ...fields }], () => changes('PATCH', `/nodes/${id}`, fields))
+    // 담당자 비우기(null)는 빈 문자열로 보낸다. 서버는 null을 "바꾸지 않음"으로 읽는다 (backend-api.md 노드 수정)
+    const body = fields.assigneeId === null ? { ...fields, assigneeId: '' } : fields
+    await run(c.p.id, [{ ...c.node, ...fields }], () => changes('PATCH', `/nodes/${id}`, body))
   }
 
   /** 기간 바꾸기. 시작 > 마감이면 보정, 하위 함께 이동 선택. 스프린트가 바뀌면 알려 준다 */
@@ -71,13 +73,23 @@ export function useNodeActions() {
     if (before?.id !== after?.id) toast(`${c.node.key} 스프린트: ${before?.name ?? '백로그'} → ${after?.name ?? '백로그'}`)
   }
 
-  /** 순서·상위 바꾸기 (간트 행 끌기) */
+  /** 순서·상위 바꾸기 (간트 행 끌기): 대상 앞/뒤로 */
   async function move(movedId: string, targetId: string, after: boolean) {
     const c = await ctx(movedId)
     if (!c) return
     const res = rules.moveNode(c.nodes, c.p, movedId, targetId, after)
     if (!res) { toast('자기 하위 노드로는 옮길 수 없어요', { kind: 'warn' }); return }
     await run(c.p.id, res.updated, () => changes('POST', `/nodes/${movedId}/move`, { targetId, after }))
+    reopenedToast(res.reopened)
+  }
+  /** 상위 바꾸기 (우클릭 "상위 노드 바꾸기"): parentId의 마지막 하위로. parentId가 null이면 루트 노드의 맨 뒤로 */
+  async function moveUnder(movedId: string, parentId: string | null) {
+    const c = await ctx(movedId)
+    if (!c) return
+    const lastRoot = rules.rootsOf(c.nodes, c.p.id).filter((n) => n.id !== movedId).at(-1)
+    const res = parentId ? rules.moveInto(c.nodes, c.p, movedId, parentId) : lastRoot ? rules.moveNode(c.nodes, c.p, movedId, lastRoot.id, true) : null
+    if (!res) { toast('그 노드 아래로는 옮길 수 없어요', { kind: 'warn' }); return }
+    await run(c.p.id, res.updated, () => changes('POST', `/nodes/${movedId}/move`, parentId ? { targetId: parentId, inside: true } : { targetId: lastRoot!.id, after: true }))
     reopenedToast(res.reopened)
   }
 
@@ -132,12 +144,13 @@ export function useNodeActions() {
   return {
     open: (id: string) => ui().openPeek({ kind: 'node', id }),
     openThread,
-    setStage, toggleDone, update, setPeriod, move, create, remove, restore,
+    setStage, toggleDone, update, setPeriod, move, moveUnder, create, remove, restore,
     editPeriod: (id: string) => openDialog('nodePeriod', id),
     addTodo: (id: string, title: string) => openDialog('todoAdd', { title, nodeIds: [id] }),
     addChild: (id: string) => openDialog('nodeCreate', { parentId: id }),
     /** 같은 상위로, id 앞(after=false) 또는 뒤에 */
     addSibling: (id: string, after: boolean) => openDialog('nodeCreate', { parentId: parentOf(id), near: { id, after } }),
+    openMove: (id: string) => openDialog('nodeMove', id),
     wrapInParent: (id: string) => openDialog('nodeCreate', { parentId: parentOf(id), wrapId: id }),
     /** 새 루트 노드. date가 있으면 그날 시작 */
     addRoot: (date?: IsoDate, spaceId?: string) => openDialog('nodeCreate', { parentId: null, start: date, spaceId }),

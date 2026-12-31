@@ -1,6 +1,9 @@
 // 로그인 전 화면의 작은 도우미 (컴포넌트 파일과 나눠 둔다)
 import type { NewAccount } from '@/domain/auth'
 
+/** 인증 화면끼리 옮겨 갈 때(로그인 ↔ 가입) 폼 카드를 펼친 채로 보이려고 Link state에 넣는다 (AuthLayout이 읽는다) */
+export const OPEN_AUTH = { authOpen: true }
+
 export const emptyAccount = (): NewAccount => ({ loginId: '', email: '', name: '', password: '' })
 
 /** 빈 칸이 있으면 안내 문장, 다 채웠으면 null (형식 검사는 서버가 한다) */

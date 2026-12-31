@@ -2,6 +2,8 @@
 .list { flex: 1; min-height: 0; overflow: auto; padding: 14px 18px; display: flex; flex-direction: column; gap: 2px; }
 .compact { padding: 10px 12px; }
 .system { align-self: center; margin: 8px 0; padding: 3px 10px; border-radius: 20px; background: #f1f2f7; color: var(--muted); font-size: 12px; }
+/* 시스템 메시지 안 마크다운(노드 언급)은 한 줄 안에 */
+.systemMd, .systemMd p { display: inline; margin: 0; }
 .msg { display: flex; gap: 9px; align-items: flex-start; margin-top: 10px; max-width: 100%; }
 .msg.grouped { margin-top: 2px; padding-left: 41px; }
 .compact .msg.grouped { padding-left: 35px; }
