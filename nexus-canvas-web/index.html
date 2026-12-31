@@ -7,16 +7,35 @@
     <meta name="theme-color" content="#11131f" />
     <title>Nexus Canvas</title>
     <!-- 첫 화면 대기 표시: 스크립트를 받는 동안(외부 로그인에서 돌아올 때 등) 빈 화면 대신 보인다.
+         로그인 화면과 같은 어두운 배경에 로고(허브와 노드)의 선이 차례로 이어지고 노드가 깜빡인다.
          React가 #root를 그리면 이 내용은 바뀌어 사라진다. CSS 파일이 오기 전이라 여기에 둔다 -->
     <style>
-      .boot { position: fixed; inset: 0; display: grid; place-items: center; background: #f6f7fb; font: 14px/1.5 system-ui, -apple-system, 'Segoe UI', 'Malgun Gothic', sans-serif; color: #6b7080; }
-      .boot > div { display: flex; flex-direction: column; align-items: center; gap: 14px; }
-      .boot i { width: 28px; height: 28px; border-radius: 50%; border: 3px solid #e3e4f2; border-top-color: #5b5bd6; animation: boot-spin .8s linear infinite; }
-      @keyframes boot-spin { to { transform: rotate(360deg); } }
+      .boot { position: fixed; inset: 0; overflow: hidden; display: grid; place-items: center; color: #b9bbdc; font: 13px/1.5 system-ui, -apple-system, 'Segoe UI', 'Malgun Gothic', sans-serif;
+        background: radial-gradient(600px 420px at 25% 20%, rgba(139, 92, 246, .45), transparent 65%), radial-gradient(560px 420px at 80% 85%, rgba(91, 91, 240, .4), transparent 65%), #10122a; }
+      .boot > div { display: flex; flex-direction: column; align-items: center; gap: 18px; animation: boot-in .5s ease both; }
+      .boot svg { width: 84px; height: 84px; color: #c4b5fd; filter: drop-shadow(0 0 18px rgba(139, 92, 246, .6)); }
+      .boot .l { stroke-dasharray: 8; stroke-dashoffset: 8; animation: boot-link 1.8s ease-in-out infinite; }
+      .boot .n { transform-box: fill-box; transform-origin: center; animation: boot-blink 1.8s ease-in-out infinite; }
+      .boot .d2 { animation-delay: .3s; } .boot .d3 { animation-delay: .6s; }
+      .boot b { color: #fff; font-size: 18px; letter-spacing: -.02em; } .boot b em { font-style: normal; color: #a5a6fb; }
+      .boot i { width: 140px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, transparent, #a5a6fb, transparent) 0 0 / 50% 100% no-repeat, rgba(255, 255, 255, .1); animation: boot-bar 1.2s ease-in-out infinite; }
+      @keyframes boot-link { 0% { stroke-dashoffset: 8; } 40%, 70% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -8; } }
+      @keyframes boot-blink { 0%, 100% { opacity: .4; transform: scale(.8); } 45% { opacity: 1; transform: scale(1.1); } }
+      @keyframes boot-bar { from { background-position: -100% 0, 0 0; } to { background-position: 200% 0, 0 0; } }
+      @keyframes boot-in { from { opacity: 0; transform: translateY(6px); } }
+      @media (prefers-reduced-motion: reduce) { .boot *, .boot > div { animation: none !important; } .boot .l { stroke-dashoffset: 0; } }
     </style>
   </head>
   <body>
-    <div id="root"><div class="boot" role="status" aria-live="polite"><div><i></i><span>화면을 불러오는 중…</span></div></div></div>
+    <div id="root"><div class="boot" role="status" aria-live="polite"><div>
+      <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-linecap="round" aria-hidden="true">
+        <path class="l" d="M12 12 12 5.2" stroke-width="1.9" fill="none" /><path class="l d2" d="M12 12 18 16.6" stroke-width="1.9" fill="none" /><path class="l d3" d="M12 12 6 16.6" stroke-width="1.9" fill="none" />
+        <path d="M12 5.2 6 16.6 18 16.6Z" stroke-width="1.2" fill="none" opacity=".3" />
+        <circle cx="12" cy="12" r="2.9" stroke="none" fill="#fff" />
+        <circle class="n" cx="12" cy="4.6" r="2.3" stroke="none" /><circle class="n d2" cx="18.4" cy="17" r="2.3" stroke="none" /><circle class="n d3" cx="5.6" cy="17" r="2.3" stroke="none" />
+      </svg>
+      <b>Nexus <em>Canvas</em></b><i></i><span>화면을 불러오는 중…</span>
+    </div></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
