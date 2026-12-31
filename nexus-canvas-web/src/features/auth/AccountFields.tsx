@@ -1,4 +1,4 @@
-// 가입·처음 관리자 계정 만들기 공용 입력 (아이디·이메일·이름·비밀번호)
+// 가입·처음 관리자 계정 만들기·외부 계정으로 새 계정 만들기 공용 입력 (아이디·이메일·이름·비밀번호)
 import { TextInput } from '@/design/inputs'
 import type { NewAccount } from '@/domain/auth'
 import s from './login.module.css'

@@ -61,4 +61,24 @@ describe('외부 로그인', () => {
     renderRoute('/login/select')
     expect(await screen.findByRole('alert')).toHaveTextContent('다시 로그인해 주세요')
   })
+
+  it('외부 계정으로 새 계정 만들기는 가입과 같은 칸을 공급자 값으로 채워 보이고, 다 보낸다', async () => {
+    let sent: unknown = null
+    server.use(
+      http.get('/api/auth/pending', () => HttpResponse.json({ provider: 'Keycloak', email: 'kim@x.co', name: '김철수', preferredUsername: 'kim' })),
+      http.post('/api/auth/pending/create', async ({ request }) => {
+        sent = await request.json()
+        return HttpResponse.json({ id: 'u9', loginId: 'kim2', name: '김철수', email: 'kim@x.co', role: 'USER', tags: [], active: true }, { status: 201 })
+      }),
+    )
+    const { router } = renderRoute('/login/select')
+    await waitFor(() => expect(screen.getByLabelText('아이디')).toHaveValue('kim'))
+    expect(screen.getByLabelText('이름')).toHaveValue('김철수')
+    expect(screen.getByLabelText('이메일')).toHaveValue('kim@x.co')
+    await userEvent.clear(screen.getByLabelText('아이디')); await fill('아이디', 'kim2')
+    await fill('비밀번호', 'pw1234'); await fill('비밀번호 확인', 'pw1234')
+    await userEvent.click(screen.getByRole('button', { name: '계정 만들고 시작하기' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+    expect(sent).toEqual({ loginId: 'kim2', password: 'pw1234', email: 'kim@x.co', name: '김철수' })
+  })
 })
