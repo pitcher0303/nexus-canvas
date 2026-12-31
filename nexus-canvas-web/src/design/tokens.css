@@ -29,6 +29,8 @@ input, select, textarea, button { font: inherit; color: inherit; letter-spacing:
 [data-drop-target] { outline: 2px dashed var(--pri); outline-offset: 2px; }
 /* 크기 조절·끌기 중: 커서 고정, 글자 선택 막기 (useSplitter, usePointerDrag) */
 body[data-dragging], body[data-dragging] * { cursor: grabbing !important; user-select: none; }
+/* 막대 끝(기간)을 끄는 중 */
+body[data-dragging='edge'], body[data-dragging='edge'] * { cursor: ew-resize !important; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }

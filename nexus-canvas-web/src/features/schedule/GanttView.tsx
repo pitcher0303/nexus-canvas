@@ -26,7 +26,7 @@ import { useUiStore } from '@/stores/ui'
 import { useViewState } from '@/stores/viewState'
 import { canShift, dayList, dayWidthFor, offsetOf, RANGES, rangeOf, shiftDay, shiftToShow, type RangeKey } from './ganttRange'
 import { dropAction, dropLabel, levelDelta, planRowDrop, type RowDrop } from './rowDrop'
-import { useBarDrag } from './useBarDrag'
+import { useBarDrag, type BarMode } from './useBarDrag'
 import { sprintMenuItems } from './useSprintActions'
 import s from './schedule.module.css'
 
@@ -121,6 +121,7 @@ export function GanttView({ space, nodes, sprints }: { space: Space; nodes: Node
 
   const bars = useBarDrag(dw, (n, mode, d) => {
     if (mode === 'end') void actions.setPeriod(n.id, n.start, n.due && shiftDay(n.due, d))
+    else if (mode === 'start') void actions.setPeriod(n.id, n.start && shiftDay(n.start, d), n.due)
     else void actions.setPeriod(n.id, n.start && shiftDay(n.start, d), n.due && shiftDay(n.due, d), true)
   }, (id) => descendantsOf(nodes, id).map((k) => k.id))
 
@@ -315,7 +316,7 @@ export function GanttView({ space, nodes, sprints }: { space: Space; nodes: Node
           <button type="button" className={s.addRoot} onClick={() => actions.addRoot(undefined, space.id)}><Plus size={14} />새 루트 노드</button>
         </div>
       </div>
-      <p className={s.hint}><Info size={13} aria-hidden="true" />막대를 끌면 일정 이동(하위 함께) · 오른쪽 끝을 끌면 마감 변경 · 더블클릭 = 기간 편집 · 왼쪽 행을 끌어 행 사이에 놓기(오른쪽으로 끌면 하위로, 왼쪽으로 끌면 밖으로) · 행을 고르고 Tab = 하위로, Shift+Tab = 밖으로, Alt+↑↓ = 순서 · 우클릭 = 상위 노드 바꾸기 · 빈 곳 우클릭 = 그날 시작하는 새 노드 · 스프린트 띠 우클릭 = 스프린트 편집</p>
+      <p className={s.hint}><Info size={13} aria-hidden="true" />막대를 끌면 일정 이동(하위 함께) · 막대 양 끝을 끌면 시작·마감 변경(상위 막대도) · 더블클릭 = 기간 편집 · 왼쪽 행을 끌어 행 사이에 놓기(오른쪽으로 끌면 하위로, 왼쪽으로 끌면 밖으로) · 행을 고르고 Tab = 하위로, Shift+Tab = 밖으로, Alt+↑↓ = 순서 · 우클릭 = 상위 노드 바꾸기 · 빈 곳 우클릭 = 그날 시작하는 새 노드 · 스프린트 띠 우클릭 = 스프린트 편집</p>
     </div>
   )
 }
@@ -329,10 +330,10 @@ interface BarProps {
   onShow?: (side: 'start' | 'end') => void
   /** 방금 옮겨 와서 잠깐 강조 */
   flash?: boolean
-  onDrag: (e: RPointerEvent<HTMLElement>, node: Node, mode: 'move' | 'end') => void
+  onDrag: (e: RPointerEvent<HTMLElement>, node: Node, mode: BarMode) => void
 }
 
-/** 막대: 끌기 = 일정 이동(하위 함께), 오른쪽 끝 = 마감, 더블클릭 = 기간 편집, 클릭 = 미리보기. 상위는 꺾쇠 요약 막대 + 진행률 */
+/** 막대: 끌기 = 일정 이동(하위 함께), 왼쪽 끝 = 시작, 오른쪽 끝 = 마감 (상위 막대도 같다, 하위는 그대로), 더블클릭 = 기간 편집, 클릭 = 미리보기. 상위는 꺾쇠 요약 막대 + 진행률 */
 function Bar({ node, space, nodes, sprints, start, due, left, width, isParent, mine, cutLeft, cutRight, onShow, flash, onDrag }: BarProps) {
   const actions = useNodeActions()
   const done = isDone(space, node)
@@ -352,8 +353,11 @@ function Bar({ node, space, nodes, sprints, start, due, left, width, isParent, m
         ? <button type="button" className={s.cont} aria-label={`${node.key} 마감 쪽 보기`} data-hint="마감 쪽 보기|누르면 마감일이 보이게 옮깁니다"
             onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onShow?.('end') }}>›</button>
         : <span className={s.handle} onPointerDown={(e) => onDrag(e, node, 'end')} aria-hidden="true" />}
-      {cutLeft && <button type="button" className={cx(s.cont, s.contLeft)} aria-label={`${node.key} 시작 쪽 보기`} data-hint="시작 쪽 보기|누르면 시작일이 보이게 옮깁니다"
-        onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onShow?.('start') }}>‹</button>}
+      {/* 시작이 보기 범위 밖이면 시작 손잡이 대신 이어짐 화살표 */}
+      {cutLeft
+        ? <button type="button" className={cx(s.cont, s.contLeft)} aria-label={`${node.key} 시작 쪽 보기`} data-hint="시작 쪽 보기|누르면 시작일이 보이게 옮깁니다"
+            onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onShow?.('start') }}>‹</button>
+        : <span className={cx(s.handle, s.handleStart)} onPointerDown={(e) => onDrag(e, node, 'start')} aria-hidden="true" />}
       {isParent && <span className={cx(s.barLabel, done && s.labelDone)}>{done && '✓ '}{node.title}{done ? ' · 완료' : progress !== null && ` · ${Math.round(progress * 100)}%`}</span>}
     </NodeTarget>
   )

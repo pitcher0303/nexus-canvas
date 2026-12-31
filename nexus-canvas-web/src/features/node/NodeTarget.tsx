@@ -13,7 +13,7 @@ export type NodeContext = 'card' | 'subRow' | 'ganttBar' | 'ganttRow' | 'calenda
 const KEYS: Record<NodeContext, Hint['keys']> = {
   card: [HINT_KEYS.open, ['끌기', '다른 스테이지·스프린트로 이동'], HINT_KEYS.menu],
   subRow: [HINT_KEYS.open, ['끌기', '다른 스테이지·스프린트로 이동'], HINT_KEYS.menu],
-  ganttBar: [HINT_KEYS.open, ['끌기', '일정 이동 (하위 함께)'], ['오른쪽 끝 끌기', '마감 변경'], ['더블클릭', '기간 편집'], HINT_KEYS.menu],
+  ganttBar: [HINT_KEYS.open, ['끌기', '일정 이동 (하위 함께)'], ['양 끝 끌기', '시작 · 마감 변경'], ['더블클릭', '기간 편집'], HINT_KEYS.menu],
   ganttRow: [['끌기', '행 사이에 넣기 (좌우로 레벨)'], ['Tab · Shift+Tab', '하위로 · 밖으로'], ['Alt+↑↓', '순서 바꾸기'], HINT_KEYS.menu],
   calendarBar: [HINT_KEYS.open, ['끌기', '날짜 이동'], HINT_KEYS.menu],
   chip: [HINT_KEYS.open, HINT_KEYS.menu],
