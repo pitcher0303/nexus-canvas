@@ -25,7 +25,7 @@ import { openMenu, useContextMenuStore } from '@/shared/contextMenu'
 import { useUiStore } from '@/stores/ui'
 import { useViewState } from '@/stores/viewState'
 import { canShift, dayList, dayWidthFor, offsetOf, RANGES, rangeOf, shiftDay, shiftToShow, type RangeKey } from './ganttRange'
-import { dropAction, dropLabel, LEVEL_STEP, planRowDrop, type RowDrop } from './rowDrop'
+import { dropAction, dropLabel, levelDelta, planRowDrop, type RowDrop } from './rowDrop'
 import { useBarDrag } from './useBarDrag'
 import { sprintMenuItems } from './useSprintActions'
 import s from './schedule.module.css'
@@ -128,6 +128,7 @@ export function GanttView({ space, nodes, sprints }: { space: Space; nodes: Node
   // 끄는 동안 넣을 자리에 들여쓴 선과 "NX-101의 하위 · NX-103 다음"을, 새 상위 행은 배경으로 보인다
   const body = useRef<HTMLDivElement>(null)
   const dragX = useRef(0)
+  const dragLevel = useRef(0)
   const [drop, setDrop] = useState<(RowDrop & { moved: string }) | null>(null)
   const rowDrag = usePointerDrag<string, RowDrop>({
     scroller: () => wrap.current,
@@ -136,7 +137,8 @@ export function GanttView({ space, nodes, sprints }: { space: Space; nodes: Node
       const src = rows.find((r) => r.node.id === moved)
       if (!el || !src) return null
       const gap = Math.round((py - el.getBoundingClientRect().top) / ROW)
-      const plan = planRowDrop(rows, nodes, moved, gap, src.depth + Math.round((px - dragX.current) / LEVEL_STEP))
+      dragLevel.current = levelDelta(px - dragX.current, dragLevel.current)
+      const plan = planRowDrop(rows, nodes, moved, gap, src.depth + dragLevel.current)
       setDrop((d) => (plan && d && d.at === plan.at && d.depth === plan.depth ? d : plan && { ...plan, moved }))
       return plan && { el, data: plan }
     },
@@ -270,7 +272,7 @@ export function GanttView({ space, nodes, sprints }: { space: Space; nodes: Node
               <div key={node.id} className={cx(s.row, mine !== 'none' && mineRow && s.mine, mine === 'only' && !mineRow && s.faded, dragIds?.has(node.id) && s.dragRow)}>
                 <NodeTarget nodeId={node.id} context="ganttRow" className={cx(s.left, newParent && s.dropParent, newParent && drop && s[`drop_${drop.kind}`], lineHere && s.dropHost)}
                   style={{ paddingLeft: 8 + depth * 16, '--fam': familyColor(roots, root?.id) } as CSSProperties}
-                  extra={{ 'data-grow': node.id, onPointerDown: (e: RPointerEvent<HTMLElement>) => { dragX.current = e.clientX; rowDrag(e, node.id) }, onKeyDown: (e: RKeyboardEvent<HTMLElement>) => rowKey(e, node) }}>
+                  extra={{ 'data-grow': node.id, onPointerDown: (e: RPointerEvent<HTMLElement>) => { dragX.current = e.clientX; dragLevel.current = 0; rowDrag(e, node.id) }, onKeyDown: (e: RKeyboardEvent<HTMLElement>) => rowKey(e, node) }}>
                   {lineHere && drop && (
                     <span className={cx(s.dropLine, s[`drop_${drop.noop ? 'noop' : drop.kind}`], drop.at === 0 && s.dropLineTop)} style={{ left: 8 + drop.depth * 16 + 20 }} aria-hidden="true">
                       <b>

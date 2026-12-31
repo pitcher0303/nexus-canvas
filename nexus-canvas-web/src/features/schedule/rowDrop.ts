@@ -21,8 +21,20 @@ export interface RowDrop {
 /** order = 같은 상위 안에서 순서만, in = 다른 노드의 하위로, out = 상위 밖으로 */
 export type DropKind = 'order' | 'in' | 'out'
 
-/** 가로로 이만큼(px) 끌 때마다 한 레벨 */
+/** 가로로 이만큼(px)을 다 끌어야 한 레벨 바뀐다 */
 export const LEVEL_STEP = 24
+/** 경계에서 이만큼(px) 더 지나야 레벨이 바뀐다 (경계 근처에서 색이 깜빡이지 않게) */
+export const LEVEL_HYST = 6
+
+/**
+ * 가로로 끈 거리 → 레벨 변화. 반올림하지 않고 0 쪽으로 버려서 위아래로만 끌 때 손이 조금 밀려도 레벨이 그대로다.
+ * prev = 지금 보이는 레벨 변화 (끌기 시작은 0)
+ */
+export function levelDelta(dx: number, prev: number): number {
+  const next = Math.trunc(dx / LEVEL_STEP)
+  if (next === prev) return prev
+  return Math.trunc((dx + (next > prev ? -LEVEL_HYST : LEVEL_HYST)) / LEVEL_STEP)
+}
 
 export function planRowDrop(rows: RowItem[], nodes: Node[], movedId: string, gap: number, wantDepth: number): RowDrop | null {
   const s = rows.findIndex((r) => r.node.id === movedId)

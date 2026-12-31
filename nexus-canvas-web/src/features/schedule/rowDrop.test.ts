@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Node } from '@/domain/types'
-import { dropAction, dropLabel, planRowDrop, type RowItem } from './rowDrop'
+import { dropAction, dropLabel, levelDelta, planRowDrop, type RowItem } from './rowDrop'
 
 const n = (id: string, parentId: string | null = null): Node =>
   ({ id, key: id, number: 1, spaceId: 's', title: id, desc: '', parentId, rank: 'i', stageId: 'todo', assigneeId: null, priority: 'mid', start: null, due: null })
@@ -14,6 +14,20 @@ const nodes = [n('A'), n('A1', 'A'), n('A2', 'A'), n('B'), n('B1', 'B'), n('C')]
 const depth: Record<string, number> = { A: 0, A1: 1, A2: 1, B: 0, B1: 1, C: 0 }
 const rows: RowItem[] = nodes.map((node) => ({ node, depth: depth[node.id]! }))
 const plan = (moved: string, gap: number, want: number) => planRowDrop(rows, nodes, moved, gap, want)!
+
+describe('가로로 끈 거리 → 레벨', () => {
+  it('한 단계(24px)를 다 끌어야 바뀌고, 위아래로 끌다 조금 밀린 것은 무시한다', () => {
+    expect([levelDelta(0, 0), levelDelta(20, 0), levelDelta(-20, 0)]).toEqual([0, 0, 0])
+    expect(levelDelta(26, 0)).toBe(0)    // 경계(24) + 6px 전에는 그대로
+    expect(levelDelta(31, 0)).toBe(1)
+    expect(levelDelta(-31, 0)).toBe(-1)
+  })
+
+  it('경계 근처에서 되돌아와도 바로 바뀌지 않는다', () => {
+    expect(levelDelta(22, 1)).toBe(1)    // 24 아래로 왔지만 6px 더 와야 0
+    expect(levelDelta(17, 1)).toBe(0)
+  })
+})
 
 describe('간트 행 끌기 놓을 자리', () => {
   it('레벨은 위 행의 하위부터 아래 행 레벨까지로 맞춘다', () => {
