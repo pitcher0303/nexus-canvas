@@ -75,7 +75,7 @@
 | GET | `/api/auth/providers` | | `{ id, name }[]` | 외부 로그인 공급자 목록 (로그인 화면의 버튼). `id`를 아래 `{공급자}`에 쓴다. 설정된 공급자가 없으면 빈 목록 |
 | GET | `/api/auth/oauth2/{공급자}?redirect-uri=` | | 302 | 외부 계정 로그인 시작(예: `nexus-keycloak`). 돌아갈 주소를 세션에 담고 `/oauth2/authorization/{공급자}`로 보낸다. 허용 목록 밖이면 400 |
 | GET | `/api/auth/pending` | | `{ provider, email, name, preferredUsername }` | 연결된 계정이 없는 외부 계정으로 처음 온 사람의 공급자 값. 세션에 없으면 404 |
-| POST | `/api/auth/pending/create` | `{ loginId, email?, name? }` | 201 User | 새 계정 만들기. 이메일·이름을 비우면 공급자 값. 로그인된 상태가 된다 |
+| POST | `/api/auth/pending/create` | `{ loginId, password, email?, name? }` | 201 User | 새 계정 만들기. 아이디·비밀번호 계정을 만들고 외부 계정을 연결한다(아이디로도 로그인할 수 있다). 비밀번호는 가입과 같은 규칙(400). 이메일·이름을 비우면 공급자 값. 로그인된 상태가 된다 |
 | POST | `/api/auth/pending/link` | `{ loginId, password }` | User | 기존 계정에 연결. 그 계정의 비밀번호로 확인. 이미 다른 계정에 연결된 외부 계정이면 409 |
 
 외부 로그인이 끝나면 서버가 브라우저를 웹앱으로 보낸다 (`nexus.auth.*`): 성공은 돌아갈 주소, 연결된 계정이 없으면 `pending-redirect-uri`(선택 화면), 실패는 `failure-redirect-uri?error=메시지`.

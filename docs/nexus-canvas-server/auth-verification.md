@@ -32,7 +32,8 @@ API 모양은 `backend-api.md` 3-1, 결정은 `domain-model.md` 9장 "로그인 
 - [ ] 브라우저에서 `/api/auth/oauth2/nexus-keycloak?redirect-uri=/` → Keycloak 로그인 → 연결된 계정이 없으니
   `/login/select`로 간다 (웹앱에 그 화면이 아직 없으면 주소창만 확인)
 - [ ] 이어서 `GET /api/auth/pending` → 공급자 값. 로그인은 안 된 상태(`GET /api/me` 401)
-- [ ] `POST /api/auth/pending/create {loginId}` → 201 + 로그인됨. 다시 외부 로그인하면 선택 화면 없이 `redirect-uri`로 온다
+- [ ] `POST /api/auth/pending/create {loginId, password}` → 201 + 로그인됨. 다시 외부 로그인하면 선택 화면 없이 `redirect-uri`로 온다
+- [ ] 로그아웃한 뒤 같은 `loginId`·`password`로 `POST /api/auth/login` → 200 (외부 계정으로 만든 계정도 아이디로 로그인된다)
 - [ ] 다른 브라우저에서 같은 순서로 `pending/link {admin, admin}` → 200. 이미 다른 계정에 연결된 외부 계정이면 409
 - [ ] 허용 목록 밖 `redirect-uri`는 400 (지금 `*`라 확인하려면 `nexus.auth.allowed-redirect-uris`를 좁혀야 한다)
 - [ ] Keycloak 로그인이 실패하면 `/login?error=...`로 간다

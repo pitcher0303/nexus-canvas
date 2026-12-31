@@ -81,10 +81,15 @@ public class AuthService {
         return Optional.of(UserView.of(user));
     }
 
-    /// 선택 화면의 "새 계정 만들기". 이름·이메일은 공급자 값을 채워 보낸 것이고, 로그인 아이디는 사용자가 정한다.
-    public UserView registerWithIdentity(String issuer, String subject, String loginId, String email, String name) {
+    /// 선택 화면의 "새 계정 만들기". 이름·이메일은 공급자 값을 채워 보낸 것이고, 로그인 아이디·비밀번호는 사용자가 정한다.
+    /// 외부 계정으로 가입해도 아이디·비밀번호 계정을 만들고 외부 계정을 거기에 연결한다
+    /// (외부 계정 없이도 로그인할 수 있게, 나중에 다른 공급자를 연결하거나 끊을 수 있게).
+    public UserView registerWithIdentity(String issuer, String subject, String loginId, String email, String name,
+                                         String password) {
+        String checked = requirePassword(password);
         User user = newUser(loginId, email, name, false);
-        UserCredential credential = UserCredential.withIdentity(user.getId(), issuer, subject, now());
+        UserCredential credential = UserCredential.withPassword(user.getId(), passwordEncoder.encode(checked));
+        credential.linkIdentity(issuer, subject, now());
         credential.recordLogin(now());
         userRepository.save(user);
         credentialRepository.save(credential);

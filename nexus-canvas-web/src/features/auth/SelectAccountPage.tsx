@@ -27,10 +27,10 @@ export function SelectAccountPage() {
   const id = loginId || p?.preferredUsername || ''
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    if (!id.trim() || (mode === 'link' && !pw)) { setErr(mode === 'link' ? '아이디와 비밀번호를 넣어 주세요' : '아이디를 정해 주세요'); return }
+    if (!id.trim() || !pw) { setErr(mode === 'link' ? '아이디와 비밀번호를 넣어 주세요' : '아이디와 비밀번호를 정해 주세요'); return }
     setBusy(true); setErr('')
     try {
-      if (mode === 'create') await auth.createFromPending({ loginId: id.trim(), email: p?.email ?? undefined, name: p?.name ?? undefined })
+      if (mode === 'create') await auth.createFromPending({ loginId: id.trim(), password: pw, email: p?.email ?? undefined, name: p?.name ?? undefined })
       else await auth.linkPending(id.trim(), pw)
       navigate('/')
     } catch (e) { setErr(errorText(e, '계정을 연결하지 못했어요')) } finally { setBusy(false) }
@@ -39,7 +39,11 @@ export function SelectAccountPage() {
     <AuthLayout title="외부 계정 연결" lead={p ? `${p.provider}의 ${p.name ?? p.email ?? '계정'}으로 처음 오셨어요` : '불러오는 중…'} onSubmit={submit}>
       <SegmentedControl label="연결 방법" value={mode} onChange={(v) => { setMode(v); setErr('') }} items={[['create', '새 계정 만들기'], ['link', '기존 계정에 연결']]} />
       <label>{mode === 'create' ? '쓸 아이디' : '기존 계정 아이디'}<TextInput autoComplete="username" value={id} onChange={(e) => setLoginId(e.target.value)} /></label>
-      {mode === 'link' && <label>기존 계정 비밀번호<input className={s.pw} type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} /></label>}
+      {/* 새 계정도 비밀번호를 정한다: 외부 계정 없이 아이디로도 로그인할 수 있게 */}
+      <label>{mode === 'create' ? '쓸 비밀번호' : '기존 계정 비밀번호'}
+        <input className={s.pw} type="password" autoComplete={mode === 'create' ? 'new-password' : 'current-password'} value={pw} onChange={(e) => setPw(e.target.value)} />
+      </label>
+      {mode === 'create' && <p className={s.foot}>외부 계정과 함께, 이 아이디·비밀번호로도 로그인할 수 있어요</p>}
       {err && <p role="alert" className={s.err}>{err}</p>}
       <Button type="submit" variant="primary" size="lg" loading={busy}>{mode === 'create' ? '계정 만들고 시작하기' : '연결하고 로그인'}</Button>
     </AuthLayout>

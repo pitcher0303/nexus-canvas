@@ -32,8 +32,8 @@ public final class AuthDtos {
         }
     }
 
-    /// 새 계정 만들기. 이름·이메일을 비우면 공급자 값을 쓴다. loginId는 사용자가 정한다.
-    public record CreateAccountRequest(String loginId, String email, String name) {
+    /// 새 계정 만들기. 이름·이메일을 비우면 공급자 값을 쓴다. loginId·password는 사용자가 정한다 (아이디로도 로그인할 수 있다).
+    public record CreateAccountRequest(String loginId, String email, String name, String password) {
     }
 
     /// 기존 계정에 연결. 그 계정의 아이디·비밀번호로 확인한다.

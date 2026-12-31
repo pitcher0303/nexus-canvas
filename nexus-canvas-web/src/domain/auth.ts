@@ -24,7 +24,8 @@ export const auth = {
   register: (a: NewAccount) => asUser(send<UserDto>('POST', '/auth/register', a)),
   /** 처음 관리자 계정. code = 서버를 시작할 때 로그에 찍힌 설정 코드 */
   setup: (code: string, a: NewAccount) => asUser(send<UserDto>('POST', '/auth/setup', { code, ...a })),
-  createFromPending: (a: { loginId: string; email?: string; name?: string }) => asUser(send<UserDto>('POST', '/auth/pending/create', a)),
+  /** 외부 계정으로 새 계정 만들기. 아이디·비밀번호 계정을 만들고 외부 계정을 연결한다 (아이디로도 로그인할 수 있다) */
+  createFromPending: (a: { loginId: string; password: string; email?: string; name?: string }) => asUser(send<UserDto>('POST', '/auth/pending/create', a)),
   linkPending: (loginId: string, password: string) => asUser(send<UserDto>('POST', '/auth/pending/link', { loginId, password })),
   /** 외부 로그인 시작: 서버가 공급자 화면으로 보내고, 끝나면 redirect로 돌아온다 */
   // 돌아갈 주소는 웹앱 주소를 붙여(절대 주소) 보낸다. 공급자가 서버 주소(예: :8080)로 돌려보내도 웹앱으로 돌아오게 한다
