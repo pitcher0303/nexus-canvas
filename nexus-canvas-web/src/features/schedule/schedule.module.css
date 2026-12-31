@@ -45,16 +45,18 @@
 .row:hover .left { background-color: #fafbfd; }
 .left[data-drop-target] { outline: 2px dashed var(--pri); outline-offset: -2px; }
 .left[data-drop-target][data-invalid] { outline-color: var(--bad); background: #fdecec; }
-/* 놓을 자리 (rowDrop.ts): 위·아래 = 굵은 선(같은 레벨 사이에 끼움), 가운데 = 행 전체 배경(하위로). 오른쪽에 문장 */
-.left[data-drop-pos] { outline: none; }
-.left[data-drop-pos='inside'] { background-color: var(--pri-soft); outline: 2px solid var(--pri); outline-offset: -2px; }
-.left[data-drop-pos='before']::before, .left[data-drop-pos='after']::before { content: ''; position: absolute; left: 0; right: 0; height: 3px; background: var(--pri); border-radius: 2px; pointer-events: none; }
-.left[data-drop-pos='before']::before { top: -2px; }
-.left[data-drop-pos='after']::before { bottom: -2px; }
-.left[data-drop-pos]::after { content: attr(data-drop-label); position: absolute; right: 8px; top: 50%; transform: translateY(-50%); z-index: 3; padding: 1px 8px; border-radius: 999px; background: var(--pri); color: #fff; font-size: 11px; font-weight: 650; white-space: nowrap; pointer-events: none; box-shadow: var(--sh-1); }
-.left[data-drop-pos][data-invalid] { background: #fdecec; outline: 2px dashed var(--bad); outline-offset: -2px; }
-.left[data-drop-pos][data-invalid]::before { display: none; }
-.left[data-drop-pos][data-invalid]::after { background: var(--bad); }
+/* 행 끌기 (rowDrop.ts): 끄는 노드와 하위는 흐리게, 넣을 자리는 들여쓴 선 + 문장, 새 상위 행은 배경 */
+.dragRow { opacity: .4; }
+.left.dropParent, .row:hover .left.dropParent { background-color: var(--pri-soft); box-shadow: inset 4px 0 0 var(--pri); }
+/* 선이 다음 행에 가려지지 않게 선을 가진 행을 위로 */
+.left.dropHost { z-index: 3; }
+.dropLine { position: absolute; right: 8px; bottom: -2px; height: 3px; border-radius: 2px; background: var(--pri); pointer-events: none; transition: left .08s; }
+.dropLineTop { top: -2px; bottom: auto; }
+.dropLine::before { content: ''; position: absolute; left: -5px; top: -3px; width: 9px; height: 9px; box-sizing: border-box; border: 2px solid var(--pri); border-radius: 50%; background: #fff; }
+.dropLine > b { position: absolute; right: 0; top: 50%; transform: translateY(-50%); padding: 1px 8px; border-radius: 999px; background: var(--pri); color: #fff; font-size: 11px; font-weight: 650; white-space: nowrap; box-shadow: var(--sh-1); }
+.dropNoop { background: #c5c9d8; }
+.dropNoop::before { border-color: #c5c9d8; }
+.dropNoop > b { background: #8a90a6; }
 .left > b { font: 700 11.5px var(--mono); color: var(--pri); white-space: nowrap; }
 .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .doneText { color: var(--muted); text-decoration: line-through; }

@@ -1,7 +1,7 @@
 // GanttView (docs/nexus-canvas-web/old/react-spec/08-schedule.md): 왼쪽 트리(끌어서 순서·상위 변경) + 오른쪽 타임라인(스프린트 띠·날짜·막대)
 import { format, parseISO } from 'date-fns'
 import { CalendarPlus, Check, ChevronLeft, ChevronRight, Info, Plus } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent as RPointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as RKeyboardEvent, type MouseEvent, type PointerEvent as RPointerEvent } from 'react'
 import { Button, IconButton } from '@/design/Button'
 import { SegmentedControl } from '@/design/choice'
 import { Avatar } from '@/design/display'
@@ -11,7 +11,7 @@ import { useMe, useUsers } from '@/domain/api'
 import { childrenOf, descendantsOf, isDone, progressOf, rootOf, rootsOf, sprintOf } from '@/domain/nodeRules'
 import type { Node, Space, Sprint } from '@/domain/types'
 import { hasNoAssignee, userById } from '@/domain/users'
-import { elementAt, usePointerDrag } from '@/hooks/usePointerDrag'
+import { usePointerDrag } from '@/hooks/usePointerDrag'
 import { useScrollMemory } from '@/hooks/useScrollMemory'
 import { familyColor } from '@/features/kanban/kanbanFilter'
 import { NodeTarget } from '@/features/node/NodeTarget'
@@ -25,7 +25,7 @@ import { openMenu, useContextMenuStore } from '@/shared/contextMenu'
 import { useUiStore } from '@/stores/ui'
 import { useViewState } from '@/stores/viewState'
 import { canShift, dayList, dayWidthFor, offsetOf, RANGES, rangeOf, shiftDay, shiftToShow, type RangeKey } from './ganttRange'
-import { dropLabel, dropPos, type DropPos } from './rowDrop'
+import { dropAction, dropLabel, LEVEL_STEP, planRowDrop, type RowDrop } from './rowDrop'
 import { useBarDrag } from './useBarDrag'
 import { sprintMenuItems } from './useSprintActions'
 import s from './schedule.module.css'
@@ -103,38 +103,48 @@ export function GanttView({ space, nodes, sprints }: { space: Space; nodes: Node
     else void actions.setPeriod(n.id, n.start && shiftDay(n.start, d), n.due && shiftDay(n.due, d), true)
   }, (id) => descendantsOf(nodes, id).map((k) => k.id))
 
-  // 왼쪽 행 끌기: 놓을 행의 위쪽 = 그 행 앞(같은 레벨), 아래쪽 = 그 행 뒤(같은 레벨), 가운데 = 그 행의 하위로.
-  // 어느 쪽인지 행에 선·배경과 문장(data-drop-label)으로 보인다. 자기 하위 안으로는 옮길 수 없다
-  const marked = useRef<HTMLElement | null>(null)
-  const unmark = () => {
-    const el = marked.current
-    if (el) { delete el.dataset.dropPos; delete el.dataset.dropLabel }
-    marked.current = null
-  }
-  const rowDrag = usePointerDrag<string, { id: string; pos: DropPos }>({
+  // 왼쪽 행 끌기 (rowDrop.ts): 세로 = 어느 행 사이에 넣을지, 가로로 끈 거리 = 레벨(오른쪽 = 하위, 왼쪽 = 밖으로).
+  // 끄는 동안 넣을 자리에 들여쓴 선과 "NX-101의 하위 · NX-103 다음"을, 새 상위 행은 배경으로 보인다
+  const body = useRef<HTMLDivElement>(null)
+  const dragX = useRef(0)
+  const [drop, setDrop] = useState<(RowDrop & { moved: string }) | null>(null)
+  const rowDrag = usePointerDrag<string, RowDrop>({
     scroller: () => wrap.current,
     findTarget: (px, py, moved) => {
-      const el = elementAt(px, py, '[data-grow]')
-      if (!el || el.dataset.grow === moved) { unmark(); return null }
-      const id = el.dataset.grow!
-      const bad = descendantsOf(nodes, moved).some((d) => d.id === id)
-      el.toggleAttribute('data-invalid', bad)
-      const r = el.getBoundingClientRect()
-      const pos = dropPos(py - r.top, r.height)
-      if (marked.current !== el) unmark()
-      marked.current = el
-      el.dataset.dropPos = pos
-      el.dataset.dropLabel = bad ? '자기 하위로는 옮길 수 없어요' : dropLabel(nodes.find((n) => n.id === id)?.key ?? '', pos)
-      return { el, data: { id, pos } }
+      const el = body.current
+      const src = rows.find((r) => r.node.id === moved)
+      if (!el || !src) return null
+      const gap = Math.round((py - el.getBoundingClientRect().top) / ROW)
+      const plan = planRowDrop(rows, nodes, moved, gap, src.depth + Math.round((px - dragX.current) / LEVEL_STEP))
+      setDrop((d) => (plan && d && d.at === plan.at && d.depth === plan.depth ? d : plan && { ...plan, moved }))
+      return plan && { el, data: plan }
     },
     onDrop: (moved, t) => {
+      setDrop(null)
       if (!t) return
-      if (t.data.pos === 'inside') void actions.moveUnder(moved, t.data.id)
-      else void actions.move(moved, t.data.id, t.data.pos === 'after')
+      const sibs = (t.data.parentId ? childrenOf(nodes, t.data.parentId) : roots).filter((n) => n.id !== moved)
+      const act = dropAction(t.data, sibs[0]?.id ?? null)
+      if (act?.kind === 'inside') void actions.moveUnder(moved, act.targetId)
+      else if (act) void actions.move(moved, act.targetId, act.kind === 'after')
     },
     onStart: (id) => presenceDragStart(space.id, id),
-    onEnd: (id) => { unmark(); presenceDragEnd(id) },
+    onEnd: (id) => { setDrop(null); presenceDragEnd(id) },
   })
+  const dragIds = drop ? new Set([drop.moved, ...descendantsOf(nodes, drop.moved).map((n) => n.id)]) : null
+  const keyOf = (id: string) => nodes.find((n) => n.id === id)?.key ?? ''
+
+  // 키보드: Tab = 바로 앞 형제의 하위로, Shift+Tab = 상위 밖으로(상위 다음), Alt+↑↓ = 같은 레벨에서 순서 바꾸기
+  const rowKey = (e: RKeyboardEvent<HTMLElement>, node: Node) => {
+    if (e.target !== e.currentTarget) return
+    const sibs = node.parentId ? childrenOf(nodes, node.parentId) : roots
+    const i = sibs.findIndex((n) => n.id === node.id)
+    const prev = sibs[i - 1], next = sibs[i + 1]
+    const run = (f: () => void) => { e.preventDefault(); f() }
+    if (e.key === 'Tab' && !e.shiftKey && prev) run(() => { setExpanded(prev.id, true); void actions.moveUnder(node.id, prev.id) })
+    else if (e.key === 'Tab' && e.shiftKey && node.parentId) run(() => void actions.move(node.id, node.parentId!, true))
+    else if (e.altKey && e.key === 'ArrowUp' && prev) run(() => void actions.move(node.id, prev.id, false))
+    else if (e.altKey && e.key === 'ArrowDown' && next) run(() => void actions.move(node.id, next.id, true))
+  }
 
   /** 빈 곳 우클릭: 누른 날짜로 시작하는 새 루트 노드 */
   const emptyMenu = (e: MouseEvent<HTMLElement>) => {
@@ -215,23 +225,31 @@ export function GanttView({ space, nodes, sprints }: { space: Space; nodes: Node
             </div>
           </div>
         </div>
-        <div className={s.body} style={{ width: LEFT + tl }}>
+        <div ref={body} className={s.body} style={{ width: LEFT + tl }}>
           {today >= from && today <= to && <div className={s.todayLine} style={{ left: LEFT + x(today) + dw / 2 }} />}
           {groups.map((g) => (
             <div key={g.id} className={s.group} style={{ top: g.top, height: g.height, left: LEFT + g.left, width: g.width, '--fam': g.color } as CSSProperties} aria-hidden="true">
               <span>{g.label}</span>
             </div>
           ))}
-          {rows.map(({ node, depth }) => {
+          {rows.map(({ node, depth }, i) => {
+            // 끌어 놓을 자리 선: 바로 위 행의 아래쪽에 (맨 위면 첫 행의 위쪽에) 붙인다
+            const lineHere = drop && (drop.at > 0 ? i === drop.at - 1 : i === 0)
             const kids = childrenOf(nodes, node.id)
             const root = rootOf(nodes, node.id)
             const mineRow = node.assigneeId === me?.id
             const [bs, be] = bars.preview(node)
             const user = userById(users, node.assigneeId)
             return (
-              <div key={node.id} className={cx(s.row, mine !== 'none' && mineRow && s.mine, mine === 'only' && !mineRow && s.faded)}>
-                <NodeTarget nodeId={node.id} context="ganttRow" className={s.left} style={{ paddingLeft: 8 + depth * 16, '--fam': familyColor(roots, root?.id) } as CSSProperties}
-                  extra={{ 'data-grow': node.id, onPointerDown: (e: RPointerEvent<HTMLElement>) => rowDrag(e, node.id) }}>
+              <div key={node.id} className={cx(s.row, mine !== 'none' && mineRow && s.mine, mine === 'only' && !mineRow && s.faded, dragIds?.has(node.id) && s.dragRow)}>
+                <NodeTarget nodeId={node.id} context="ganttRow" className={cx(s.left, drop && !drop.noop && drop.parentId === node.id && s.dropParent, lineHere && s.dropHost)}
+                  style={{ paddingLeft: 8 + depth * 16, '--fam': familyColor(roots, root?.id) } as CSSProperties}
+                  extra={{ 'data-grow': node.id, onPointerDown: (e: RPointerEvent<HTMLElement>) => { dragX.current = e.clientX; rowDrag(e, node.id) }, onKeyDown: (e: RKeyboardEvent<HTMLElement>) => rowKey(e, node) }}>
+                  {lineHere && drop && (
+                    <span className={cx(s.dropLine, drop.at === 0 && s.dropLineTop, drop.noop && s.dropNoop)} style={{ left: 8 + drop.depth * 16 + 20 }} aria-hidden="true">
+                      <b>{dropLabel(drop, keyOf)}</b>
+                    </span>
+                  )}
                   {kids.length
                     ? <button type="button" className={s.tog} aria-expanded={!!expanded[node.id]} aria-label={expanded[node.id] ? '접기' : '펼치기'}
                         onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); setExpanded(node.id, !expanded[node.id]) }}><ChevronRight size={14} /></button>
@@ -265,7 +283,7 @@ export function GanttView({ space, nodes, sprints }: { space: Space; nodes: Node
           <button type="button" className={s.addRoot} onClick={() => actions.addRoot(undefined, space.id)}><Plus size={14} />새 루트 노드</button>
         </div>
       </div>
-      <p className={s.hint}><Info size={13} aria-hidden="true" />막대를 끌면 일정 이동(하위 함께) · 오른쪽 끝을 끌면 마감 변경 · 더블클릭 = 기간 편집 · 왼쪽 행을 다른 행의 위·아래쪽에 놓으면 같은 레벨에서 순서 변경, 가운데에 놓으면 그 노드의 하위로 · 우클릭 = 상위 노드 바꾸기 · 빈 곳 우클릭 = 그날 시작하는 새 노드 · 스프린트 띠 우클릭 = 스프린트 편집</p>
+      <p className={s.hint}><Info size={13} aria-hidden="true" />막대를 끌면 일정 이동(하위 함께) · 오른쪽 끝을 끌면 마감 변경 · 더블클릭 = 기간 편집 · 왼쪽 행을 끌어 행 사이에 놓기(오른쪽으로 끌면 하위로, 왼쪽으로 끌면 밖으로) · 행을 고르고 Tab = 하위로, Shift+Tab = 밖으로, Alt+↑↓ = 순서 · 우클릭 = 상위 노드 바꾸기 · 빈 곳 우클릭 = 그날 시작하는 새 노드 · 스프린트 띠 우클릭 = 스프린트 편집</p>
     </div>
   )
 }

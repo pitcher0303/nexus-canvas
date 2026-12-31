@@ -1,15 +1,68 @@
-// 간트 왼쪽 행 끌기에서 놓을 자리: 행의 위쪽 30% = 앞(같은 레벨), 아래쪽 30% = 뒤(같은 레벨), 가운데 = 하위로
-export type DropPos = 'before' | 'after' | 'inside'
+// 간트 왼쪽 행 끌기 (아웃라이너 방식): 세로 위치 = 어느 행 사이에 넣을지, 가로로 끈 거리 = 레벨.
+// 넣을 수 있는 레벨은 위 행의 하위(위 행 깊이 + 1)부터 아래 행과 같은 레벨까지다. 끄는 노드와 그 하위는 빼고 센다
+import type { Node } from '@/domain/types'
 
-/** offset = 행 위쪽 끝에서 포인터까지(px), height = 행 높이 */
-export function dropPos(offset: number, height: number): DropPos {
-  if (offset < height * 0.3) return 'before'
-  if (offset > height * 0.7) return 'after'
-  return 'inside'
+export interface RowItem { node: Node; depth: number }
+
+export interface RowDrop {
+  /** 선을 그릴 자리: 이 인덱스 행의 위 (rows.length면 마지막 행 아래) */
+  at: number
+  depth: number
+  /** 놓으면 될 상위 (null = 루트 노드) */
+  parentId: string | null
+  /** 바로 앞 형제 (null = 맨 앞) */
+  prevId: string | null
+  /** 지금 자리와 같다 */
+  noop: boolean
 }
 
-/** 놓으면 어떻게 되는지 행에 보이는 문장 */
-export function dropLabel(key: string, pos: DropPos): string {
-  if (pos === 'inside') return `${key}의 하위로 넣기`
-  return `${key} ${pos === 'before' ? '위' : '아래'}에 넣기 (같은 레벨)`
+/** 가로로 이만큼(px) 끌 때마다 한 레벨 */
+export const LEVEL_STEP = 24
+
+export function planRowDrop(rows: RowItem[], nodes: Node[], movedId: string, gap: number, wantDepth: number): RowDrop | null {
+  const s = rows.findIndex((r) => r.node.id === movedId)
+  if (s < 0) return null
+  const d = rows[s]!.depth
+  let e = s + 1
+  while (e < rows.length && rows[e]!.depth > d) e++
+  // 자기 하위 사이는 제자리로 본다
+  const g = Math.max(0, Math.min(rows.length, gap > s && gap <= e ? s : gap))
+  const above = g > 0 ? rows[g - 1] : undefined
+  const below = rows[g === s ? e : g]
+  const max = above ? above.depth + 1 : 0, min = below ? below.depth : 0
+  const depth = Math.max(min, Math.min(max, wantDepth))
+  let parentId: string | null = null, prevId: string | null = null
+  if (above && depth === above.depth + 1) parentId = above.node.id
+  else if (above) {
+    let x: Node | undefined = above.node
+    for (let k = above.depth; k > depth && x; k--) x = nodes.find((n) => n.id === x!.parentId)
+    parentId = x?.parentId ?? null
+    prevId = x?.id ?? null
+  }
+  // 지금 바로 앞 형제: 위로 올라가며 같은 깊이의 행 (더 얕은 행을 만나면 맨 앞)
+  let k = s - 1
+  while (k >= 0 && rows[k]!.depth > d) k--
+  const prevNow = k >= 0 && rows[k]!.depth === d ? rows[k]!.node.id : null
+  const noop = parentId === (rows[s]!.node.parentId ?? null) && prevId === prevNow
+  return { at: g, depth, parentId, prevId, noop }
+}
+
+/** 놓으면 어디로 가는지: "NX-101의 하위 · NX-103 다음", "루트 노드 · 맨 앞", "제자리" */
+export function dropLabel(drop: RowDrop, keyOf: (id: string) => string): string {
+  if (drop.noop) return '제자리'
+  const where = drop.parentId ? `${keyOf(drop.parentId)}의 하위` : '루트 노드'
+  return `${where} · ${drop.prevId ? `${keyOf(drop.prevId)} 다음` : '맨 앞'}`
+}
+
+export type DropAction = { kind: 'after' | 'before' | 'inside'; targetId: string } | null
+
+/**
+ * 서버 요청으로 바꾼다 (POST /nodes/:id/move): 앞 형제가 있으면 그 뒤, 없으면 첫 형제 앞,
+ * 형제가 하나도 없으면 상위 안으로. firstId = 새 상위의 첫 하위(끄는 노드 제외)
+ */
+export function dropAction(drop: RowDrop, firstId: string | null): DropAction {
+  if (drop.noop) return null
+  if (drop.prevId) return { kind: 'after', targetId: drop.prevId }
+  if (firstId) return { kind: 'before', targetId: firstId }
+  return drop.parentId ? { kind: 'inside', targetId: drop.parentId } : null
 }
