@@ -26,7 +26,7 @@ public final class NodeDtos {
                                     LocalDate start, LocalDate due, String nearId, Boolean nearAfter) {
     }
 
-    /// 보낸 필드만 바꾼다 (null은 바꾸지 않음).
+    /// 보낸 필드만 바꾼다 (null은 바꾸지 않음). `assigneeId`가 빈 문자열(`""`)이면 담당자를 비운다.
     public record UpdateNodeRequest(String title, String desc, String assigneeId, String priority, String stageId) {
     }
 
@@ -55,7 +55,8 @@ public final class NodeDtos {
         public static NodeResponse from(NodeView view) {
             return new NodeResponse(view.id().value(), view.spaceId().value(), view.key(), view.number(),
                     view.parentId() == null ? null : view.parentId().value(), view.rank(), view.title(),
-                    view.desc(), view.stageId().value(), view.assigneeId().value(), view.priority().name(),
+                    view.desc(), view.stageId().value(),
+                    view.assigneeId() == null ? null : view.assigneeId().value(), view.priority().name(),
                     view.start(), view.due(), view.deleted());
         }
 

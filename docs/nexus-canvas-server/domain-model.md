@@ -213,7 +213,7 @@ file ◀── messaging, work (FileId만 참조)
 | rank | String | 같은 상위 안 형제 순서 키. 문자열 사전순이 곧 순서다 (아래 "노드 순서 키") |
 | title, desc | String, Markdown | |
 | stageId | StageId | Space의 Stage를 ID로 참조 |
-| assigneeId | UserId | |
+| assigneeId | UserId? | 담당자. null이면 담당자 없음(백로그). 만들 때·바꿀 때 비워 둘 수 있다 |
 | priority | Priority (`HIGH`/`MID`/`LOW`) | 기본 MID |
 | period | NodePeriod (VO) | start?, due? . 생성자에서 `fixPeriod`(start > due면 due = start) |
 
@@ -243,7 +243,7 @@ file ◀── messaging, work (FileId만 참조)
 | `move(space, nodes, movedId, targetId, after)` | `moveNode` | 자기 하위로는 400, 상위가 바뀌면 재오픈 |
 | `moveInto(space, nodes, movedId, parentId)` | `moveInto` | parent의 마지막 하위로. 자기 자신·자기 하위 안은 400, 상위가 바뀌면 재오픈 |
 | `wrap(space, nodes, id, draft, number)` | `wrapInParent` | id 자리에 새 노드를 두고 id를 그 아래로 (새 노드가 id의 순서 키를 이어받고, 다른 형제는 건드리지 않는다) |
-| `assign(space, node, userId)` | (새로) | 담당자는 스페이스 멤버만 |
+| `assign(space, node, userId)` | (새로) | 담당자는 스페이스 멤버만. `userId`가 null이면 담당자를 비운다 |
 | `delete(space, nodes, id, by, at)` | (새로) | 하위를 한 단계 올림 |
 | `restore(space, activeNodes, deleted)` | (새로) | 원래 자리로, 없어진 스테이지면 첫 스테이지로 |
 | `applySprintRemoval(space, nodes, removed, sprints, mode)` | `DELETE /sprints` | 스프린트 삭제 시 노드 처리(`KEEP`/`NEXT`/`BACKLOG`) |
@@ -622,7 +622,9 @@ nexus-canvas-server/             부모 pom (packaging = pom, <modules>)
 | 루트 안에 둘지 따로 둘지 | 성능이 먼저. 개수에 상한이 없거나 자주 바뀌거나 동시에 바뀌거나 페이지로 읽으면 DDD를 깨더라도 따로 둔다 | 1.1 |
 | 인증 | 서버 세션 + 비밀번호(bcrypt)와 외부 계정(OAuth2/OIDC, Keycloak 먼저)을 한 계정에 여러 개 연결. 연결은 직접. 이메일 검증·실패 횟수 잠금은 하지 않는다. `loginId`는 유지(유일, 가입 후 변경 가능), 이메일은 유일하지 않다 | 4.1 User |
 | 가입·시스템 관리자 | 누구나 가입(가입 화면 열어 둠). **맨 처음 계정은 처음 실행 화면에서 설정 코드로만** 만든다: 서버가 시작할 때 사용자가 없으면 일회용 코드를 로그(WARN)에 찍고, `POST /auth/setup`이 코드를 확인한 뒤 `SYSTEM_ADMIN`을 만든다(`SetupService`). 사용자가 없을 때 일반 가입·외부 계정 새로 만들기는 409. 서버에 붙어 있는 사람만 관리자가 되게 하려고 (역할 변경·비활성화 불가) | 4.1 |
-| 사용자 목록 | `GET /users`는 퇴사자도 `active: false`로 준다. 고르는 목록(멘션·담당자·초대)은 웹이 뺀다. 퇴사자가 담당인 노드는 "담당자 퇴사"로 눈에 띄게, 목록에 없는 계정은 "알 수 없는 사용자" | 4.1 |
+| 사용자 목록 | `GET /users`는 퇴사자도 `active: false`로 준다. 고르는 목록(멘션·담당자·초대)은 웹이 뺀다. 퇴사자가 담당인 노드는 담당자를 안 정한 노드와 같이 "담당자 없음"으로 눈에 띄게(퇴사한 사람 이름은 옆에), 목록에 없는 계정은 "알 수 없는 사용자" | 4.1 |
+| 노드 담당자 | 없어도 된다 (`assigneeId` null = 담당자 없음, 백로그). 수정 API는 null이 "바꾸지 않음"이라 비울 때는 빈 문자열(`""`)을 보낸다 (V3 마이그레이션) | 4.3 Node |
+| 나와의 대화 | 사용자마다 처음부터 하나 있다. 사용자가 생기는 길이 여러 곳(가입·외부 계정·처음 실행·시드)이라 내 방 목록(`GET /channels`)을 볼 때 없으면 만든다 | 4.5 |
 | 노드 상태 알림 받는 사람 | 바뀐 노드 담당자 + 그 스페이스를 **즐겨찾기한 멤버**(즐겨찾기 = 구독). 한 요청에서 나온 스테이지 변경(다시 열린 상위 포함)은 사람마다 알림 하나로 묶는다 (`TransactionBatches`) | 4.7 |
 | 노드 접속 표시 | 끄는 동안(캔버스 카드·간트 행·막대) MOVE, 미리보기에서 설명을 고치는 동안 EDIT. 열어 보기만은 알리지 않는다. 다른 사람 것만 테두리 색 + "이서연 이동 중" | 4-5 (backend-api) |
 | 로그인 세션·principal | 세션에는 `AuthenticatedUser`(사용자 ID)만 둔다 (비밀번호·외부 계정 로그인 모두 같은 형식, 직렬화가 작다). 컨트롤러는 `@NexusUserPrincipal NexusUser`로 받고, `NexusUserPrincipalAspect`(`@Aspect`, `spring-boot-starter-aspectj`)가 요청마다 `UserView`와 연결된 `ExternalIdentity`를 읽어 채운다 (비활성이 되면 그 요청에서 세션을 끝내고 401). CSRF는 쓰지 않는다. 로그인 실패는 없는 아이디·비밀번호 오류·비밀번호 없는 계정·비활성을 메시지로 나눠 모두 401로 준다. 가입하면 바로 로그인된 상태가 된다. 외부 로그인 뒤 돌아갈 주소는 `nexus.auth.allowed-redirect-uris`에 있는 것만(지금은 `*`) | 4.1 |

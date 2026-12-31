@@ -62,7 +62,7 @@ export function WeekRow(p: Props) {
             extra={{ onPointerDown: down, 'data-cal-bar': '' }}>{t.title}</TodoTarget>
         }
         const n = p.nodeById.get(x.id)!
-        const u = p.userById.get(n.assigneeId)
+        const u = n.assigneeId ? p.userById.get(n.assigneeId) : undefined
         return (
           <NodeTarget key={`n-${x.id}`} nodeId={x.id} context="calendarBar" className={cx(cls, p.isDoneNode(n) && s.barDone)}
             style={{ ...style, '--c': p.colorOf(n) } as CSSProperties} extra={{ onPointerDown: down, 'data-cal-bar': '' }}>

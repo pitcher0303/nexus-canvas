@@ -127,12 +127,12 @@
 |---|---|---|---|---|
 | GET | `/api/spaces/:sid/nodes` | | NodeResponse[] | 삭제되지 않은 노드 전부. 트리는 `parentId`로 묶고 `rank`(문자열 사전순)로 정렬해 만든다 |
 | GET | `/api/spaces/:sid/nodes/deleted` | | NodeResponse[] | 삭제된 노드(되살리기 화면) |
-| POST | `/api/spaces/:sid/nodes` | `{ parentId?, title, desc?, assigneeId, priority?, start?, due?, nearId?, nearAfter? }` | NodeChangesResponse (201) | 첫 스테이지에서 시작. `nearId`가 있으면 그 앞(`nearAfter:false`)·뒤(기본)에 넣는다. 기간을 안 주면 기준 노드(near 또는 상위) 것을 물려받는다 |
+| POST | `/api/spaces/:sid/nodes` | `{ parentId?, title, desc?, assigneeId?, priority?, start?, due?, nearId?, nearAfter? }` | NodeChangesResponse (201) | 첫 스테이지에서 시작. `assigneeId`가 없으면 담당자 없음. `nearId`가 있으면 그 앞(`nearAfter:false`)·뒤(기본)에 넣는다. 기간을 안 주면 기준 노드(near 또는 상위) 것을 물려받는다 |
 | GET | `/api/nodes/:id` | | NodeResponse | |
-| PATCH | `/api/nodes/:id` | `{ title?, desc?, assigneeId?, priority?, stageId? }` | NodeChangesResponse | 보낸 것만 바꾼다. 담당자는 스페이스 멤버여야 한다(400) |
+| PATCH | `/api/nodes/:id` | `{ title?, desc?, assigneeId?, priority?, stageId? }` | NodeChangesResponse | 보낸 것만 바꾼다(null은 바꾸지 않음). 담당자는 스페이스 멤버여야 한다(400). `assigneeId: ""`이면 담당자를 비운다 |
 | PUT | `/api/nodes/:id/period` | `{ start, due, withChildren? }` | NodeChangesResponse | `withChildren`이면 시작일이 움직인 날 수만큼 하위 전체도 옮긴다 |
 | POST | `/api/nodes/:id/move` | `{ targetId, after?, inside? }` | NodeChangesResponse | target 앞(`after:false`)·뒤(기본)로 같은 레벨에 놓는다. `inside:true`면 target의 마지막 하위로 넣는다(`after` 무시). 자기 자신·자기 하위로는 400 |
-| POST | `/api/nodes/:id/wrap` | `{ title, assigneeId, desc? }` | NodeChangesResponse (201) | 새 상위로 묶기. `desc`는 새 상위 노드의 설명 |
+| POST | `/api/nodes/:id/wrap` | `{ title, assigneeId?, desc? }` | NodeChangesResponse (201) | 새 상위로 묶기. `desc`는 새 상위 노드의 설명 |
 | DELETE | `/api/nodes/:id` | | NodeChangesResponse | 소프트 삭제. 하위는 한 단계 위로 올라간다 |
 | POST | `/api/nodes/:id/restore` | | NodeChangesResponse | 되살리기 |
 | GET | `/api/nodes/:id/activities` | | ActivityResponse[] | 최신순. 대화 항목은 내가 멤버인 방의 것만 |

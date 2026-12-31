@@ -18,6 +18,8 @@ import { emptyFilter, matches } from './kanbanFilter'
 import s from './kanban.module.css'
 
 type GroupBy = 'status' | 'assignee' | 'family'
+/** 담당자별 묶음의 "담당자 없음" 줄 키 (사용자 ID와 겹치지 않는 값) */
+const NO_ASSIGNEE = '-'
 
 export function KanbanPage() {
   const pid = useUiStore((st) => st.currentSpaceId)
@@ -45,14 +47,19 @@ export function KanbanPage() {
     key: st.id, title: st.name, color: statusColor(space, st.id), done: st.done, nodes: list.filter((n) => n.stageId === st.id),
   }))
   const lanes: BoardLane[] = groupBy === 'status' ? [{ key: '', title: '', columns: cols(visible) }]
-    : groupBy === 'assignee' ? members.map((u) => ({ key: u.id, title: u.name, columns: cols(visible.filter((n) => n.assigneeId === u.id)) }))
+    // 담당자별: 멤버마다 한 줄 + 맨 아래 "담당자 없음"(안 정했거나 멤버가 아닌·퇴사한 담당자). 여기로 끌면 담당자를 비운다
+    : groupBy === 'assignee' ? [
+      ...members.map((u) => ({ key: u.id, title: u.name, columns: cols(visible.filter((n) => n.assigneeId === u.id)) })),
+      { key: NO_ASSIGNEE, title: '담당자 없음', columns: cols(visible.filter((n) => !members.some((u) => u.id === n.assigneeId))) },
+    ]
     : roots.map((r) => ({ key: r.id, title: `${r.key} ${r.title}`, columns: cols(visible.filter((n) => rootOf(nodes, n.id)?.id === r.id)) }))
 
   const onDrop = (id: string, stageId: string, lane: string) => {
     const n = nodes.find((x) => x.id === id)
     if (!n) return
     if (n.stageId !== stageId) void actions.setStage(id, stageId)
-    if (groupBy === 'assignee' && lane && lane !== n.assigneeId) void actions.update(id, { assigneeId: lane })
+    if (groupBy === 'assignee' && lane === NO_ASSIGNEE) { if (n.assigneeId) void actions.update(id, { assigneeId: null }) }
+    else if (groupBy === 'assignee' && lane && lane !== n.assigneeId) void actions.update(id, { assigneeId: lane })
   }
 
   return (

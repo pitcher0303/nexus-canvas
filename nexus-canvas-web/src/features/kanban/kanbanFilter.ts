@@ -2,7 +2,7 @@
 import { addDays, format } from 'date-fns'
 import { rootOf, sprintOf } from '@/domain/nodeRules'
 import type { Node, Priority, Sprint, User } from '@/domain/types'
-import { needsNewAssignee } from '@/domain/users'
+import { hasNoAssignee } from '@/domain/users'
 
 export type DueFilter = 'late' | 'week' | 'none'
 export interface KanbanFilter {
@@ -13,7 +13,7 @@ export interface KanbanFilter {
   /** 스프린트 ID, 'backlog' = 스프린트 밖 */
   sprint: string | null
   rootId: string | null
-  /** 담당자가 퇴사했거나 없는 노드만 (다시 맡길 사람을 정하려고) */
+  /** 담당자 없는 노드만: 안 정했거나 정해 둔 사람이 퇴사했거나 없다 (맡길 사람을 정하려고). 이름은 예전 그대로 둔다 */
   retired?: boolean
 }
 
@@ -27,8 +27,8 @@ const iso = (d: Date) => format(d, 'yyyy-MM-dd')
 export function matches(n: Node, f: KanbanFilter, ctx: { nodes: Node[]; sprints: Sprint[]; today?: Date; done?: boolean; users?: User[] }): boolean {
   const q = f.q.trim().toLowerCase()
   if (q && !n.key.toLowerCase().includes(q) && !n.title.toLowerCase().includes(q)) return false
-  if (f.retired && !needsNewAssignee(ctx.users ?? [], n.assigneeId)) return false
-  if (f.assignees.length && !f.assignees.includes(n.assigneeId)) return false
+  if (f.retired && !hasNoAssignee(ctx.users ?? [], n.assigneeId)) return false
+  if (f.assignees.length && !f.assignees.includes(n.assigneeId ?? '')) return false
   if (f.priorities.length && !f.priorities.includes(n.priority)) return false
   if (f.due) {
     const today = iso(ctx.today ?? new Date()), week = iso(addDays(ctx.today ?? new Date(), 7))

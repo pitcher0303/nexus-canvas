@@ -49,10 +49,14 @@ export const mutationHandlers = [
     const p = node && spaceOf(node.spaceId)
     if (!node || !p) return bad('없는 노드', 404)
     const { stageId, ...fields } = body
+    // 서버처럼 assigneeId ''는 담당자 비우기, null·없음은 바꾸지 않음
+    if (fields.assigneeId === '') fields.assigneeId = null
+    else if (fields.assigneeId == null) delete fields.assigneeId
     let changed: Node[] = [{ ...node, ...fields }], reopened: Node[] = []
     if (stageId && stageId !== node.stageId) ({ updated: changed, reopened } = setStage(merge(store.nodes, changed), p, node.id, stageId))
     const stName = (id: string) => p.stages.find((x) => x.id === id)?.name ?? id
     if (stageId && stageId !== node.stageId) logActivity(node.id, `상태를 ${stName(node.stageId)} → ${stName(stageId)}(으)로 바꿨습니다`)
+    if (fields.assigneeId === null && node.assigneeId) logActivity(node.id, '담당자를 비웠습니다')
     if (fields.assigneeId && fields.assigneeId !== node.assigneeId) logActivity(node.id, `담당자를 ${users.find((u) => u.id === fields.assigneeId)?.name ?? fields.assigneeId}님으로 바꿨습니다`)
     return HttpResponse.json(toChanges({ updated: save(changed), reopened }))
   }),
@@ -80,7 +84,7 @@ export const mutationHandlers = [
     save(res.updated)
     return HttpResponse.json(toChanges(res))
   }),
-  http.post<{ id: string }, { title: string; assigneeId: string }>('/api/nodes/:id/wrap', async ({ params, request }) => {
+  http.post<{ id: string }, { title: string; assigneeId: string | null }>('/api/nodes/:id/wrap', async ({ params, request }) => {
     await wait()
     const body = await request.json(), node = nodeById(params.id)
     const res = node && wrapInParent(store.nodes, spaceOf(node.spaceId)!, params.id, body)

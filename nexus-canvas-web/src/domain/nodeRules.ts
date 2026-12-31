@@ -106,7 +106,8 @@ function placeAmong(nodes: Node[], node: Node, target: Node | null, after: boole
 }
 
 export interface NewNodeInput {
-  spaceId: string; title: string; desc?: string; assigneeId: string
+  /** null = 담당자 없음 */
+  spaceId: string; title: string; desc?: string; assigneeId: string | null
   priority?: Node['priority']; start?: IsoDate | null; due?: IsoDate | null
   parentId: string | null
   /** 형제 사이에 넣을 때 기준 노드. 없으면 맨 뒤 */

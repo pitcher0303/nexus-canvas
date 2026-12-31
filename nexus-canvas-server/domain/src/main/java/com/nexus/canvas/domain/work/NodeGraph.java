@@ -89,14 +89,15 @@ public final class NodeGraph {
         return changes.build();
     }
 
-    /// 담당자를 바꾼다. 스페이스 멤버만 담당자가 될 수 있다. 같은 담당자면 아무것도 바꾸지 않는다.
+    /// 담당자를 바꾼다. 스페이스 멤버만 담당자가 될 수 있다. `assigneeId`가 null이면 담당자를 비운다.
+    /// 같은 담당자면 아무것도 바꾸지 않는다.
     public static NodeGraphChange assign(Space space, Node node, UserId assigneeId, UserId actor, Instant at) {
         requireWritable(space);
         Guard.required(node, "노드가 필요합니다");
         Guard.check(node.getSpaceId().equals(space.getId()), "다른 스페이스의 노드입니다");
         Guard.check(!node.isDeleted(), "삭제된 노드는 바꿀 수 없습니다");
         requireMember(space, assigneeId);
-        if (node.getAssigneeId().equals(assigneeId)) {
+        if (Objects.equals(node.getAssigneeId(), assigneeId)) {
             return NodeGraphChange.none();
         }
         UserId from = node.getAssigneeId();
@@ -343,8 +344,11 @@ public final class NodeGraph {
         Guard.check(!space.isArchived(), "보관된 스페이스는 바꿀 수 없습니다");
     }
 
+    /// 담당자는 없을 수 있다 (null = 담당자 없음). 있으면 스페이스 멤버여야 한다.
     private static void requireMember(Space space, UserId userId) {
-        Guard.required(userId, "담당자가 필요합니다");
+        if (userId == null) {
+            return;
+        }
         Guard.check(space.isMember(userId), "담당자는 스페이스 멤버여야 합니다");
     }
 

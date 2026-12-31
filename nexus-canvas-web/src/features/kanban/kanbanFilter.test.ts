@@ -28,4 +28,14 @@ describe('칸반 필터', () => {
     expect(ids({ ...emptyFilter(), rootId: 'NX-1' })).toEqual(['NX-1', 'NX-2'])
     expect(activeCount({ ...emptyFilter(), q: 'a', due: 'late', assignees: ['u1'] })).toBe(3)
   })
+
+  it('담당자 없음: 안 정한 노드와 퇴사자가 맡은 노드만', () => {
+    const users = [
+      { id: 'u1', loginId: 'u1', name: '김일', role: 'user' as const, color: '#000' },
+      { id: 'u2', loginId: 'u2', name: '이이', role: 'user' as const, color: '#000', active: false },
+    ]
+    const list = [...nodes, n('NX-4', { assigneeId: null })]
+    const f = { ...emptyFilter(), retired: true }
+    expect(list.filter((x) => matches(x, f, { ...ctx, users })).map((x) => x.id)).toEqual(['NX-2', 'NX-4'])
+  })
 })

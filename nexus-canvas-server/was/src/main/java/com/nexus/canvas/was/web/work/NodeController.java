@@ -65,7 +65,7 @@ public class NodeController {
                                @RequestBody CreateNodeRequest request) {
         return NodeChangesResponse.from(commands.create(me.userId(), new CreateNode(new SpaceId(spaceId),
                 request.parentId() == null ? null : new NodeId(request.parentId()), request.title(), request.desc(),
-                request.assigneeId() == null ? null : new UserId(request.assigneeId()),
+                request.assigneeId() == null || request.assigneeId().isBlank() ? null : new UserId(request.assigneeId()),
                 NodeDtos.priority(request.priority()), request.start(), request.due(),
                 request.nearId() == null ? null : new NodeId(request.nearId()),
                 !Boolean.FALSE.equals(request.nearAfter()))));
@@ -81,7 +81,8 @@ public class NodeController {
                                @RequestBody UpdateNodeRequest request) {
         return NodeChangesResponse.from(commands.update(me.userId(), new NodeId(id), new UpdateNode(
                 request.title(), request.desc(),
-                request.assigneeId() == null ? null : new UserId(request.assigneeId()),
+                request.assigneeId() == null || request.assigneeId().isBlank() ? null : new UserId(request.assigneeId()),
+                request.assigneeId() != null && request.assigneeId().isBlank(),
                 NodeDtos.priority(request.priority()),
                 request.stageId() == null ? null : new StageId(request.stageId()))));
     }
@@ -109,7 +110,8 @@ public class NodeController {
     NodeChangesResponse wrap(@NexusUserPrincipal NexusUser me, @PathVariable String id,
                              @RequestBody WrapRequest request) {
         return NodeChangesResponse.from(commands.wrap(me.userId(), new NodeId(id), request.title(),
-                request.assigneeId() == null ? null : new UserId(request.assigneeId()), request.desc()));
+                request.assigneeId() == null || request.assigneeId().isBlank() ? null : new UserId(request.assigneeId()),
+                request.desc()));
     }
 
     @DeleteMapping("/nodes/{id}")

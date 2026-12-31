@@ -60,8 +60,9 @@ public class NodeCommandService {
                              Priority priority, LocalDate start, LocalDate due, NodeId nearId, boolean nearAfter) {
     }
 
-    /// 값이 null인 필드는 바꾸지 않는다.
-    public record UpdateNode(String title, String desc, UserId assigneeId, Priority priority, StageId stageId) {
+    /// 값이 null인 필드는 바꾸지 않는다. `unassign`이 true면 담당자를 비운다 (`assigneeId`는 무시).
+    public record UpdateNode(String title, String desc, UserId assigneeId, boolean unassign, Priority priority,
+                             StageId stageId) {
     }
 
     private record Context(Space space, List<Node> active, Node node) {
@@ -101,7 +102,9 @@ public class NodeCommandService {
             touched.add(node);
         }
         NodeGraphChange assigned = NodeGraphChange.none();
-        if (command.assigneeId() != null) {
+        if (command.unassign()) {
+            assigned = NodeGraph.assign(space, node, null, actor, now);
+        } else if (command.assigneeId() != null) {
             requireActiveUser(command.assigneeId());
             assigned = NodeGraph.assign(space, node, command.assigneeId(), actor, now);
         }
@@ -196,8 +199,11 @@ public class NodeCommandService {
         return new Context(space, nodeRepository.findAllActiveBySpace(space.getId()), node);
     }
 
+    /// 담당자는 없을 수 있다 (null이면 확인하지 않는다). 있으면 활성 사용자여야 한다.
     private void requireActiveUser(UserId id) {
-        Guard.required(id, "담당자가 필요합니다");
+        if (id == null) {
+            return;
+        }
         userRepository.findById(id).filter(User::isActive)
                 .orElseThrow(() -> new DomainException.Invalid("없거나 비활성인 사용자입니다"));
     }

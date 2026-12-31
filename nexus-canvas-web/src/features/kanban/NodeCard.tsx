@@ -42,6 +42,7 @@ export function NodeCard({ node, space, nodes, roots, mode, highlight, onDragSta
   const kids = childrenOf(nodes, node.id)
   const assignee = userById(users, node.assigneeId)
   const reassign = needsNewAssignee(users, node.assigneeId)
+  const unassigned = !node.assigneeId || reassign
   const done = isDone(space, node)
   const stripe = mode === 'root' ? statusColor(space, node.stageId) : familyColor(roots, root?.id)
   const isRoot = !node.parentId
@@ -65,9 +66,10 @@ export function NodeCard({ node, space, nodes, roots, mode, highlight, onDragSta
         <div className={s.cardTitle}>{node.title}</div>
         <PresenceLabel nodeId={node.id} />
         <ProgressBar value={progressOf(nodes, space, node.id)} width={120} />
-        {reassign && <div className={s.retired} title="담당자를 다시 정해 주세요">{assignee.unknown ? '담당자 없음' : `담당자 퇴사 · ${assignee.name}`}</div>}
+        {/* 담당자 없음: 안 정했거나 지워진 계정. 퇴사자면 누가 맡았었는지 같이 보인다 */}
+        {unassigned && <div className={s.retired} title="담당자를 정해 주세요">{reassign && !assignee.unknown ? `담당자 없음 · ${assignee.name} 퇴사` : '담당자 없음'}</div>}
         <div className={s.cardMeta}>
-          {users.length > 0 && <Avatar user={assignee} size={20} />}
+          {users.length > 0 && node.assigneeId && <Avatar user={assignee} size={20} />}
           <PeriodLabel start={node.start} due={node.due} done={done} />
           <ThreadMark nodeId={node.id} />
           <FileMark nodeId={node.id} spaceId={space.id} />

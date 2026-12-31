@@ -85,7 +85,8 @@ export function NodePeek({ nodeId, full }: { nodeId: string; full?: boolean }) {
           {space.stages.map((st) => <option key={st.id} value={st.id}>{st.name}</option>)}
         </Select></dd>
         <dt><UserIcon size={13} />담당자</dt>
-        <dd><Select aria-label="담당자" value={node.assigneeId} onChange={(e) => void actions.update(node.id, { assigneeId: e.target.value })}>
+        <dd><Select aria-label="담당자" value={node.assigneeId ?? ''} onChange={(e) => void actions.update(node.id, { assigneeId: e.target.value || null })}>
+          <option value="">담당자 없음</option>
           {/* 퇴사자는 고를 수 없다. 지금 담당자가 퇴사자면 "(퇴사)"를 붙여 그대로 보인다 */}
           {users.filter((u) => (space.members.includes(u.id) && isPickable(u)) || u.id === node.assigneeId).map((u) => <option key={u.id} value={u.id}>{nameWithTags(u, 2)}</option>)}
         </Select></dd>

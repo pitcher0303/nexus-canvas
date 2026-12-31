@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { userName } from '@/design/userTags'
 import { dueSoon } from './dueSoon'
 import type { Node, Space, User } from './types'
-import { isPickable, isRetired, needsNewAssignee, userById } from './users'
+import { hasNoAssignee, isPickable, isRetired, needsNewAssignee, userById } from './users'
 
 const u = (id: string, active = true): User => ({ id, loginId: id, name: `이${id}`, role: 'user', color: '#000', active })
 const users = [u('a'), u('b', false)]
@@ -24,6 +24,12 @@ describe('사용자', () => {
   it('담당자가 퇴사했거나 없으면 다시 정해야 한다. 사용자 목록이 아직 없으면 표시하지 않는다', () => {
     expect([needsNewAssignee(users, 'a'), needsNewAssignee(users, 'b'), needsNewAssignee(users, 'gone')]).toEqual([false, true, true])
     expect(needsNewAssignee([], 'gone')).toBe(false)
+  })
+
+  it('담당자를 안 정한 노드도, 퇴사자·지워진 계정이 담당인 노드도 "담당자 없음"으로 본다', () => {
+    expect(needsNewAssignee(users, null)).toBe(false)
+    expect([hasNoAssignee(users, null), hasNoAssignee(users, 'a'), hasNoAssignee(users, 'b'), hasNoAssignee(users, 'gone')]).toEqual([true, false, true, true])
+    expect(hasNoAssignee([], null)).toBe(true)
   })
 })
 

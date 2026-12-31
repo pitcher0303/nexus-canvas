@@ -33,7 +33,7 @@ export const isManager = (s: Space | undefined, userId: string | undefined) => !
 // ── 노드 ────────────────────────────────────────────────
 export interface NodeDto {
   id: Id; spaceId: Id; key: string; number: number; parentId: Id | null; rank: string; title: string; desc: string
-  stageId: Id; assigneeId: Id; priority: 'HIGH' | 'MID' | 'LOW'; start: IsoDate | null; due: IsoDate | null; deleted: boolean
+  stageId: Id; assigneeId: Id | null; priority: 'HIGH' | 'MID' | 'LOW'; start: IsoDate | null; due: IsoDate | null; deleted: boolean
 }
 /** 쓰기 응답. updated = 이번 요청으로 바뀐 노드 전부(만든 노드 포함), reopened = 다시 열린 상위(요청한 노드 제외) */
 export interface NodeChangesDto { created: NodeDto[]; updated: NodeDto[]; reopened: NodeDto[] }

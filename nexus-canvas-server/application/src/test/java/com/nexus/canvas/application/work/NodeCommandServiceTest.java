@@ -126,7 +126,7 @@ class NodeCommandServiceTest {
         Node only = nodeAfter(nodes, 1);
         stubNodes(nodes);
 
-        service.update(member, only.getId(), new NodeCommandService.UpdateNode("새 제목", null, null, null, null));
+        service.update(member, only.getId(), new NodeCommandService.UpdateNode("새 제목", null, null, false, null, null));
 
         InOrder order = inOrder(nodeRepository);
         order.verify(nodeRepository).lockSequence(space.getId());
@@ -139,7 +139,7 @@ class NodeCommandServiceTest {
         Node only = nodeAfter(nodes, 1);
         stubNodes(nodes);
 
-        service.update(member, only.getId(), new NodeCommandService.UpdateNode("새 제목", null, null, null, null));
+        service.update(member, only.getId(), new NodeCommandService.UpdateNode("새 제목", null, null, false, null, null));
 
         ArgumentCaptor<Object> published = ArgumentCaptor.forClass(Object.class);
         verify(events, atLeastOnce()).publishEvent(published.capture());

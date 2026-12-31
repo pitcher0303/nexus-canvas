@@ -56,7 +56,9 @@ export function useNodeActions() {
   async function update(id: string, fields: NodeFields) {
     const c = await ctx(id)
     if (!c) return
-    await run(c.p.id, [{ ...c.node, ...fields }], () => changes('PATCH', `/nodes/${id}`, fields))
+    // 담당자 비우기(null)는 빈 문자열로 보낸다. 서버는 null을 "바꾸지 않음"으로 읽는다 (backend-api.md 노드 수정)
+    const body = fields.assigneeId === null ? { ...fields, assigneeId: '' } : fields
+    await run(c.p.id, [{ ...c.node, ...fields }], () => changes('PATCH', `/nodes/${id}`, body))
   }
 
   /** 기간 바꾸기. 시작 > 마감이면 보정, 하위 함께 이동 선택. 스프린트가 바뀌면 알려 준다 */

@@ -38,7 +38,8 @@ export interface Node {
   rank: string
   /** 삭제된 노드 (실시간 알림으로 올 때만 true. 목록에는 오지 않는다) */
   deleted?: boolean
-  stageId: Id; assigneeId: Id; priority: Priority
+  /** 담당자. null = 담당자 없음 (백로그) */
+  stageId: Id; assigneeId: Id | null; priority: Priority
   start: IsoDate | null; due: IsoDate | null
 }
 
