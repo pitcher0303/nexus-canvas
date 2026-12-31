@@ -19,4 +19,7 @@
 .chip > button:first-child > span:nth-of-type(1) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chip > button:hover { background: #f4f4fe; }
 .chip > button + button { padding: 7px 8px; color: var(--muted); border-left: 1px solid var(--line-2); }
+/* 독의 "모두 닫기": 칩보다 가볍게 */
+.closeAll { display: flex; align-items: center; gap: 4px; align-self: center; border: 1px solid var(--line); background: #fff; color: var(--muted); border-radius: 10px; padding: 6px 10px; font-size: 12px; cursor: pointer; box-shadow: var(--sh-1); }
+.closeAll:hover { color: var(--bad); border-color: #f3c7c7; background: #fff7f7; }
 @keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.97); } }

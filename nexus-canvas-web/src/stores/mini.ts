@@ -17,6 +17,8 @@ interface MiniState {
   minimize: () => void
   activate: (key: string) => void
   close: (key: string) => void
+  /** 독에 최소화해 둔 창을 모두 닫는다 (펼쳐 둔 창은 그대로) */
+  closeMinimized: () => void
   setGeo: (geo: MiniGeo | null) => void
 }
 
@@ -33,6 +35,7 @@ export const useMiniStore = create<MiniState>()(
       minimize: () => set({ active: null }),
       activate: (key) => set((s) => ({ active: s.active === key ? null : key })),
       close: (key) => set((s) => ({ wins: s.wins.filter((w) => w.key !== key), active: s.active === key ? null : s.active })),
+      closeMinimized: () => set((s) => ({ wins: s.wins.filter((w) => w.key === s.active) })),
       setGeo: (geo) => set({ geo }),
     }),
     { name: 'nexus-mini', partialize: (s) => ({ wins: s.wins, geo: s.geo }) },

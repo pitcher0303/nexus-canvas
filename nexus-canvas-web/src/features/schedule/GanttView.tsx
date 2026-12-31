@@ -217,7 +217,7 @@ export function GanttView({ space, nodes, sprints }: { space: Space; nodes: Node
         <Select aria-label="내 담당" value={mine} onChange={(e) => setMine(e.target.value as Mine)}>
           <option value="none">내 담당: 표시 안 함</option><option value="hl">내 담당: 강조</option><option value="only">내 것만 진하게</option>
         </Select>
-        <small className={s.sub}>{days.length}일 · 화면 너비 맞춤</small>
+        <small className={s.sub}>{days.length}일</small>
         <span style={{ flex: 1 }} />
         <Button size="sm" onClick={toggleAll}>{allOpen ? '모두 접기' : '모두 펼치기'}</Button>
         <Button size="sm" variant="primary" icon={Plus} onClick={() => actions.addRoot(undefined, space.id)}>새 루트 노드</Button>

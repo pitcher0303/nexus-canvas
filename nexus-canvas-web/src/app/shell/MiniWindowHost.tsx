@@ -33,7 +33,7 @@ function defaultGeo(peekWidth: number): MiniGeo {
 }
 
 export function MiniWindowHost() {
-  const { wins, active, geo, open, minimize, close, activate, setGeo } = useMiniStore()
+  const { wins, active, geo, open, minimize, close, closeMinimized, activate, setGeo } = useMiniStore()
   const navigate = useNavigate()
   const { pathname, search } = useLocation()
   const inChat = pathname.startsWith('/chat')
@@ -117,6 +117,10 @@ export function MiniWindowHost() {
               </div>
             )
           })}
+          {/* 2개 이상 쌓이면 한 번에 닫기. 독은 오른쪽부터 쌓이므로(row-reverse) 마지막에 두면 맨 왼쪽에 온다 */}
+          {wins.filter((w) => w.key !== active).length > 1 && (
+            <button type="button" className={s.closeAll} onClick={closeMinimized}><X size={13} />모두 닫기</button>
+          )}
         </div>
       )}
     </>
