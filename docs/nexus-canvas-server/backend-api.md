@@ -331,6 +331,15 @@
 
 마감 임박(DUE)·메일은 예약 작업 모듈이 생긴 뒤에 붙인다. 새 알림은 STOMP `notification.created`로도 온다 (4-5).
 
+#### 내 알림 설정 API
+
+`NotificationPreference` = `{ browser, mail, nodeStatus, channelAll, direct, quiet, quietFrom("HH:mm"), quietTo("HH:mm") }`. 방해 금지 시간은 서버 시간대(`Asia/Seoul`) 기준이다.
+
+| 메서드 | 경로 | 요청 | 응답 | 규칙 |
+|---|---|---|---|---|
+| GET | `/api/me/notification-preferences` | | NotificationPreference | 저장된 설정이 없으면 기본값(`browser·mail·nodeStatus·direct: true`, `channelAll·quiet: false`, `22:00~08:00`) |
+| PUT | `/api/me/notification-preferences` | NotificationPreference | NotificationPreference | 통째로 저장. 불리언 항목 누락이나 `HH:mm` 형식 오류는 400. `quietFrom`·`quietTo`가 비어 있으면 기본값(`22:00`·`08:00`) |
+
 ## 10. 실시간 (6단계에서 만든다)
 
 지금은 새 메시지를 받는 경로가 없다. 웹소켓(STOMP)으로 서버가 보내고, 프론트는 받아서 캐시를 고친다. 쓰기는 지금처럼 REST로 하고, 웹소켓은 **알려 주기만** 한다.

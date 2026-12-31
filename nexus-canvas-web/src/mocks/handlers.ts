@@ -6,7 +6,10 @@ import { channels, messages, notifications } from './seed/chat'
 import { activityHandlers, linksOf } from './activity'
 import { chatHandlers } from './chatMutations'
 import { fileHandlers } from './files'
-import { toChannelDto, toFocusDto, toMessageDto, toNodeDto, toNotificationDto, toSpace } from '@/domain/wire'
+import {
+  DEFAULT_NOTIFICATION_PREFERENCES, toChannelDto, toFocusDto, toMessageDto, toNodeDto, toNotificationDto, toSpace,
+  type NotificationPreferencesDto,
+} from '@/domain/wire'
 import { joinOpenSpaces, mutationHandlers, store } from './mutations'
 
 // 화면 확인용 지연 (로딩 상태가 보이도록 아주 짧게)
@@ -18,12 +21,16 @@ const db = {
   get focuses() { return store.focuses },
 }
 
-/** 테스트용: 사용자 태그를 처음으로 */
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/
+let notificationPrefs: NotificationPreferencesDto = { ...DEFAULT_NOTIFICATION_PREFERENCES }
+
+/** 테스트용: 사용자 태그와 알림 설정을 처음으로 */
 const initialTags = new Map(users.map((u) => [u.id, [...(u.tags ?? [])]]))
 const initialUserCount = users.length
 export function resetUsers() {
   users.splice(initialUserCount)   // 테스트에서 가입한 사용자 빼기
   for (const u of users) u.tags = [...(initialTags.get(u.id) ?? [])]
+  notificationPrefs = { ...DEFAULT_NOTIFICATION_PREFERENCES }
 }
 
 export const handlers = [
@@ -65,6 +72,23 @@ export const handlers = [
       me.tags = tags
     }
     return HttpResponse.json(me)
+  }),
+  http.get('/api/me/notification-preferences', async () => {
+    await wait()
+    return HttpResponse.json(notificationPrefs)
+  }),
+  http.put<never, Partial<NotificationPreferencesDto>>('/api/me/notification-preferences', async ({ request }) => {
+    await wait()
+    const b = await request.json()
+    const flags = [b.browser, b.mail, b.nodeStatus, b.channelAll, b.direct, b.quiet]
+    if (flags.some((v) => typeof v !== 'boolean')) return HttpResponse.json({ message: '알림 설정 값이 모두 필요합니다' }, { status: 400 })
+    const quietFrom = b.quietFrom?.trim() || DEFAULT_NOTIFICATION_PREFERENCES.quietFrom
+    const quietTo = b.quietTo?.trim() || DEFAULT_NOTIFICATION_PREFERENCES.quietTo
+    if (!HHMM.test(quietFrom) || !HHMM.test(quietTo)) return HttpResponse.json({ message: '방해 금지 시간은 HH:mm 형식이어야 합니다' }, { status: 400 })
+    notificationPrefs = {
+      browser: b.browser!, mail: b.mail!, nodeStatus: b.nodeStatus!, channelAll: b.channelAll!, direct: b.direct!, quiet: b.quiet!, quietFrom, quietTo,
+    }
+    return HttpResponse.json(notificationPrefs)
   }),
   http.get('/api/users', async () => { await wait(); return HttpResponse.json(db.users) }),
   http.get('/api/spaces', async () => {

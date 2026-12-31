@@ -2,8 +2,9 @@
 import { useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import type { Message, Node, Space, Sprint } from './types'
 import {
-  fromChannel, fromFocus, fromMessage, fromNode, fromNodeFile, fromNotification, fromSpace, fromUser,
-  type ChannelDto, type FocusDto, type MessageDto, type MessagePageDto, type NodeDto, type NodeFileDto, type NotificationDto, type SpaceDto, type UserDto,
+  fromChannel, fromFocus, fromMessage, fromNode, fromNodeFile, fromNotification, fromNotificationPreferences, fromSpace, fromUser,
+  type ChannelDto, type FocusDto, type MessageDto, type MessagePageDto, type NodeDto, type NodeFileDto, type NotificationDto,
+  type NotificationPreferencesDto, type SpaceDto, type UserDto,
 } from './wire'
 
 /** 메시지를 한 번에 읽는 개수 (서버 기본 50, 최대 100) */
@@ -51,6 +52,7 @@ export const qk = {
   messages: (channelId: string) => ['channels', channelId, 'messages'] as const,
   hasOlder: (channelId: string) => ['channels', channelId, 'hasOlder'] as const,
   notifications: ['notifications'] as const,
+  notificationPreferences: ['me', 'notificationPreferences'] as const,
   /** 노드 첨부 파일 / 프로젝트의 노드별 첨부 수 */
   nodeFiles: (nodeId: string) => ['nodeFiles', nodeId] as const,
   fileCounts: (spaceId: string) => ['fileCounts', spaceId] as const,
@@ -136,3 +138,5 @@ export const useNodeFiles = (nodeId: string) =>
 export const useFileCounts = (spaceId: string | undefined) =>
   useQuery({ queryKey: qk.fileCounts(spaceId ?? ''), queryFn: () => api<{ nodeId: string; count: number }[]>(`/spaces/${spaceId}/file-counts`).then((list) => Object.fromEntries(list.map((c) => [c.nodeId, c.count]))), enabled: !!spaceId })
 export const useNotifications = () => useQuery({ queryKey: qk.notifications, queryFn: () => api<NotificationDto[]>('/notifications').then((list) => list.map(fromNotification)) })
+export const useNotificationPreferences = () =>
+  useQuery({ queryKey: qk.notificationPreferences, queryFn: () => api<NotificationPreferencesDto>('/me/notification-preferences').then(fromNotificationPreferences) })

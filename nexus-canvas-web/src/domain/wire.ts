@@ -1,8 +1,8 @@
 // 서버 응답(wire)과 화면 도메인 타입 사이의 변환. 서버와 맞춰야 하는 이름·모양·대소문자는 여기에서만 다룬다.
 // 규칙: 서버 → 화면은 fromXxx, 화면 → 서버(가짜 API 응답, 요청 본문)는 toXxx. 서버 모양은 docs/nexus-canvas-server/backend-api.md
 import type {
-  Activity, Channel, ChannelType, FileRef, Focus, Id, IsoDate, IsoDateTime, Message, Node, NodeFile, Notification, NotificationType, Priority, Space, Stage,
-  SystemMessageType, User,
+  Activity, Channel, ChannelType, FileRef, Focus, Id, IsoDate, IsoDateTime, Message, Node, NodeFile, Notification, NotificationPreferences,
+  NotificationType, Priority, Space, Stage, SystemMessageType, User,
 } from './types'
 
 // ── 사용자 ──────────────────────────────────────────────
@@ -148,6 +148,13 @@ export const fromNotification = (d: NotificationDto): Notification => ({
 export const toNotificationDto = (n: Notification): NotificationDto => ({
   ...n, type: n.type.toUpperCase() as NotificationDto['type'], target: { kind: n.target.kind.toUpperCase() as NotificationDto['target']['kind'], id: n.target.id },
 })
+
+/** 내 알림 설정 응답·요청 모양 (서버 NotificationPreferenceResponse/Request와 같다) */
+export type NotificationPreferencesDto = NotificationPreferences
+export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
+  browser: true, mail: true, nodeStatus: true, channelAll: false, direct: true, quiet: false, quietFrom: '22:00', quietTo: '08:00',
+}
+export const fromNotificationPreferences = (d: NotificationPreferencesDto): NotificationPreferences => ({ ...d })
 
 /** 화면 모델에는 역할이 없다. 첫 멤버를 관리자로 본다 (가짜 API 전용) */
 export const toSpace = (s: Space): SpaceDto => ({

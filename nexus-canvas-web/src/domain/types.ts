@@ -105,3 +105,9 @@ export interface Notification {
   id: Id; type: NotificationType; text: string; at: IsoDateTime; read: boolean
   target: { kind: 'room' | 'thread' | 'node'; id: Id }
 }
+
+/** 내 알림 설정 (`GET/PUT /api/me/notification-preferences`). 방해 금지 시간은 HH:mm(Asia/Seoul) */
+export interface NotificationPreferences {
+  browser: boolean; mail: boolean; nodeStatus: boolean; channelAll: boolean; direct: boolean
+  quiet: boolean; quietFrom: string; quietTo: string
+}
