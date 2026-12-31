@@ -16,6 +16,17 @@ describe('칸반', () => {
     expect(within(col('리뷰')).queryByText('채팅 화면 UI')).not.toBeInTheDocument()
   })
 
+  it('스테이지를 접으면 좁은 띠로 남고 카드가 숨으며, 다시 펼칠 수 있다', async () => {
+    renderRoute('/canvas')
+    const review = await screen.findByRole('region', { name: '리뷰' })
+    expect(await within(review).findByText('채팅 화면 UI')).toBeInTheDocument()
+    await userEvent.click(within(review).getByRole('button', { name: '스테이지 접기' }))
+    const folded = screen.getByRole('region', { name: '리뷰 (접힘)' })
+    expect(within(folded).queryByText('채팅 화면 UI')).not.toBeInTheDocument()
+    await userEvent.click(within(folded).getByRole('button', { name: '스테이지 펼치기' }))
+    expect(within(col('리뷰')).getByText('채팅 화면 UI')).toBeInTheDocument()
+  })
+
   it('담당자·검색 필터와 필터 지우기', async () => {
     renderRoute('/canvas')
     await screen.findByRole('region', { name: '완료' })
