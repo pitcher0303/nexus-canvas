@@ -14,7 +14,12 @@ export interface RowDrop {
   prevId: string | null
   /** 지금 자리와 같다 */
   noop: boolean
+  /** 어떤 이동인지 (화면에서 색·아이콘으로 나눈다) */
+  kind: DropKind
 }
+
+/** order = 같은 상위 안에서 순서만, in = 다른 노드의 하위로, out = 상위 밖으로 */
+export type DropKind = 'order' | 'in' | 'out'
 
 /** 가로로 이만큼(px) 끌 때마다 한 레벨 */
 export const LEVEL_STEP = 24
@@ -43,15 +48,20 @@ export function planRowDrop(rows: RowItem[], nodes: Node[], movedId: string, gap
   let k = s - 1
   while (k >= 0 && rows[k]!.depth > d) k--
   const prevNow = k >= 0 && rows[k]!.depth === d ? rows[k]!.node.id : null
-  const noop = parentId === (rows[s]!.node.parentId ?? null) && prevId === prevNow
-  return { at: g, depth, parentId, prevId, noop }
+  const sameParent = parentId === (rows[s]!.node.parentId ?? null)
+  const noop = sameParent && prevId === prevNow
+  // 같은 상위 = 순서만, 다른 상위로 = 더 깊거나 같은 레벨이면 하위로(in), 더 얕으면 밖으로(out)
+  const kind: DropKind = sameParent ? 'order' : depth < d ? 'out' : 'in'
+  return { at: g, depth, parentId, prevId, noop, kind }
 }
 
-/** 놓으면 어디로 가는지: "NX-101의 하위 · NX-103 다음", "루트 노드 · 맨 앞", "제자리" */
+/** 놓으면 어디로 가는지: "순서 바꾸기 · NX-103 다음", "NX-101의 하위로 · 맨 앞", "밖으로 · 루트 노드, NX-101 다음" */
 export function dropLabel(drop: RowDrop, keyOf: (id: string) => string): string {
   if (drop.noop) return '제자리'
+  const pos = drop.prevId ? `${keyOf(drop.prevId)} 다음` : '맨 앞'
+  if (drop.kind === 'order') return `순서 바꾸기 · ${pos}`
   const where = drop.parentId ? `${keyOf(drop.parentId)}의 하위` : '루트 노드'
-  return `${where} · ${drop.prevId ? `${keyOf(drop.prevId)} 다음` : '맨 앞'}`
+  return drop.kind === 'in' ? `${where}로 · ${pos}` : `밖으로 · ${where}, ${pos}`
 }
 
 export type DropAction = { kind: 'after' | 'before' | 'inside'; targetId: string } | null

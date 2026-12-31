@@ -31,10 +31,18 @@ describe('간트 행 끌기 놓을 자리', () => {
     expect(plan('A2', 2, 0)).toMatchObject({ parentId: null, prevId: 'A' })
   })
 
+  it('같은 상위면 순서, 다른 노드 아래로 가면 하위로, 상위 밖으로 나오면 밖으로', () => {
+    expect(plan('C', 0, 0).kind).toBe('order')
+    expect(plan('C', 3, 1).kind).toBe('in')
+    expect(plan('B1', 2, 1).kind).toBe('in')   // 같은 레벨이지만 상위가 B → A
+    expect(plan('A2', 2, 0).kind).toBe('out')
+  })
+
   it('문장과 서버 요청', () => {
     const key = (id: string) => `NX-${id}`
-    expect(dropLabel(plan('C', 3, 1), key)).toBe('NX-A의 하위 · NX-A2 다음')
-    expect(dropLabel(plan('C', 0, 0), key)).toBe('루트 노드 · 맨 앞')
+    expect(dropLabel(plan('C', 3, 1), key)).toBe('NX-A의 하위로 · NX-A2 다음')
+    expect(dropLabel(plan('C', 0, 0), key)).toBe('순서 바꾸기 · 맨 앞')
+    expect(dropLabel(plan('A2', 2, 0), key)).toBe('밖으로 · 루트 노드, NX-A 다음')
     expect(dropLabel(plan('B', 3, 0), key)).toBe('제자리')
     expect(dropAction(plan('C', 3, 1), 'A1')).toEqual({ kind: 'after', targetId: 'A2' })
     expect(dropAction(plan('C', 0, 0), 'A')).toEqual({ kind: 'before', targetId: 'A' })

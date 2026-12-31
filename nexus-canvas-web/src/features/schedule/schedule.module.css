@@ -14,6 +14,10 @@
 .gantt { display: flex; flex-direction: column; min-height: 0; }
 .grid { position: relative; overflow: auto; max-height: calc(100vh - 210px); background: #fff; border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: var(--sh-1); }
 .headRow { position: sticky; top: 0; z-index: 4; display: flex; width: max-content; min-width: 100%; background: #fff; border-bottom: 1px solid var(--line); }
+.colResize { position: absolute; top: 0; right: -4px; bottom: 0; width: 8px; cursor: col-resize; z-index: 3; touch-action: none; }
+.colResize::after { content: ''; position: absolute; top: 6px; bottom: 6px; left: 3px; width: 2px; border-radius: 1px; background: transparent; transition: background .15s; }
+.colResize:hover::after, :global(body[data-resizing='col']) .colResize::after { background: var(--pri); }
+:global(body[data-resizing='col']) { cursor: col-resize; user-select: none; }
 .leftHead { position: sticky; left: 0; z-index: 2; width: var(--left); flex-shrink: 0; display: flex; align-items: flex-end; gap: 6px; padding: 8px 12px; font-size: 12px; font-weight: 700; color: var(--muted); background: #fff; border-right: 1px solid var(--line); }
 .timeHead { flex-shrink: 0; }
 .band { position: relative; height: 24px; border-bottom: 1px solid var(--line-2); }
@@ -47,16 +51,23 @@
 .left[data-drop-target][data-invalid] { outline-color: var(--bad); background: #fdecec; }
 /* 행 끌기 (rowDrop.ts): 끄는 노드와 하위는 흐리게, 넣을 자리는 들여쓴 선 + 문장, 새 상위 행은 배경 */
 .dragRow { opacity: .4; }
-.left.dropParent, .row:hover .left.dropParent { background-color: var(--pri-soft); box-shadow: inset 4px 0 0 var(--pri); }
+/* 종류별 색: 순서만 = 파랑(점선), 하위로 = 초록, 밖으로 = 주황, 제자리 = 회색. 선·문장·새 상위 행이 같은 색 */
+.drop_order { --dc: #4f6bed; --dc-soft: #eef1fd; }
+.drop_in { --dc: #13915f; --dc-soft: #e6f5ee; }
+.drop_out { --dc: #d0740b; --dc-soft: #fdf1e3; }
+.drop_noop { --dc: #9aa0b4; --dc-soft: #f1f2f6; }
+.left.dropParent, .row:hover .left.dropParent { background-color: var(--dc-soft); box-shadow: inset 4px 0 0 var(--dc), inset 0 0 0 2px var(--dc); }
+.newParentTag { flex: none; padding: 0 6px; border-radius: 999px; background: var(--dc); color: #fff; font-size: 10.5px; font-weight: 700; white-space: nowrap; }
 /* 선이 다음 행에 가려지지 않게 선을 가진 행을 위로 */
 .left.dropHost { z-index: 3; }
-.dropLine { position: absolute; right: 8px; bottom: -2px; height: 3px; border-radius: 2px; background: var(--pri); pointer-events: none; transition: left .08s; }
-.dropLineTop { top: -2px; bottom: auto; }
-.dropLine::before { content: ''; position: absolute; left: -5px; top: -3px; width: 9px; height: 9px; box-sizing: border-box; border: 2px solid var(--pri); border-radius: 50%; background: #fff; }
-.dropLine > b { position: absolute; right: 0; top: 50%; transform: translateY(-50%); padding: 1px 8px; border-radius: 999px; background: var(--pri); color: #fff; font-size: 11px; font-weight: 650; white-space: nowrap; box-shadow: var(--sh-1); }
-.dropNoop { background: #c5c9d8; }
-.dropNoop::before { border-color: #c5c9d8; }
-.dropNoop > b { background: #8a90a6; }
+.dropLine { position: absolute; right: 8px; bottom: -2px; height: 3px; border-radius: 2px; background: var(--dc); pointer-events: none; transition: left .08s; }
+/* 순서만 바꿀 때는 점선: 상위가 바뀌는 끌기(실선)와 색 말고도 모양으로 구분 */
+.drop_order.dropLine, .drop_noop.dropLine { background: repeating-linear-gradient(to right, var(--dc) 0 8px, transparent 8px 12px); }
+/* 맨 위: 머리(sticky)에 가리지 않게 첫 행 안쪽 위에 긋고 문장은 선 아래로 */
+.dropLineTop { top: 1px; bottom: auto; }
+.dropLineTop > b { top: 5px; transform: none; }
+.dropLine::before { content: ''; position: absolute; left: -5px; top: -3px; width: 9px; height: 9px; box-sizing: border-box; border: 2px solid var(--dc); border-radius: 50%; background: #fff; }
+.dropLine > b { position: absolute; right: 0; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px; background: var(--dc); color: #fff; font-size: 11px; font-weight: 650; white-space: nowrap; box-shadow: var(--sh-1); }
 .left > b { font: 700 11.5px var(--mono); color: var(--pri); white-space: nowrap; }
 .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .doneText { color: var(--muted); text-decoration: line-through; }

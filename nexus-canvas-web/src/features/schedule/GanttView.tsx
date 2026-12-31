@@ -1,6 +1,6 @@
 // GanttView (docs/nexus-canvas-web/old/react-spec/08-schedule.md): 왼쪽 트리(끌어서 순서·상위 변경) + 오른쪽 타임라인(스프린트 띠·날짜·막대)
 import { format, parseISO } from 'date-fns'
-import { CalendarPlus, Check, ChevronLeft, ChevronRight, Info, Plus } from 'lucide-react'
+import { ArrowUpDown, CalendarPlus, Check, ChevronLeft, ChevronRight, CornerDownRight, CornerUpLeft, Info, Plus } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as RKeyboardEvent, type MouseEvent, type PointerEvent as RPointerEvent } from 'react'
 import { Button, IconButton } from '@/design/Button'
 import { SegmentedControl } from '@/design/choice'
@@ -30,7 +30,8 @@ import { useBarDrag } from './useBarDrag'
 import { sprintMenuItems } from './useSprintActions'
 import s from './schedule.module.css'
 
-const LEFT = 320
+/** 왼쪽 열(노드 이름) 너비: 기본 · 최소 · 최대 */
+const LEFT = 320, LEFT_MIN = 200, LEFT_MAX = 640
 /** 행 높이 (.row height와 같게) */
 const ROW = 36
 type Mine = 'none' | 'hl' | 'only'
@@ -44,6 +45,26 @@ export function GanttView({ space, nodes, sprints }: { space: Space; nodes: Node
   const [range, setRange] = useViewState<RangeKey>('gantt:range', '6w')
   const [custom, setCustom] = useViewState<[string, string]>('gantt:custom', ['', ''])
   const [mine, setMine] = useViewState<Mine>('gantt:mine', 'none')
+  // 왼쪽 열 너비: 머리 오른쪽 끝을 끌어 바꾸고(끄는 동안은 화면에만), 놓으면 보던 상태로 남긴다. 더블클릭 = 기본값
+  const [leftSaved, setLeftSaved] = useViewState('gantt:left', LEFT)
+  const [leftLive, setLeftLive] = useState<number | null>(null)
+  const leftW = leftLive ?? leftSaved
+  const resizeLeft = (e: RPointerEvent<HTMLElement>) => {
+    if (e.button !== 0) return
+    e.preventDefault()
+    const sx = e.clientX, start = leftW
+    const clamp = (x: number) => Math.max(LEFT_MIN, Math.min(LEFT_MAX, start + x - sx))
+    const move = (ev: PointerEvent) => setLeftLive(clamp(ev.clientX))
+    const up = (ev: PointerEvent) => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      setLeftSaved(clamp(ev.clientX)); setLeftLive(null)
+      delete document.body.dataset.resizing
+    }
+    document.body.dataset.resizing = 'col'
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+  }
   const wrap = useRef<HTMLDivElement>(null)
   useScrollMemory('gantt', wrap)
   const [width, setWidth] = useState(1100)
@@ -91,7 +112,7 @@ export function GanttView({ space, nodes, sprints }: { space: Space; nodes: Node
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   })
-  const dw = dayWidthFor(width - LEFT - 2, days.length)
+  const dw = dayWidthFor(width - leftW - 2, days.length)
   const roots = rootsOf(nodes, space.id)
   const rows: { node: Node; depth: number }[] = []
   const walk = (n: Node, depth: number) => { rows.push({ node: n, depth }); if (expanded[n.id]) for (const k of childrenOf(nodes, n.id)) walk(k, depth + 1) }
@@ -198,9 +219,12 @@ export function GanttView({ space, nodes, sprints }: { space: Space; nodes: Node
         <Button size="sm" onClick={toggleAll}>{allOpen ? '모두 접기' : '모두 펼치기'}</Button>
         <Button size="sm" variant="primary" icon={Plus} onClick={() => actions.addRoot(undefined, space.id)}>새 루트 노드</Button>
       </div>
-      <div ref={wrap} className={s.grid} style={{ '--dw': `${dw}px`, '--left': `${LEFT}px` } as CSSProperties}>
+      <div ref={wrap} className={s.grid} style={{ '--dw': `${dw}px`, '--left': `${leftW}px` } as CSSProperties}>
         <div className={s.headRow}>
-          <div className={s.leftHead}>노드 <small>{nodes.length}개</small></div>
+          <div className={s.leftHead}>노드 <small>{nodes.length}개</small>
+            <span className={s.colResize} role="separator" aria-orientation="vertical" aria-label="노드 열 너비" data-hint="열 너비|끌어서 바꾸기 · 더블클릭 = 기본 너비"
+              onPointerDown={resizeLeft} onDoubleClick={() => setLeftSaved(LEFT)} />
+          </div>
           <div className={s.timeHead} style={{ width: tl }}>
             <div className={s.band}>
               {sprints.filter((sp) => sp.end >= from && sp.start <= to).map((sp) => {
@@ -225,16 +249,18 @@ export function GanttView({ space, nodes, sprints }: { space: Space; nodes: Node
             </div>
           </div>
         </div>
-        <div ref={body} className={s.body} style={{ width: LEFT + tl }}>
-          {today >= from && today <= to && <div className={s.todayLine} style={{ left: LEFT + x(today) + dw / 2 }} />}
+        <div ref={body} className={s.body} style={{ width: leftW + tl }}>
+          {today >= from && today <= to && <div className={s.todayLine} style={{ left: leftW + x(today) + dw / 2 }} />}
           {groups.map((g) => (
-            <div key={g.id} className={s.group} style={{ top: g.top, height: g.height, left: LEFT + g.left, width: g.width, '--fam': g.color } as CSSProperties} aria-hidden="true">
+            <div key={g.id} className={s.group} style={{ top: g.top, height: g.height, left: leftW + g.left, width: g.width, '--fam': g.color } as CSSProperties} aria-hidden="true">
               <span>{g.label}</span>
             </div>
           ))}
           {rows.map(({ node, depth }, i) => {
             // 끌어 놓을 자리 선: 바로 위 행의 아래쪽에 (맨 위면 첫 행의 위쪽에) 붙인다
             const lineHere = drop && (drop.at > 0 ? i === drop.at - 1 : i === 0)
+            // 상위가 바뀌는 끌기면 새 상위 행을 같은 색으로 칠하고 "새 상위" 표시 (순서만 바꿀 때는 칠하지 않는다)
+            const newParent = !!drop && !drop.noop && drop.kind !== 'order' && drop.parentId === node.id
             const kids = childrenOf(nodes, node.id)
             const root = rootOf(nodes, node.id)
             const mineRow = node.assigneeId === me?.id
@@ -242,12 +268,15 @@ export function GanttView({ space, nodes, sprints }: { space: Space; nodes: Node
             const user = userById(users, node.assigneeId)
             return (
               <div key={node.id} className={cx(s.row, mine !== 'none' && mineRow && s.mine, mine === 'only' && !mineRow && s.faded, dragIds?.has(node.id) && s.dragRow)}>
-                <NodeTarget nodeId={node.id} context="ganttRow" className={cx(s.left, drop && !drop.noop && drop.parentId === node.id && s.dropParent, lineHere && s.dropHost)}
+                <NodeTarget nodeId={node.id} context="ganttRow" className={cx(s.left, newParent && s.dropParent, newParent && drop && s[`drop_${drop.kind}`], lineHere && s.dropHost)}
                   style={{ paddingLeft: 8 + depth * 16, '--fam': familyColor(roots, root?.id) } as CSSProperties}
                   extra={{ 'data-grow': node.id, onPointerDown: (e: RPointerEvent<HTMLElement>) => { dragX.current = e.clientX; rowDrag(e, node.id) }, onKeyDown: (e: RKeyboardEvent<HTMLElement>) => rowKey(e, node) }}>
                   {lineHere && drop && (
-                    <span className={cx(s.dropLine, drop.at === 0 && s.dropLineTop, drop.noop && s.dropNoop)} style={{ left: 8 + drop.depth * 16 + 20 }} aria-hidden="true">
-                      <b>{dropLabel(drop, keyOf)}</b>
+                    <span className={cx(s.dropLine, s[`drop_${drop.noop ? 'noop' : drop.kind}`], drop.at === 0 && s.dropLineTop)} style={{ left: 8 + drop.depth * 16 + 20 }} aria-hidden="true">
+                      <b>
+                        {drop.kind === 'order' ? <ArrowUpDown size={12} strokeWidth={2.5} /> : drop.kind === 'in' ? <CornerDownRight size={12} strokeWidth={2.5} /> : <CornerUpLeft size={12} strokeWidth={2.5} />}
+                        {dropLabel(drop, keyOf)}
+                      </b>
                     </span>
                   )}
                   {kids.length
@@ -256,6 +285,7 @@ export function GanttView({ space, nodes, sprints }: { space: Space; nodes: Node
                     : <span className={s.togSpace} />}
                   <i className={s.stDot} style={{ background: statusColor(space, node.stageId) }} />
                   <b>{node.key}</b><span className={cx(s.title, isDone(space, node) && s.doneText)}>{node.title}</span>
+                  {newParent && <span className={s.newParentTag}>새 상위</span>}
                   {mine !== 'none' && mineRow && <span className={s.meTag}>나</span>}
                   <ThreadMark nodeId={node.id} />
                   <PresenceLabel nodeId={node.id} compact />
