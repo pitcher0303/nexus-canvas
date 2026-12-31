@@ -30,7 +30,7 @@ export function LoginPage() {
     finally { setBusy(false) }
   }
   return (
-    <AuthLayout title="로그인" lead="사내 계정으로 로그인하세요" onSubmit={submit}>
+    <AuthLayout title="로그인" lead="아이디나 외부 계정으로 로그인하세요" onSubmit={submit}>
       <label>아이디<TextInput autoComplete="username" value={id} onChange={(e) => setId(e.target.value)} /></label>
       <label>비밀번호<input className={s.pw} type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} /></label>
       {err && <p role="alert" className={s.err}>{err}</p>}

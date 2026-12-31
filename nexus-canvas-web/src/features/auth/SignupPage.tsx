@@ -26,7 +26,7 @@ export function SignupPage() {
     finally { setBusy(false) }
   }
   return (
-    <AuthLayout title="가입하기" lead="사내 계정을 만듭니다. 가입하면 바로 로그인돼요" onSubmit={submit}>
+    <AuthLayout title="가입하기" lead="새 계정을 만듭니다. 가입하면 바로 로그인돼요" onSubmit={submit}>
       <AccountFields value={a} onChange={setA} confirm={confirm} onConfirm={setConfirm} />
       {err && <p role="alert" className={s.err}>{err}</p>}
       <Button type="submit" variant="primary" size="lg" loading={busy}>가입하기</Button>

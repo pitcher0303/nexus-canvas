@@ -13,7 +13,7 @@ const usePrefs = create<Prefs & { set: (p: Partial<Prefs>) => void }>()(persist(
 
 const ROWS: [keyof Prefs, string, string][] = [
   ['browser', '브라우저 알림', '탭이 열려 있을 때 화면 밖에서도 알려 줍니다'],
-  ['mail', '중요 알림 메일', '멘션·할당·마감은 사내 메일로도 보냅니다'],
+  ['mail', '중요 알림 메일', '멘션·할당·마감은 메일로도 보냅니다'],
   ['nodeStatus', '노드 상태 변경', '내가 맡거나 참여한 노드의 상태가 바뀌면'],
   ['channelAll', '채널 모든 메시지', '꺼 두면 멘션과 스레드 답글만 알립니다'],
   ['direct', '1:1 · 그룹 대화', '개인 대화의 새 메시지'],

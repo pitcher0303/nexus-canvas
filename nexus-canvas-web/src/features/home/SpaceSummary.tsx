@@ -48,7 +48,7 @@ export function SpaceSummary({ space: p }: { space: Space }) {
   return (
     <div className={s.sum} style={{ '--pc': color } as CSSProperties}>
       <div className={s.greet}>
-        <h1>안녕하세요, {me?.name ?? ''}님 👋</h1>
+        <h1>안녕하세요, {me?.name ?? ''}님</h1>
         <span>{new Date().toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' })}</span>
       </div>
       <div className={s.hero}>
