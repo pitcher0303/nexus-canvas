@@ -59,19 +59,19 @@ export function KanbanPage() {
   const onDrop = (id: string, stageId: string, lane: string) => {
     const n = nodes.find((x) => x.id === id)
     if (!n) return
-    if (n.stageId !== stageId) {
-      void actions.setStage(id, stageId)
-      // 루트 노드만 보기: 하위 노드는 스테이지가 바뀌어도 루트 카드 안에 그대로 있어서 옮겨진 것처럼 안 보인다.
-      // 카드 안 줄에 바뀐 스테이지가 보이고, 전체 노드 보기로 바로 가서 확인할 수 있게 알려 준다
-      const root = n.parentId ? rootOf(nodes, n.id) : null
-      if (mode === 'root' && root) {
-        toast(`${n.key}은(는) 하위 노드라 ${root.key} 카드 안에 그대로 보여요`, {
-          action: { label: '전체 노드로 보기', run: () => { setMode('all'); window.setTimeout(() => scrollToCard(id), 80) } },
-        })
-      }
+    const stageChanged = n.stageId !== stageId
+    if (stageChanged) void actions.setStage(id, stageId)
+    let assigneeChanged = false
+    if (groupBy === 'assignee' && lane === NO_ASSIGNEE) { if (n.assigneeId) { assigneeChanged = true; void actions.update(id, { assigneeId: null }) } }
+    else if (groupBy === 'assignee' && lane && lane !== n.assigneeId) { assigneeChanged = true; void actions.update(id, { assigneeId: lane }) }
+    // 루트 노드만 보기: 하위 노드는 스테이지·담당자가 바뀌어도 루트 카드 안(루트의 컬럼·줄)에 그대로 있어서
+    // 옮겨진 것처럼 안 보인다. 카드 안 줄에 바뀐 값이 보이고, 전체 노드 보기로 바로 가서 확인할 수 있게 알려 준다
+    const root = n.parentId ? rootOf(nodes, n.id) : null
+    if (mode === 'root' && root && (stageChanged || assigneeChanged)) {
+      toast(`${n.key}은(는) 하위 노드라 ${root.key} 카드 안에 그대로 보여요`, {
+        action: { label: '전체 노드로 보기', run: () => { setMode('all'); window.setTimeout(() => scrollToCard(id), 80) } },
+      })
     }
-    if (groupBy === 'assignee' && lane === NO_ASSIGNEE) { if (n.assigneeId) void actions.update(id, { assigneeId: null }) }
-    else if (groupBy === 'assignee' && lane && lane !== n.assigneeId) void actions.update(id, { assigneeId: lane })
   }
 
   return (

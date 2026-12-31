@@ -88,6 +88,7 @@ export function NodeCard({ node, space, nodes, roots, mode, highlight, onDragSta
 /** 루트 노드만 보기에서 펼친 하위 트리. 행마다 NodeTarget(subRow), 끌기 가능 */
 function SubRows({ parentId, nodes, space, onDragStart, depth }: { parentId: string; nodes: Node[]; space: Space; onDragStart: NodeCardProps['onDragStart']; depth: number }) {
   const st = (n: Node) => space.stages.find((x) => x.id === n.stageId)
+  const users = useUsers().data ?? []
   return (
     <div className={s.subs}>
       {childrenOf(nodes, parentId).map((k) => (
@@ -98,6 +99,8 @@ function SubRows({ parentId, nodes, space, onDragStart, depth }: { parentId: str
             <b>{k.key}</b><span className={s.subTitle}>{k.title}</span>
             {/* 하위는 루트 카드 안에 있어 컬럼으로 스테이지를 알 수 없다. 이름을 글자로 보인다 */}
             <span className={s.subStage} style={{ '--c': statusColor(space, k.stageId) } as CSSProperties}>{st(k)?.name}</span>
+            {/* 담당자별로 묶어 볼 때도 하위는 루트의 줄에 있으니 담당자를 아바타로 보인다 */}
+            {users.length > 0 && k.assigneeId && <Avatar user={userById(users, k.assigneeId)} size={16} />}
           </NodeTarget>
           {childrenOf(nodes, k.id).length > 0 && <SubRows parentId={k.id} nodes={nodes} space={space} onDragStart={onDragStart} depth={depth + 1} />}
         </div>
