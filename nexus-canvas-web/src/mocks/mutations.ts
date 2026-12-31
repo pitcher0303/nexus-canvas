@@ -8,7 +8,7 @@ import type { Node, Sprint, Focus, SpaceRole } from '@/domain/types'
 import { toChanges, toFocusDto, toNodeDto, toSpace } from '@/domain/wire'
 import { logActivity } from './activity'
 import { iso, ME, spaces, sprints, today, users } from './seed/base'
-import { channels } from './seed/chat'
+import { channels, messages } from './seed/chat'
 import { nodes as seedNodes, focuses as seedTodos } from './seed/nodes'
 
 const wait = () => delay(60)
@@ -73,6 +73,13 @@ export const mutationHandlers = [
     if (!p || !rest.title?.trim()) return bad('제목과 스페이스가 필요합니다')
     const res = createNode(store.nodes, p, { ...rest, spaceId: p.id, parentId: rest.parentId ?? null, ...(nearId ? { near: { id: nearId, after: nearAfter !== false } } : {}) })
     save(res.updated)
+    // 서버처럼: 메시지로 만든 노드면 그 방에 시스템 메시지
+    const origin = rest.originMessageId ? messages.find((m) => m.id === rest.originMessageId) : undefined
+    if (origin) {
+      const quote = origin.text.replace(/([@#])\[([^\]]*)\]\([^)]*\)/g, '$1$2').replace(/\s+/g, ' ').trim().slice(0, 30) || '파일'
+      messages.push({ id: `sys-${Date.now()}`, channelId: origin.channelId, userId: 'system', at: new Date().toISOString(), files: [], replyTo: null, readBy: 0,
+        text: `${users.find((u) => u.id === ME)?.name ?? ''}님이 '${quote}' 메시지로 #[${res.created.key}](${res.created.id}) 노드를 만들었습니다` })
+    }
     return HttpResponse.json(toChanges({ ...res, created: [res.created] }), { status: 201 })
   }),
   http.post<{ id: string }, { targetId: string; after?: boolean; inside?: boolean }>('/api/nodes/:id/move', async ({ params, request }) => {

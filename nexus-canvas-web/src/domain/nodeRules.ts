@@ -112,6 +112,8 @@ export interface NewNodeInput {
   parentId: string | null
   /** 형제 사이에 넣을 때 기준 노드. 없으면 맨 뒤 */
   near?: { id: string; after: boolean }
+  /** 이 메시지로 만든 노드 (서버로만 보낸다. 규칙 계산에는 쓰지 않는다) */
+  originMessageId?: string
 }
 
 export interface CreateResult { created: Node; updated: Node[]; reopened: Node[] }

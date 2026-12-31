@@ -78,7 +78,7 @@ class NodeCommandServiceTest {
 
     private NodeCommandService.CreateNode createCommand() {
         return new NodeCommandService.CreateNode(space.getId(), null, "첫 노드", "", member, null,
-                null, null, null, true);
+                null, null, null, true, null);
     }
 
     @Test

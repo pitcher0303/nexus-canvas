@@ -5,6 +5,7 @@ import com.nexus.canvas.application.work.NodeCommandService.CreateNode;
 import com.nexus.canvas.application.work.NodeCommandService.UpdateNode;
 import com.nexus.canvas.application.work.NodeQueryService;
 import com.nexus.canvas.domain.identity.UserId;
+import com.nexus.canvas.domain.messaging.MessageId;
 import com.nexus.canvas.domain.space.SpaceId;
 import com.nexus.canvas.domain.space.StageId;
 import com.nexus.canvas.domain.work.NodeId;
@@ -68,7 +69,9 @@ public class NodeController {
                 request.assigneeId() == null || request.assigneeId().isBlank() ? null : new UserId(request.assigneeId()),
                 NodeDtos.priority(request.priority()), request.start(), request.due(),
                 request.nearId() == null ? null : new NodeId(request.nearId()),
-                !Boolean.FALSE.equals(request.nearAfter()))));
+                !Boolean.FALSE.equals(request.nearAfter()),
+                request.originMessageId() == null || request.originMessageId().isBlank()
+                        ? null : new MessageId(request.originMessageId()))));
     }
 
     @GetMapping("/nodes/{id}")

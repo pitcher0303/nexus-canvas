@@ -12,6 +12,8 @@ export interface NodeCreateRequest {
   wrapId?: string
   start?: IsoDate
   spaceId?: string
+  /** 이 메시지로 만드는 노드 (채팅 "이 메시지로 노드 만들기"). 서버가 그 방에 "… 메시지로 NX-11 노드를 만들었습니다"를 남긴다 */
+  originMessageId?: string
   onCreated?: (nodeId: string) => void
 }
 export interface TodoAddRequest { title?: string; nodeIds?: string[]; date?: IsoDate }

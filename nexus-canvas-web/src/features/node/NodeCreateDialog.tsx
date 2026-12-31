@@ -42,6 +42,7 @@ export function NodeCreateDialog({ req, onClose }: { req: NodeCreateRequest; onC
     const created = await actions.create({
       spaceId: space.id, title, desc, assigneeId: assignee, parentId,
       near: req.near, start: req.start ?? undefined, due: req.start ?? undefined,
+      ...(req.originMessageId ? { originMessageId: req.originMessageId } : {}),
     }, req.wrapId)
     setBusy(false)
     if (!created) return

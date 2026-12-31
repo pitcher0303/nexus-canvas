@@ -127,7 +127,7 @@
 |---|---|---|---|---|
 | GET | `/api/spaces/:sid/nodes` | | NodeResponse[] | 삭제되지 않은 노드 전부. 트리는 `parentId`로 묶고 `rank`(문자열 사전순)로 정렬해 만든다 |
 | GET | `/api/spaces/:sid/nodes/deleted` | | NodeResponse[] | 삭제된 노드(되살리기 화면) |
-| POST | `/api/spaces/:sid/nodes` | `{ parentId?, title, desc?, assigneeId?, priority?, start?, due?, nearId?, nearAfter? }` | NodeChangesResponse (201) | 첫 스테이지에서 시작. `assigneeId`가 없으면 담당자 없음. `nearId`가 있으면 그 앞(`nearAfter:false`)·뒤(기본)에 넣는다. 기간을 안 주면 기준 노드(near 또는 상위) 것을 물려받는다 |
+| POST | `/api/spaces/:sid/nodes` | `{ parentId?, title, desc?, assigneeId?, priority?, start?, due?, nearId?, nearAfter?, originMessageId? }` | NodeChangesResponse (201) | 첫 스테이지에서 시작. `assigneeId`가 없으면 담당자 없음. `originMessageId`(채팅 "이 메시지로 노드 만들기")가 있으면 노드에 기억하고, 만든 사람이 그 방 멤버면 그 방에 시스템 메시지 `{이름}님이 '{원글 앞 30자}' 메시지로 #[NX-11](id) 노드를 만들었습니다`를 남긴다. `nearId`가 있으면 그 앞(`nearAfter:false`)·뒤(기본)에 넣는다. 기간을 안 주면 기준 노드(near 또는 상위) 것을 물려받는다 |
 | GET | `/api/nodes/:id` | | NodeResponse | |
 | PATCH | `/api/nodes/:id` | `{ title?, desc?, assigneeId?, priority?, stageId? }` | NodeChangesResponse | 보낸 것만 바꾼다(null은 바꾸지 않음). 담당자는 스페이스 멤버여야 한다(400). `assigneeId: ""`이면 담당자를 비운다 |
 | PUT | `/api/nodes/:id/period` | `{ start, due, withChildren? }` | NodeChangesResponse | `withChildren`이면 시작일이 움직인 날 수만큼 하위 전체도 옮긴다 |
@@ -171,7 +171,7 @@
 | POST | `/api/channels` | `{ type, name?, memberIds?, spaceId? }` | `{ channel, created }` (새로 만들면 201, 이미 있으면 200) | `SELF`(나와의 대화)·`DM`(`memberIds`에 상대 한 명)은 같은 방이 하나만 있어서 이미 있으면 그 방을 돌려주고 내 숨김을 푼다. `GROUP`은 `name`과 나 말고 한 명 이상. `CHANNEL`은 `spaceId`·`name`과 그 스페이스 멤버 중 고른 사람(아니면 400). 나는 항상 멤버로 들어가고 "들어왔습니다"는 남기지 않는다. `THREAD`는 400 |
 | PATCH | `/api/channels/:id` | `{ name?, muted?, hidden? }` | ChannelResponse | `name`은 GROUP·CHANNEL만(아니면 400, 빈 값이면 안 바꿈). `muted`·`hidden`은 나만의 값 |
 | PUT | `/api/channels/:id/members` | `{ memberIds }` | ChannelResponse, 나를 뺀 목록이면 **204** | SELF·DM·스페이스를 따라가는 방은 400. 들어온/나간 사람은 시스템 메시지로 남는다. 스페이스 채널은 스페이스 멤버만 |
-| POST | `/api/channels/:id/read` | | ChannelResponse | 내 unread = 0, 읽음 위치 = 지금 |
+| POST | `/api/channels/:id/read` | | ChannelResponse | 내 unread = 0, 읽음 위치 = 지금. 이 방(스레드면 그 노드)을 가리키는 내 안 읽은 알림도 읽음으로 바꾼다 |
 | POST | `/api/channels/:id/closed` | `{ closed }` | ChannelResponse | 스레드만(아니면 400). 시스템 메시지가 남는다 |
 | POST | `/api/threads/:nodeId` | | `{ channel, created }` (새로 만들면 201) | 노드 스레드를 찾고 없으면 만든다. **스레드는 이 요청으로만 생긴다.** 멤버 = 스페이스 멤버 전체, 열린 채로 시작 |
 | GET | `/api/channels/:id/messages?before=&size=` | | `{ messages, hasNext }` | 최신부터 `size`개(기본 50, 최대 100), **오래된 순**. `before`는 메시지 ID이고 그보다 오래된 것만. `hasNext`가 true면 그 쪽 첫 메시지 ID를 `before`로 다음 쪽을 읽는다 |

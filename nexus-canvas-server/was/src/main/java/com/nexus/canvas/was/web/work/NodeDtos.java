@@ -22,8 +22,10 @@ public final class NodeDtos {
 
     /// `nearId`가 있으면 그 노드의 앞(`nearAfter` false)·뒤(true, 기본)에 넣고, 없으면 같은 상위의 맨 뒤에 넣는다.
     /// `parentId`가 없으면 루트 노드다. 기간을 안 주면 기준 노드(near 또는 상위)의 기간을 물려받는다.
+    /// `originMessageId`: 이 메시지로 만든 노드 (채팅 "이 메시지로 노드 만들기"). 그 방에 시스템 메시지가 남는다.
     public record CreateNodeRequest(String parentId, String title, String desc, String assigneeId, String priority,
-                                    LocalDate start, LocalDate due, String nearId, Boolean nearAfter) {
+                                    LocalDate start, LocalDate due, String nearId, Boolean nearAfter,
+                                    String originMessageId) {
     }
 
     /// 보낸 필드만 바꾼다 (null은 바꾸지 않음). `assigneeId`가 빈 문자열(`""`)이면 담당자를 비운다.

@@ -2,12 +2,13 @@
 // room을 주면(채팅 화면) hover 동작 · 우클릭 메뉴 · 답장 원글 · 노드 스레드 링크가 붙는다
 import { format, parseISO } from 'date-fns'
 import { Copy, Ellipsis, ExternalLink, Forward, Link2, ListPlus, Maximize2, MessagesSquare, Reply, SquarePlus, Trash2 } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, type MouseEvent } from 'react'
 import { Avatar } from '@/design/display'
 import { tagText } from '@/design/userTags'
 import { cx } from '@/design/cx'
 import { toast } from '@/design/toast'
-import { useAllNodes, useChannels, useHasOlder, useMe, useUsers } from '@/domain/api'
+import { qk, useAllNodes, useChannels, useHasOlder, useMe, useUsers } from '@/domain/api'
 import { useChatActions } from '@/domain/chat'
 import { nodeIdsInText } from '@/domain/todoRules'
 import type { Message } from '@/domain/types'
@@ -50,6 +51,7 @@ export function MessageList({ messages, compact, room }: { messages: Message[]; 
   const nodeKeyOf = (id: string) => allNodes.find((n) => n.id === id)?.key ?? id   // 화면에는 번호(NX-104)
   const todo = useTodoActions()
   const chat = useChatActions()
+  const qc = useQueryClient()
   const end = useRef<HTMLDivElement>(null)
   const box = useRef<HTMLDivElement>(null)
   // 맨 아래 메시지가 바뀔 때만 아래로 (이전 메시지를 앞에 붙일 때는 보던 자리를 지킨다)
@@ -72,7 +74,12 @@ export function MessageList({ messages, compact, room }: { messages: Message[]; 
     x: e.clientX, y: e.clientY + 6, title: nodeKeyOf(id),
     items: [{ icon: MessagesSquare, label: '스레드 열기', run: () => nodes.openThread(id) }, { icon: ExternalLink, label: '노드 상세', run: () => nodes.open(id) }],
   })
-  const makeNode = (m: Message) => openDialog('nodeCreate', { title: mdPlain(m.text, 60), desc: `> ${m.text.replace(/\n/g, '\n> ')}`, spaceId: room?.spaceId ?? undefined })
+  // 만들고 나면 서버가 이 방에 "… 메시지로 NX-11 노드를 만들었습니다" 시스템 메시지를 남긴다 (originMessageId)
+  // 실시간으로도 오지만, 만든 뒤 이 방 메시지를 다시 받아 시스템 메시지를 바로 보인다
+  const makeNode = (m: Message) => openDialog('nodeCreate', {
+    title: mdPlain(m.text, 60), desc: `> ${m.text.replace(/\n/g, '\n> ')}`, spaceId: room?.spaceId ?? undefined, originMessageId: m.id,
+    onCreated: () => void qc.invalidateQueries({ queryKey: qk.messages(m.channelId) }),
+  })
   const addTodo = (m: Message) => todo.openQuickAdd({ title: mdPlain(m.text, 60), nodeIds: nodeIdsInText(m.text) })
   const menuFor = (m: Message): MenuItem[] => [
     { icon: Reply, label: '답장', run: () => room?.onReply(m) },
@@ -91,7 +98,8 @@ export function MessageList({ messages, compact, room }: { messages: Message[]; 
     <div ref={box} className={cx(s.list, compact && s.compact)}>
       {channelId && hasOlder && <button type="button" className={s.older} onClick={() => void chat.loadOlder(channelId)}>이전 메시지 더 보기</button>}
       {messages.map((m, i) => {
-        if (m.userId === 'system') return <div key={m.id} className={s.system}>{m.text}</div>
+        // 시스템 메시지도 노드 언급(#[NX-11](id))은 눌러 볼 수 있게 그린다 (메시지로 노드를 만들었을 때 등)
+        if (m.userId === 'system') return <div key={m.id} className={s.system}>{m.text.includes('#[') ? <Markdown source={m.text} onNodeClick={onNode} className={s.systemMd} /> : m.text}</div>
         if (m.deleted) return <div key={m.id} className={s.system} data-message={m.id}>삭제된 메시지입니다</div>
         const prev = messages[i - 1]
         const grouped = !!prev && prev.userId === m.userId && minute(prev.at) === minute(m.at) && !m.replyTo
