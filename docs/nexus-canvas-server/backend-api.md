@@ -1,44 +1,45 @@
-# Nexus Canvas 백엔드 API (프론트 가짜 API 기준)
+# Nexus Canvas 백엔드 API
 
-프론트(`../../nexus-canvas-web`)는 지금 MSW 가짜 API로 동작한다. 이 문서는 그 가짜 API가 받는 요청과 돌려주는 응답을 정리한 것이다. Spring이 같은 경로를 같은 모양으로 응답하면 프론트는 MSW만 끄고 그대로 붙는다.
+웹앱(`../../nexus-canvas-web`)의 API 클라이언트(`domain/wire.ts`)·가짜 API(MSW)·Spring Boot 서버(`../../nexus-canvas-server/was`)가 모두 아래 **서버 API 모양**으로 맞춰져 있다. 전체 컨트롤러와 DTO에는 OpenAPI(SpringDoc Scalar) 설명도 붙어 있다.
 
-- 기준 코드: `src/mocks/handlers.ts`(조회), `mutations.ts`(노드·Todo·프로젝트·스프린트 쓰기), `chatMutations.ts`(채팅), `activity.ts`(노드 활동·메시지 연결), `files.ts`(파일·노드 첨부)
-- 이름: 화면에서는 프로젝트를 **스페이스**, 칸반을 **캔버스**, 칸반 컬럼(Status)을 **스테이지**, 대표 노드를 **루트 노드**라고 부른다. API 경로와 타입 이름은 아직 `projects`·`Project`·`statuses`를 쓴다 (서버 도메인 이름은 `domain-model.md`)
-- 프론트 구조는 `../frontend/project-structure.md`
-- 타입 기준: `src/domain/types.ts`
-- 규칙 기준: `src/domain/nodeRules.ts`, `src/domain/todoRules.ts` (순수 함수. Java로 옮길 대상)
+- 웹 기준 코드: `src/domain/types.ts`, `src/domain/wire.ts`, `src/domain/api.ts`, `src/mocks/`(MSW)
+- 이름: 화면·서버·웹 핵심 타입과 API 경로 모두 **스페이스(`Space`, `/api/spaces`)**, **스테이지(`Stage`)**, **포커스(`Focus`, `/api/focuses`)**, **루트 노드**로 통일되었다 (상세 도메인 설계는 `domain-model.md`).
+- 프론트 구조는 `../nexus-canvas-web/project-structure.md`
+- 규칙 기준: `src/domain/nodeRules.ts`, `src/domain/rankKey.ts`, `src/domain/todoRules.ts` (서버 `NodeGraph`·`RankKey`·`FocusFactory`로 이식됨)
+
+> 아래 3-1, 4-1~4-5, 8-1, 9-1이 **현재 서버와 웹이 실제로 쓰는 API**다. 3, 4, 5~9장의 옛 경로 표(`/projects`, `/todos` 등)는 초기 MSW 설계 참고용으로 남겨 둔 것이며, 실제 호출·MSW 핸들러는 서버 API 경로를 쓴다.
 
 ## 1. 공통
 
 | 항목 | 내용 |
 |---|---|
 | 기본 경로 | `/api` (프론트 `api()`·`send()`가 앞에 붙인다) |
-| 형식 | 요청·응답 모두 JSON. 응답은 도메인 타입 그대로 (감싸는 `data` 없음) |
-| 날짜 | 날짜 `IsoDate` = `2025-03-14`, 시각 `IsoDateTime` = `2025-03-14T09:12:00+09:00` |
+| 형식 | 요청·응답 모두 JSON. 응답은 DTO 그대로 (감싸는 `data` 없음) |
+| 날짜 | 날짜 `IsoDate` = `2025-03-14`, 시각 `IsoDateTime` = `2025-03-14T09:12:00+09:00` (서버는 UTC `Instant`) |
 | 오류 | `{ "message": "사람이 읽을 문장" }` + 상태 코드. 프론트는 message를 토스트로 보여 준다 |
-| 상태 코드 | 200 성공, 201 만듦, 204 지움(본문 없음), 400 입력 오류, 401 로그인 필요, 403 권한 없음, 404 없음, 409 충돌(중복 키·종료된 스레드) |
-| 로그인 사용자 | 가짜 API는 `ME`(u1) 고정. 실제 서버는 세션/토큰에서 사용자를 정한다. 아래 "내" = 로그인 사용자 |
+| 상태 코드 | 200 성공, 201 만듦, 204 지움(본문 없음), 400 입력 오류, 401 로그인 필요, 403 권한 없음, 404 없음, 409 충돌(중복 키·종료된 스레드·잠금 대기 초과), 413 파일 크기 초과(100MB) |
+| 로그인 사용자 | 서버 세션 쿠키(`!local` Redis 세션)로 사용자를 정한다. `local` 프로파일은 `X-User-Id` 헤더도 허용. 가짜 API(MSW)는 `ME`(u1) 고정. 아래 "내" = 로그인 사용자 |
 
 ### ID 규칙
-- 노드: `{프로젝트 키}-{번호}` (예: `NX-104`). 번호는 프로젝트 안에서 가장 큰 번호 + 1 (`nextNodeId`)
-- 노드 스레드 채널: `th-{노드 ID}` (예: `th-NX-104`). 노드 하나당 스레드 하나
-- 그 밖의 ID는 서버가 정하는 문자열이면 된다 (프론트는 형식을 가정하지 않는다)
+- 노드: 내부 ID(`id`, UUID 등 바뀌지 않는 문자열)와 표시 키(`key`, `{스페이스 키}-{번호}` 예: `NX-104`)를 나눈다. API·주소·참조는 내부 ID를 쓰고 화면에는 `key`를 보인다.
+- 노드 스레드 채널: 다른 방과 같은 내부 ID(`ChannelId`)를 쓰고, `nodeId`로 노드에 연결한다.
+- 그 밖의 ID는 서버가 정하는 문자열이면 된다 (프론트는 형식을 가정하지 않는다).
 
-## 2. 타입 요약 (`domain/types.ts`)
+## 2. 타입 요약 (웹 `domain/types.ts` 기준)
 
 | 타입 | 필드 |
 |---|---|
-| User | id, loginId, name, role(`admin`/`user`), color(아바타 색), online?, tags?[string](`#` 없이 저장. 최대 10개, 각 20자. 다른 화면에는 3개까지 보이고 나머지는 +N) |
-| Project | id, key(영문 대문자 2~5), name, desc(마크다운), members[userId], pinned, statuses[Status] |
-| Status | id, name, done?(완료 스테이지. 프로젝트에 하나 이상, 여러 개 가능), color?(스테이지 색. `domain/statusColors.ts`의 10가지 중 하나. 없으면 순서에 따른 기본색. 목록 밖 값은 서버가 버린다) |
-| Node | id, projectId, title, desc(마크다운), parentId(null = 루트 노드), order(형제 순서), statusId, assigneeId, priority(`high`/`mid`/`low`), start/due(IsoDate 또는 null) |
-| Sprint | id, projectId, name, start, end |
-| Todo | id, ownerId, title, date, end(null = 하루), done, nodeIds[], memo?(마크다운), checklist?[{id, text, done}] |
-| Channel | id, type(`self`/`dm`/`group`/`channel`/`thread`), projectId(개인 대화는 null), name, members[], nodeId?(스레드), closed?(스레드 종료), unread(내 안 읽은 수), muted, hidden |
-| Message | id, channelId, userId(또는 `system`), at, text(마크다운), files[FileRef], replyTo(답장 원글 ID), fromThreadNodeId?(스레드에서 채널로 같이 보낸 답글), sharedFrom?{channelId, messageId, userId, at}(다른 방 메시지를 공유한 것), linkedNodeIds?(기존 노드에 연결. 서버가 계산), readBy |
+| User | id, loginId, name, role(`admin`/`user`), color(아바타 색), online?, active?(false = 퇴사), tags?[string](`#` 없이 저장. 최대 10개, 각 20자. 다른 화면에는 3개까지 보이고 나머지는 +N) |
+| Space | id, key(영문 대문자 2~5), name, desc(마크다운), members[userId], roles?(Record&lt;userId, `MANAGER`/`MEMBER`&gt;), pinned, archived?, openToAll?, stages[Stage] |
+| Stage | id, name, done?(완료 스테이지. 스페이스에 하나 이상, 여러 개 가능), color?(스테이지 색. `domain/statusColors.ts`의 10가지 중 하나. 없으면 순서에 따른 기본색. 목록 밖 값은 서버가 버린다) |
+| Node | id(내부 ID), key(`NX-104`), number, spaceId, title, desc(마크다운), parentId(null = 루트 노드), rank(형제 순서 키, 문자열 사전순), stageId, assigneeId(null = 담당자 없음), priority(`high`/`mid`/`low`), start/due(IsoDate 또는 null), deleted? |
+| Sprint | id, spaceId, name, start, end |
+| Focus | id, ownerId, title, date, end(null = 하루), done, nodeIds[], memo?(마크다운), checklist?[{id, text, done}] |
+| Channel | id, type(`self`/`dm`/`group`/`channel`/`thread`), spaceId(개인 대화는 null), name, members[], nodeId?(스레드), closed?(스레드 종료), unread(내 안 읽은 수), muted, hidden |
+| Message | id, channelId, userId(또는 `system`), kind?(`user`/`system`), systemType?(`member_joined`/`member_left`/`thread_closed`/`thread_reopened`/`node_created`), at, text(마크다운), files[FileRef], replyTo(답장 원글 ID), replyToDeleted?, fromThreadNodeId?(스레드에서 채널로 같이 보낸 답글), sharedFrom?{channelId, messageId, userId, at}(다른 방 메시지를 공유한 것), sharedFromDeleted?, linkedNodeIds?(기존 노드에 연결. 서버가 계산), readBy, deleted? |
 | FileRef | id, name, size, mime, url(`/api/files/:id`), thumbUrl?(`/api/files/:id/thumbnail`, 썸네일이 있을 때만). 서버 응답에서 `hasThumbnail`은 없어졌다 (메시지·노드 첨부·업로드가 모두 이 모양) |
 | NodeFile | file(FileRef), userId, at, source(`node` 직접 올림 / `chat` 대화에서 옴), messageId?, channelId? |
-| Activity | id, nodeId, userId(또는 `system`), at, kind(`system`/`comment`/`chat`), text, messageId?, channelId?, how?(kind가 `chat`일 때 `언급`/`스레드`/`연결`. 타입에 있는 `첨부`·`원본 메시지`는 아직 만들지 않는다) |
+| Activity | id, nodeId, userId(또는 `system`), at, kind(`system`/`comment`/`chat`), text, messageId?, channelId?, how?(kind가 `chat`일 때 `언급`/`스레드`/`연결`. 타입에 있는 `첨부`·`원본 메시지`는 아직 활동 목록에 만들지 않는다) |
 | Notification | id, type(`mention`/`thread`/`node`/`assign`/`due`), text, at, read, target{kind(`room`/`thread`/`node`), id} |
 
 - 스프린트는 노드에 저장하지 않는다. 노드 시작일이 들어가는 스프린트가 그 노드의 스프린트다 (`sprintOf`)
@@ -119,7 +120,7 @@
 
 `NodeResponse` = `{ id, spaceId, key(NX-104), number, parentId, rank, title, desc, stageId, assigneeId, priority(HIGH|MID|LOW), start, due, deleted }`
 
-**`order`(숫자)는 `rank`(문자열)로 바뀌었다.** 같은 상위 안 형제는 `rank`의 **문자열 사전순**으로 정렬한다 (숫자 비교가 아니다). 노드를 옮기면 옮긴 노드의 `rank` 하나만 바뀌므로 응답의 `updated`가 작다. 키 규칙과 예시는 `domain-model.md`의 "노드 순서 키". **웹 TODO**: `nodeRules.ts`의 형제 정렬·`order` 다시 매기기를 `rank` 방식으로 바꾼다 (서버를 붙일 때).
+**`order`(숫자)는 `rank`(문자열)로 바뀌었다.** 같은 상위 안 형제는 `rank`의 **문자열 사전순**으로 정렬한다 (숫자 비교가 아니다). 노드를 옮기면 옮긴 노드의 `rank` 하나만 바뀌므로 응답의 `updated`가 작다. 키 규칙과 예시는 `domain-model.md`의 "노드 순서 키". 웹(`domain/rankKey.ts`, `nodeRules.ts`)도 같은 `rank` 방식으로 반영되었다.
 
 노드 쓰기는 스페이스 단위로 줄을 세워 처리한다. 같은 노드의 서로 다른 필드를 동시에 고치면 둘 다 반영되고, 같은 필드는 마지막 요청이 이긴다 (409가 나지 않는다). 앞 요청이 5초 넘게 끝나지 않으면 뒤 요청은 409("다른 사람이 같은 스페이스를 바꾸는 중입니다")를 받는다. 이때는 잠시 뒤 다시 시도하면 된다.
 
@@ -163,11 +164,11 @@
 방 멤버만 읽고 쓴다(아니면 403, 없는 방은 404). 쓰기는 보관된 스페이스(400)·삭제된 노드의 스레드(409)·닫힌 스레드(409)에서 막힌다. 응답은 "나" 기준이다.
 
 `ChannelResponse` = `{ id, type(SELF|DM|GROUP|CHANNEL|THREAD), spaceId, name, nodeId, closed, memberIds[], unread, muted, hidden }`
-`MessageResponse` = `{ id, channelId, userId(null이면 시스템), at, text, files[{id,name,size,mime,hasThumbnail}], replyTo, replyToDeleted, fromThreadNodeId, sharedFrom{channelId,messageId,userId,at}, sharedFromDeleted, linkedNodeIds[], readBy, deleted }`. 삭제된 메시지는 `text`·`files`가 비어 있다.
+`MessageResponse` = `{ id, channelId, userId, kind(USER|SYSTEM), systemType(MEMBER_JOINED|MEMBER_LEFT|THREAD_CLOSED|THREAD_REOPENED|NODE_CREATED|null), at, text, files[FileRef], replyTo, replyToDeleted, fromThreadNodeId, sharedFrom{channelId,messageId,userId,at}, sharedFromDeleted, linkedNodeIds[], readBy, deleted }`. 삭제된 메시지는 `text`·`files`가 비어 있다.
 
 | 메서드 | 경로 | 요청 | 응답 | 규칙 |
 |---|---|---|---|---|
-| GET | `/api/channels` | | ChannelResponse[] | 내가 멤버인 방 전부(숨긴 방은 `hidden:true`). 삭제된 노드의 스레드는 뺀다 |
+| GET | `/api/channels` | | ChannelResponse[] | 내가 멤버인 방 전부(숨긴 방은 `hidden:true`). 삭제된 노드의 스레드는 뺀다. 나와의 대화(`SELF`)가 없으면 이때 자동 생성한다 |
 | POST | `/api/channels` | `{ type, name?, memberIds?, spaceId? }` | `{ channel, created }` (새로 만들면 201, 이미 있으면 200) | `SELF`(나와의 대화)·`DM`(`memberIds`에 상대 한 명)은 같은 방이 하나만 있어서 이미 있으면 그 방을 돌려주고 내 숨김을 푼다. `GROUP`은 `name`과 나 말고 한 명 이상. `CHANNEL`은 `spaceId`·`name`과 그 스페이스 멤버 중 고른 사람(아니면 400). 나는 항상 멤버로 들어가고 "들어왔습니다"는 남기지 않는다. `THREAD`는 400 |
 | PATCH | `/api/channels/:id` | `{ name?, muted?, hidden? }` | ChannelResponse | `name`은 GROUP·CHANNEL만(아니면 400, 빈 값이면 안 바꿈). `muted`·`hidden`은 나만의 값 |
 | PUT | `/api/channels/:id/members` | `{ memberIds }` | ChannelResponse, 나를 뺀 목록이면 **204** | SELF·DM·스페이스를 따라가는 방은 400. 들어온/나간 사람은 시스템 메시지로 남는다. 스페이스 채널은 스페이스 멤버만 |
@@ -212,12 +213,12 @@
   - 잘못된 신호(없는 노드, 멤버 아님)는 오류를 돌려주지 않고 무시한다.
 - **받기**: `node.presence`(위 표). 새로 시작했거나 모드가 바뀔 때, 끝났을 때만 온다 (하트비트마다 오지 않는다). 보낸 사람의 다른 탭에도 간다.
 - **처음 열 때**: `GET /api/spaces/:sid/presence` → `[{ nodeId, userId, mode }]` (지금 표시 중인 것). 그 뒤 변화는 `node.presence`로 받는다.
-- **웹 TODO (아직 웹에 없다)**: 내가 보낸 신호와 `node.presence` 수신을 화면에 연결한다 — 다른 사람이 옮기거나 편집 중인 노드에 "이서연님이 이동 중/편집 중" 표시를 붙이고, 내가 보낸 것은 내 화면에서 무시한다. 같은 노드에 `node.changed`가 오면 그 노드의 표시를 지운다. 서버는 이 표시와 무관하게 동작한다.
+- **웹 연동 완료**: `app/useRealtime.ts`, `shared/presenceSignal.ts`, `stores/presence.ts`, `PresenceLabel.tsx`에서 다른 사람이 이동·편집 중인 노드에 테두리와 "이서연 이동 중/편집 중"을 표시하고, `node.changed` 수신 시 지운다.
 - 저장소는 서버 메모리다 (`PresenceStore` 포트, 나중에 Redis로 교체). 서버가 재시작하면 표시가 사라지고 클라이언트의 다음 하트비트로 다시 채워진다.
 
-## 5. 노드
+## 5. 노드 (초기 MSW 설계 참고 · 노드 규칙)
 
-> 이 장은 웹의 가짜 API(MSW) 기준이다. 서버는 형제 순서를 `order`(숫자) 대신 `rank`(문자열 키)로 한다 (4-2).
+> 이 장의 경로 표는 초기 MSW 설계 참고용이다. 실제 서버·웹·MSW는 4-2(`/api/spaces/:sid/nodes`, `rank` 순서 키)를 쓴다.
 
 | 메서드 | 경로 | 요청 | 응답 | 규칙 |
 |---|---|---|---|---|
@@ -234,17 +235,17 @@
 
 쓰기 응답의 `updated`(또는 Node[])는 **이번 요청으로 바뀐 노드 전부**다. 프론트는 이 배열을 캐시에 그대로 합친다. 자기 자신만이 아니라 다시 열린 상위, 순서가 바뀐 형제, 같이 옮겨진 하위가 모두 들어가야 한다.
 
-### 노드 규칙 (`nodeRules.ts`)
-- **완료 판단**: 노드의 상태가 `done: true` 스테이지면 완료
+### 노드 규칙 (`nodeRules.ts` · 서버 `NodeGraph`)
+- **완료 판단**: 노드의 상태가 `done: true` 스테이지면 완료 (완료 스테이지는 스페이스에 여러 개일 수 있다)
 - **상태 바꾸기 (`setStatus`)**: 미완료 상태로 바꾸면 완료된 상위 체인을 모두 다시 연다. 다시 열 상태 = 첫 번째 다음의 미완료 상태(보통 `진행 중`), 없으면 첫 상태. 다시 열린 상위는 `reopened`에도 넣는다 (프론트가 "상위 노드 NX-130이(가) 다시 열렸어요"를 띄운다)
-- **노드 완료 = 스레드 종료**: 노드를 저장할 때마다 그 노드 스레드의 `closed`를 완료 여부와 맞춘다
+- **스레드 상태**: 스레드의 `closed`는 노드 완료 여부와 무관하게 방 멤버가 직접 닫고 연다 (초기 "노드 완료 = 스레드 종료" 규칙은 폐기됨, `domain-model.md` 4.5)
 - **기간 보정 (`fixPeriod`)**: 시작 > 마감이면 마감을 시작으로
 - **기간 바꾸기 (`setPeriod`)**: `withChildren`이면 시작일이 움직인 날 수만큼 하위 전체(손자 포함)의 시작·마감도 옮긴다. 원래 시작일이 없던 노드는 하위를 옮기지 않는다
-- **노드 만들기 (`createNode`)**: 번호 = 프로젝트 최대 번호 + 1. 상태 = 첫 스테이지, 우선순위 기본 `mid`. 기간을 안 주면 기준 노드(near, 없으면 상위)의 기간을 물려받는다. near가 있으면 그 앞/뒤, 없으면 형제 맨 뒤에 넣고 형제 order를 0부터 다시 매긴다. 새 노드는 열린 상태라 완료된 상위 체인을 다시 연다
+- **노드 만들기 (`createNode`)**: 번호 = 스페이스 `NodeSequence` 증가. 상태 = 첫 스테이지, 우선순위 기본 `mid`, 담당자는 비워 둘 수 있음(`null`). 기간을 안 주면 기준 노드(near, 없으면 상위)의 기간을 물려받는다. near가 있으면 그 앞/뒤, 없으면 형제 맨 뒤에 `RankKey`로 넣는다. 새 노드는 열린 상태라 완료된 상위 체인을 다시 연다
 - **옮기기 (`moveNode`)**: target과 상위가 다르면 target의 상위 아래로 옮긴다(상위 변경). 자기 하위로는 못 옮긴다. 상위가 바뀌고 옮긴 노드가 열려 있으면 새 상위 체인을 다시 연다
-- **하위로 넣기 (`moveInto`)**: target의 마지막 하위로 옮긴다. 자기 자신·자기 하위 안으로는 못 옮긴다. 상위가 바뀌고 옮긴 노드가 열려 있으면 새 상위 체인을 다시 연다. 웹에서는 노드 우클릭 "상위 노드 바꾸기…"로 부른다(루트로 올릴 때는 마지막 루트 노드의 뒤로 보내는 `after` 이동). 타임라인 행 끌기는 앞/뒤 이동만 한다
+- **하위로 넣기 (`moveInto`)**: target의 마지막 하위로 옮긴다. 자기 자신·자기 하위 안으로는 못 옮긴다. 상위가 바뀌고 옮긴 노드가 열려 있으면 새 상위 체인을 다시 연다. 웹에서는 노드 우클릭 "상위 노드 바꾸기…"와 타임라인 아웃라이너 행 끌기(같은 레벨·하위 이동, `Tab`·`Alt+화살표`)에서 쓴다
 - **새 상위로 묶기 (`wrapInParent`)**: 대상 노드 자리(같은 상위, 바로 앞)에 새 노드를 만들고 대상을 그 아래 첫 번째로 옮긴다. 새 노드는 대상의 기간을 물려받는다
-- **활동 기록** (kind = `system`): 상태 변경 `상태를 {이전} → {다음}(으)로 바꿨습니다`, 담당자 변경 `담당자를 {이름}님으로 바꿨습니다`, 첨부 `파일 첨부: {이름}`, 첨부 떼기 `첨부 파일 삭제: {이름}`, 대화 첨부 빼기 `대화 첨부 파일을 노드에서 뺌: {이름}`
+- **활동 기록** (kind = `system`): 상태 변경 `상태를 {이전} → {다음}(으)로 바꿨습니다`, 담당자 변경 `담당자를 {이름}님으로 바꿨습니다`, 첨부 `파일 첨부: {이름}`, 첨부 떼기 `첨부 파일 삭제: {이름}`, 대화 첨부 빼기 `대화 첨부 파일을 노드에서 뺌: {이름}`, 삭제/되살리기 `노드를 삭제했습니다` / `노드를 되살렸습니다`
 
 ## 6. 스프린트
 
@@ -331,31 +332,30 @@
 
 마감 임박(DUE)·메일은 예약 작업 모듈이 생긴 뒤에 붙인다. 새 알림은 STOMP `notification.created`로도 온다 (4-5).
 
-## 10. 실시간 (6단계에서 만든다)
+## 10. 실시간 (구현 완료 — 4-5 참고)
 
-지금은 새 메시지를 받는 경로가 없다. 웹소켓(STOMP)으로 서버가 보내고, 프론트는 받아서 캐시를 고친다. 쓰기는 지금처럼 REST로 하고, 웹소켓은 **알려 주기만** 한다.
+웹소켓(STOMP) 실시간 연동은 4-5 명세대로 서버(`was/websocket`)와 웹(`app/useRealtime.ts`, `domain/realtime.ts`) 양쪽에 구현되었다. 쓰기는 REST로 하고, 웹소켓은 **알려 주기만** 한다(노드 접속 표시 `SEND /app/spaces/{spaceId}/presence` 제외).
 
-| 이벤트 (예정) | 내용 | 프론트가 할 일 |
-|---|---|---|
-| `message.created` | Message + 방의 내 unread | 그 방 메시지 목록에 붙이고 대화 목록 unread를 바꾼다. 보고 있지 않은 방이고 muted가 아니면 알림 카드 |
-| `message.deleted` | 메시지 ID, 방 | 그 방 목록에서 빼기 |
-| `message.linked` | 메시지 ID, 방, linkedNodeIds | 메시지 아래 노드 칩, 노드 활동 다시 읽기 |
-| `channel.updated` | Channel | 이름·멤버·closed 반영 |
-| `node.changed` | Node[] (바뀐 노드 전부) | 노드 캐시에 합치기 (캔버스·타임라인·포커스 같이 바뀜). **구현됨: 4-5** |
-| `notification.created` | Notification | 알림함에 넣고 벨 흔들기. 탭이 뒤에 있으면 브라우저 알림 |
-
-- 같은 대화방 알림은 카드 하나로 묶는다 ("이서연 외 2건"). 누르면 작은 창, 채팅 화면이면 그 방으로 (결정됨)
+- 구현된 이벤트(`4-5` 표): `message.created`, `message.deleted`, `message.linked`, `channel.updated`, `channel.removed`, `node.changed`, `node.presence`, `notification.created`
+- 같은 대화방 알림은 클라이언트에서 카드 하나로 묶는다 ("이서연 외 2건"). 누르면 작은 창, 채팅 화면이면 그 방으로 이동한다
 - 내 탭에서 보낸 쓰기는 REST 응답으로 이미 반영되므로, 같은 이벤트가 와도 두 번 붙지 않게 ID로 거른다
 
-## 11. 정해야 할 것
+## 11. 결정 완료 · 남은 API 작업
 
-- [x] 인증 방식: 서버 세션 쿠키 + 비밀번호·외부 계정(Keycloak). CSRF는 쓰지 않는다 (3-1)
-- [ ] 메시지 목록 페이지 나누기: `?before={messageId}&limit=50` 같은 커서 방식 제안
-- [ ] 노드 목록이 커질 때: 프로젝트 전체를 한 번에 주는 지금 방식을 언제까지 유지할지
-- [ ] 즐겨찾기(pinned)·muted·hidden·unread를 사용자별 테이블로 (가짜 API는 한 사람 기준)
-- [ ] 알림을 만드는 조건: 멘션, 내 노드 스레드 답글, 담당 지정, 마감 임박(며칠 전) — 알림 설정 화면 항목과 맞추기
-- [ ] 노드 삭제 API가 아직 없다 (프론트에도 삭제 메뉴 없음)
-- [ ] 권한: 프로젝트 멤버만 노드 쓰기, admin 역할의 범위
-- [x] 파일 업로드 API: 경로·응답·100MB 제한·이미지만 썸네일 (8-1)
-- [ ] 파일 저장 위치: 로컬 디스크 / NAS / MinIO. 썸네일 만드는 방법(크기), 어느 메시지·노드에도 안 붙은 파일 정리 주기
-- [ ] 파일 내려받기 권한 확인을 어떻게 할지 (파일 → 메시지·노드 → 방·스페이스 멤버)
+### 결정·구현 완료
+- [x] 인증 방식: 서버 세션 쿠키(`!local` Redis 세션) + 비밀번호(bcrypt)·외부 계정(OAuth2/OIDC, Keycloak). 처음 실행 설정 코드(`/api/auth/setup`). CSRF는 쓰지 않는다 (3-1)
+- [x] 메시지 목록 페이지 나누기: 커서 기반 `?before={messageId}&size=50`(최대 100) `Slice` 응답 (4-4)
+- [x] 노드 목록 규모: 당분간 스페이스 전체 노드를 한 번에 응답, 느려지면 단계적 전환 (`domain-model.md` 9장)
+- [x] 사용자별 상태 분리: 즐겨찾기(`SpacePreference`), `muted`·`hidden`·`unread`·`lastReadAt`·`participated`(`ChannelMember`)
+- [x] 알림 조건: 멘션(`MENTION`), 스레드 답글(`THREAD`), 담당 지정(`ASSIGN`), 노드 상태 변경(`NODE`, 담당자 + 즐겨찾기 멤버, 요청 단위 묶기) 구현 (9-1)
+- [x] 노드 소프트 삭제·되살리기: `DELETE /api/nodes/:id`, `POST /api/nodes/:id/restore`, `GET /api/spaces/:sid/nodes/deleted` (4-2)
+- [x] 권한: `SpaceRole`(`MANAGER`/`MEMBER`), 전역 `ADMIN`/`SYSTEM_ADMIN`, 전체 공개 스페이스(`openToAll`) (4-1)
+- [x] 파일 업로드·저장·썸네일·권한: Garage(S3 호환), 100MB 제한, `ImageIoThumbnailMaker`(320px PNG), `FileAccessQueryRepository` 기반 내려받기 권한 검사 (8-1)
+
+### 남은 API·서버 작업
+- [ ] 알림 설정 서버 저장: `GET/PUT /api/me/notification-preferences` (도메인·테이블은 있음, API 및 웹 연동 필요)
+- [ ] 예약 작업 모듈(`batch/`): 마감 임박 알림(`DUE`), 중요 알림 메일(SMTP), 삭제 후 30일 경과 노드 영구 삭제, 미연결 고아 파일 정리
+- [ ] 사용자 설정의 로그인 수단 관리: `GET/DELETE /api/me/identities`, `PUT /api/me/password` (외부 계정 연결·해제, 비밀번호 설정·변경) 및 비밀번호 재설정 API
+- [ ] 노드 표시 키로 열기: `/nodes/NX-104`(예전 키 포함)를 내부 ID로 찾아 여는 API/경로
+- [ ] 메시지 검색 고도화: 운영 PostgreSQL 전환 시 전문 검색(FTS) 적용 및 바뀐 노드 키 검색 보완
+- [ ] 추가 개발건 (`nexus-canvas-server/README.md`): 스페이스-캔버스 1:N 분리(캔버스 즐겨찾기), 노드 태그 및 검색, 노드 복제

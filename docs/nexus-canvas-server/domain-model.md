@@ -59,7 +59,7 @@ DDD 패턴을 그대로 지키는 것보다 **성능에 영향이 없는가**를
 
 | 화면 | 코드 | 뜻 |
 |---|---|---|
-| 스페이스 | Space | 노드·채널·스프린트를 묶는 단위. 키(`NX`)를 가진다. 서버·API·프론트 모두 Space로 통일한다. 지금 `backend-api.md`의 `/projects/...`와 프론트 `Project` 타입은 아직 옛 이름이다 (9장 14번) |
+| 스페이스 | Space | 노드·채널·스프린트를 묶는 단위. 키(`NX`)를 가진다. 서버·API·웹 핵심 타입 모두 `Space`(`spaces`)로 통일되었다 |
 | 노드 | Node | 업무 단위(티켓). 트리 구조. 내부 ID(`NodeId`)와 화면에 보이는 표시 키(`NX-104` = 스페이스 키 + 번호)가 다르다 |
 | 루트 노드 | root Node | `parentId = null`인 노드 |
 | 스테이지 | Stage | 캔버스 칸. 스페이스마다 정한다. 완료 스테이지는 하나 이상(여러 개 가능) |
@@ -334,7 +334,7 @@ file ◀── messaging, work (FileId만 참조)
   | 첨부 | `ATTACH` | 파일이 붙은 메시지가 이 노드와 엮임 (노드 첨부 목록의 `source: 'chat'`) |
   | 원본 메시지 | `ORIGIN` | 이 노드를 만들게 된 메시지 (예: 채팅 `/node 제목`) |
 
-  API 문서는 아직 앞의 세 가지만 만든다고 적었다. `ORIGIN`은 노드에 "만든 메시지"를 기억하는 필드(`originMessageId`)가 있어야 하므로 9장 13번에서 정한다. `ATTACH`는 `MENTION`/`LINK`와 겹칠 수 있어, 같은 메시지는 한 줄로 합치고 우선순위를 정한다.
+  `Node.originMessageId`와 `NodeOriginMessageListener`(대화방 `NODE_CREATED` 시스템 메시지)는 구현되었으며, 활동 목록 조회의 `how`는 아직 앞의 세 가지(`MENTION`·`THREAD`·`LINK`)만 만든다. `ATTACH`는 `MENTION`/`LINK`와 겹칠 수 있어, 같은 메시지는 한 줄로 합치고 우선순위를 정한다.
 
 **NodeAttachment (AR)**: id, nodeId, fileId, uploaderId, at. (nodeId, fileId) 유일. `NodeAttachment.attach(...)`, `detach(...)`가 `NodeEvent.FileAttached`·`FileDetached`를 기록하고, 저장·삭제할 때 발행된다 (활동 기록은 `NodeActivityListener`). 이벤트에는 활동 문장에 쓸 파일 이름이 담긴다.
 
@@ -433,7 +433,7 @@ file ◀── messaging, work (FileId만 참조)
 
 - **불변식**: 크기는 1바이트 이상 100MB 이하(0이면 400, 넘으면 413 `PayloadTooLarge`). 썸네일은 PNG·JPEG·GIF·WebP만(SVG 제외, `isThumbnailable`). mime이 없으면 `application/octet-stream`, 있으면 소문자로 맞추고 `; charset` 같은 뒷부분은 뗀다.
 - **저장 키는 도메인이 정한다 (결정)**: `StoredFile.upload(...)`가 `files/{yyyy}/{MM}/{fileId}`(UTC)를 만들고, `attachThumbnail()`이 `thumbs/{fileId}`를 정한다. 이 규칙은 업무 정책이라 S3 어댑터는 받은 키로만 일한다.
-- **포트(`application/file`)**: `FileStorage`(`put`·`get`·`delete`, `get`은 닫아야 하는 `StoredContent`를 돌려준다), `ThumbnailMaker`(이미지를 줄여 바이트로. 구현은 나중에 `infrastructure/image`). 어떤 파일이 썸네일 대상인지는 도메인, 어떻게 줄이는지는 포트 구현이 정한다.
+- **포트(`application/file`)**: `FileStorage`(`put`·`get`·`delete`, `get`은 닫아야 하는 `StoredContent`를 돌려준다), `ThumbnailMaker`(이미지를 줄여 바이트로. `infrastructure/image/ImageIoThumbnailMaker`로 구현됨). 어떤 파일이 썸네일 대상인지는 도메인, 어떻게 줄이는지는 포트 구현이 정한다.
 - **업로드 흐름(`FileService.upload`, 구현됨)**: 검증 → `StoredFile.upload` → `FileStorage.put` → (썸네일 대상 이미지면 `ThumbnailMaker`로 만들어 `thumbnailStorageKey()`에 `put`한 **뒤에** `attachThumbnail`) → 저장. 썸네일을 못 만들어도 올리기는 성공한다(썸네일 없이). 저장이 실패하면 올린 객체(원본·썸네일)를 지운다. 내용은 `ContentSource`로 받아 원본 저장과 썸네일 만들기에 각각 한 번씩 연다 (`MultipartFile`은 web만 안다). 어디에도 안 붙은 채 남은 파일은 배치가 정리한다 (아직 없음).
 - **썸네일 구현**: `infrastructure/image`의 `ImageIoThumbnailMaker`가 JDK `ImageIO`로 긴 변 320px PNG를 만든다 (움직이는 GIF는 첫 장). JDK는 WebP를 읽지 못해 WebP는 썸네일이 없다. 4천만 화소를 넘는 이미지는 읽지 않는다.
 - **보안**: 사용자가 올린 HTML·SVG를 그대로 보여 주면 XSS가 된다. 내려줄 때 `X-Content-Type-Options: nosniff`를 붙이고, `isThumbnailable()`인 이미지만 인라인으로 보이고 나머지는 `Content-Disposition: attachment`로 내려준다.
@@ -444,13 +444,13 @@ file ◀── messaging, work (FileId만 참조)
 - **읽기 권한 (구현됨)**은 StoredFile 혼자 모른다. `FileService.download`가 ① 올린 사람이면 허용하고, 아니면 ② 조회 포트 `FileAccessQueryRepository`에 묻는다: **삭제되지 않은 메시지에 붙어 있고 내가 그 방 멤버**이거나, **삭제되지 않은 노드에 직접 붙어 있고 내가 그 스페이스 멤버**이면 허용(아니면 403). 그래서 방금 올려서 아직 어디에도 안 붙인 파일은 올린 사람만 볼 수 있다. 전역 관리자도 붙은 곳의 멤버가 아니면 못 본다.
 - **노드 첨부 쓰기 (구현됨)**: `NodeFileService`. 붙이는 파일은 **내가 올린 것만**이다(남의 파일을 붙여 내용을 열어 보는 것을 막는다). 떼기·빼기는 파일을 올린 사람, 스페이스 `MANAGER`, 전역 관리자. 직접 올린 첨부는 `NodeAttachment.detach`가 권한을 확인하고 지우며, 대화 파일은 그 노드 목록에 있는 것만 `NodeFileHidden`으로 뺀다 (이미 뺐으면 아무것도 하지 않는다). 활동 기록은 첨부 이벤트를 받는 `NodeActivityListener`가 남긴다. 노드 첨부는 노드 행을 바꾸지 않아서 `node.changed`를 보내지 않는다.
 - 올리는 중 취소하면 요청이 끊긴다. 받다 만 파일은 저장하지 않고 버린다(업로드가 끝나야 StoredFile이 생긴다).
-- 어디에도 안 붙은 채 오래된 파일 정리(배치)와 썸네일 크기는 개발하면서 정한다.
+- 어디에도 안 붙은 채 오래된 파일 정리(배치)는 `batch/` 모듈을 만들 때 구현한다.
 
 ### 4.7 notification
 
 **Notification (AR)**: id, recipientId, type(`MENTION`/`THREAD`/`NODE`/`ASSIGN`/`DUE`), text, at, read, target(NotificationTarget VO: kind `ROOM`/`THREAD`/`NODE`, id), dedupKey?.
 
-- 직접 만드는 API는 없다. 다른 컨텍스트의 이벤트를 받아 만든다 (리스너는 application, 아직 없음).
+- 직접 만드는 API는 없다. 다른 컨텍스트의 이벤트를 받아 `application/notification/NotificationListener`(구현됨)가 만든다. 방·스레드를 읽으면(`ChannelRead`) 그곳을 가리키는 내 안 읽은 알림도 함께 읽음으로 바꾼다.
 - `text`는 만들 때의 이름·제목으로 써서 저장한다 (NodeActivity와 같다). 메서드는 `Notification.of(...)`, `markRead()`, `requireRecipient(actor)`(아니면 403)뿐이다.
 - **target.id (결정)**: ROOM = 방 ID(`ChannelId`), THREAD = 스레드가 달린 노드 ID(`NodeId`, 스레드는 노드로 찾는다), NODE = 노드 ID.
 - **dedupKey (결정)**: 같은 일로 두 번 만들지 않게 받는 사람마다 유일한 키를 줄 수 있다 (`(recipient_id, dedup_key)` 유일, 없으면 null). 마감 임박은 스케줄러가 되풀이해서 도므로 `due:{nodeId}:{마감일}`처럼 준다. 보내기 전에 `existsByRecipientAndDedupKey`로 확인한다.
@@ -511,17 +511,20 @@ file ◀── messaging, work (FileId만 참조)
 
 | 이벤트 | 내는 곳 | 받는 곳 | 실시간 이벤트 |
 |---|---|---|---|
+| UserRegistered | User | space(`OpenSpaceJoinListener`: 전체 공개 스페이스 자동 참여) | |
 | SpaceCreated | Space | messaging(`#key-general` 채널) | |
 | SpaceMembersChanged | Space | messaging(스페이스 채널·스레드 멤버 맞추기) | `channel.updated` |
 | StagesReplaced(removedIds) | Space | work(그 스테이지 노드 → 첫 스테이지, 응답 `moved`) | `node.changed` |
 | SprintRemoved(mode) | Sprint | work(keep/next/backlog) | `node.changed` |
 | NodesChanged(spaceId, actor, nodeIds) | 응용 이벤트. 노드를 쓰는 서비스(노드·스테이지 삭제·스프린트 삭제)가 저장한 뒤 발행 | work(`NodeRealtimeListener`, AFTER_COMMIT: 커밋된 최신 노드를 읽어 스페이스 멤버 전원에게) | `node.changed` |
+| NodeCreatedFromMessage | 응용 이벤트. `originMessageId`로 노드를 만들 때 발행 | messaging(`NodeOriginMessageListener`, BEFORE_COMMIT: 원본 방에 `NODE_CREATED` 시스템 메시지) | `message.created` |
 | SpaceKeyChanged | Space | 실시간(표시 키가 바뀐 노드 다시 읽기) | `node.changed` |
-| NodeDeleted / NodeRestored | NodeTree (`NodeEvent`) | work(`NodeActivityListener`: 활동 기록) | `node.changed` |
-| NodeCompleted / NodeReopened | NodeTree (`NodeEvent`) | 지금은 받는 곳 없음 (알림 등을 위해 낸다. 스레드는 노드 상태와 무관) | |
-| NodeAssigned / NodeStageChanged | NodeTree (`NodeEvent`) | work(`NodeActivityListener`, BEFORE_COMMIT), notification | |
+| NodeDeleted / NodeRestored | `NodeGraph` (`NodeEvent`) | work(`NodeActivityListener`: 활동 기록) | `node.changed` |
+| NodeCompleted / NodeReopened | `NodeGraph` (`NodeEvent`) | 지금은 받는 곳 없음 (알림 등을 위해 낸다. 스레드는 노드 상태와 무관) | |
+| NodeAssigned / NodeStageChanged | `NodeGraph` (`NodeEvent`) | work(`NodeActivityListener`, BEFORE_COMMIT), notification(`NotificationListener`, AFTER_COMMIT) | `notification.created` |
 | ChannelEvent (MemberJoined·MemberLeft·Closed·Reopened) | ChannelMember, Channel | messaging(`ChannelSystemMessageListener`: 시스템 메시지) | `channel.updated` (남은 멤버), `channel.removed` (나가거나 내보내진 사람), 시스템 메시지는 `message.created` |
-| MessagePosted | Message | messaging(MessageNodeRef·Mention 색인), notification | `message.created` |
+| ChannelRead | 응용 이벤트. 방·스레드 읽음 처리 시 발행 | notification(`NotificationListener`: 해당 방·스레드 알림 자동 읽음) | |
+| MessagePosted | Message | messaging(`MessageIndexListener`: MessageNodeRef·Mention 색인), notification(`NotificationListener`) | `message.created`, `notification.created` |
 | MessageDeleted | Message | 색인 정리 | `message.deleted` |
 | MessageLinksReplaced | Message | 색인 | `message.linked` |
 | NotificationCreated | Notification | 실시간 | `notification.created` |
@@ -537,22 +540,22 @@ file ◀── messaging, work (FileId만 참조)
 
 | API | 애플리케이션 서비스 | 바뀌는 애그리거트 |
 |---|---|---|
-| `POST /projects` | CreateSpace | Space, NodeSequence, Channel(general) |
-| `PUT /projects/:pid/statuses` | ReplaceStages(이전과 비교해 add/rename/recolor/move/remove/markDone을 부름) | Space, Node(옮겨진 것) |
-| `POST /spaces/:sid/archive`, `/unarchive` (새로 필요) | ArchiveSpace | Space (`MANAGER` 또는 전역 ADMIN) |
-| `POST /nodes`, `/move`, `/wrap`, `PATCH /nodes/:id`, `PUT /period` | NodeCommands | Node 여러 개(같은 스페이스), NodeActivity, Channel(스레드 closed) |
-| `DELETE /sprints/:id` | RemoveSprint | Sprint, Node |
-| `DELETE /nodes/:id`, `POST /nodes/:id/restore` (새로 필요) | DeleteNode, RestoreNode | Node 여러 개(삭제·되살림 + 올라간 하위), NodeActivity, Channel(스레드 닫기·맞추기) |
-| `GET/PUT /me/notification-preferences` (새로 필요) | NotificationPreferenceCommands | NotificationPreference |
-| `DELETE /messages/:mid` | DeleteMessage | Message(소프트 삭제), MessageNodeRef 정리 |
-| `POST /todos`, `PATCH`, `overdue-to-today` | FocusCommands | Focus |
-| `POST /channels/:cid/messages` | PostMessage | Message(1~2개, `alsoTo`), MessageNodeRef |
-| `POST /threads/:nodeId` | EnsureThread | Channel |
-| `POST /messages/:mid/share`, `PUT /links` | ShareMessage, LinkMessage | Message |
-| `GET /nodes/:id/activity`, `/files`, `/projects/:pid/file-counts` | NodeQueries (읽기 모델) | 없음. NodeActivity + NodeAttachment + MessageNodeRef + Message 조합 |
-| `POST /files`, `GET /files/:id` | UploadFile, FileAccessPolicy | StoredFile |
-| `POST /nodes/:id/files`, `DELETE /nodes/:id/files/:fid` | NodeAttachmentCommands | NodeAttachment, NodeFileHidden, NodeActivity |
-| `GET /search/messages?q=` | SearchMessages (읽기 모델) | 없음. 내가 속한 방의 Message.body만 검색(파일 이름은 안 찾음), 최신 20개. 나중에 PostgreSQL 전문 검색 |
+| `POST /api/spaces` | SpaceCommandService | Space, NodeSequence, Channel(general) |
+| `POST/PATCH/DELETE /api/spaces/:id/stages` | SpaceCommandService | Space, Node(삭제 시 옮겨진 것) |
+| `PUT/DELETE /api/spaces/:id/archive` | SpaceCommandService | Space (`MANAGER` 또는 전역 ADMIN) |
+| `POST /api/spaces/:sid/nodes`, `PATCH /api/nodes/:id`, `/period`, `/move`, `/wrap` | NodeCommandService | Node 여러 개(같은 스페이스), NodeActivity |
+| `DELETE /api/sprints/:id` | SprintService | Sprint, Node |
+| `DELETE /api/nodes/:id`, `POST /api/nodes/:id/restore` | NodeCommandService | Node 여러 개(삭제·되살림 + 올라간 하위), NodeActivity |
+| `GET/PUT /api/me/notification-preferences` (예정) | NotificationPreferenceCommands (예정) | NotificationPreference |
+| `DELETE /api/messages/:mid` | MessageService | Message(소프트 삭제), MessageNodeRef 정리 |
+| `POST/PATCH /api/focuses`, `/overdue-to-today` | FocusCommandService | Focus |
+| `POST /api/channels/:cid/messages` | MessageService | Message(1~2개, `alsoTo`), MessageNodeRef, ChannelMember(unread) |
+| `POST /api/threads/:nodeId` | ThreadService | Channel, ChannelMember |
+| `POST /api/messages/:mid/share`, `PUT /api/messages/:mid/links` | MessageService | Message |
+| `GET /api/nodes/:id/activities`, `/files`, `/api/spaces/:sid/file-counts` | NodeQueryService (읽기 모델) | 없음. NodeActivity + NodeAttachment + MessageNodeRef + Message 조합 |
+| `POST /api/files`, `GET /api/files/:id` | FileService | StoredFile |
+| `POST /api/nodes/:id/files`, `DELETE /api/nodes/:id/files/:fid` | NodeFileService | NodeAttachment, NodeFileHidden, NodeActivity |
+| `GET /api/search/messages?q=` | MessageService / ChatQueryRepository | 없음. 내가 속한 방의 Message.body만 검색(파일 이름은 안 찾음), 기본 20·최대 50. 나중에 PostgreSQL 전문 검색 |
 
 ## 8. 멀티 모듈 가이드 (참고용)
 
@@ -570,13 +573,13 @@ file ◀── messaging, work (FileId만 참조)
 
 ```
 nexus-canvas-server/             부모 pom (packaging = pom, <modules>)
-├── domain/                      애그리거트, 값 객체, 도메인 서비스(NodeTree), 이벤트(NodeEvent), Repository 인터페이스
+├── domain/                      애그리거트, 값 객체, 도메인 서비스(NodeGraph), 이벤트(NodeEvent), Repository 인터페이스
 │   └── com.nexus.canvas.domain.{common,identity,space,work,focus,messaging,file,notification}
 ├── application/                 유스케이스 서비스(@Transactional), 명령·결과 record, 이벤트 리스너, 포트 인터페이스 (실행하지 않는 라이브러리)
 │   └── com.nexus.canvas.application.{identity,space,work,...}
-├── infrastructure/              Repository 구현(JPA), 조회 포트 구현(QueryDSL), S3(Garage) 파일 저장소, 메일
-├── was/                         Spring Boot 실행 모듈. REST·WebSocket, Spring Security(세션 + OAuth2 로그인), DTO(웹앱 types.ts 모양), MapStruct, 예외 → { message }
-└── batch/                       (나중) 마감 알림·메일 같은 예약 작업. was와 같은 자리
+├── infrastructure/              Repository 구현(JPA), 조회 포트 구현(QueryDSL), S3(Garage) 파일 저장소, 썸네일(ImageIoThumbnailMaker), 메일(예정)
+├── was/                         Spring Boot 실행 모듈. REST·WebSocket, Spring Security(세션 + OAuth2 로그인), DTO(웹앱 types.ts 모양), MapStruct, OpenAPI(Scalar), 예외 → { message }
+└── batch/                       (예정) 마감 알림·메일·30일 지난 삭제 노드 및 미연결 파일 영구 삭제 같은 예약 작업. was와 같은 자리
 ```
 
 의존 방향: `application → domain`, `infrastructure → application, domain`, `was → application, infrastructure`. `was`(와 `batch`)가 `infrastructure`를 런타임에 묶는다. 순환이 없다. 부모 pom의 `dependencyManagement`에 Spring Boot BOM을 두고 모듈 버전은 한 곳에서 관리한다.
@@ -590,13 +593,13 @@ nexus-canvas-server/             부모 pom (packaging = pom, <modules>)
 - **QueryDSL**: `Q` 클래스는 엔티티가 있는 `domain`에서 생성되어야 하므로 `domain`이 컴파일할 때 `querydsl-apt`(jpa)가 돌아야 하고 `querydsl-jpa`가 필요하다(`optional`). `JPAQueryFactory` 빈과 사용은 `infrastructure`에 둔다.
 - **조회 구현은 Tuple 대신 생성자 프로젝션 (결정)**: 컬럼을 `Tuple`로 꺼내 `row.get(...)` 하지 않는다. `Projections.constructor`로 구현체 안의 행 `record`(또는 View)에 바로 담고, 임베디드 ID·VO(`space.id`, `message.sharedFrom` 등)는 `.value`를 벗기지 않고 경로 그대로 고른다. 부모별로 모으는 조회는 `transform(GroupBy.groupBy(..).as(GroupBy.list(..)))`를 쓴다. QueryDSL이 `getConstructors()`(public만)로 생성자를 찾으므로 행 `record`는 `public`이어야 한다. `private`으로 두면 실행 때 "생성자 없음"으로 실패한다(컴파일은 통과).
 - **스캔은 `@EnableNexus` 하나로 (결정)**: 실행 모듈(`was` 등)의 시작 클래스에 `@EnableNexus`(infrastructure)만 붙인다. 이것이 `ApplicationConfiguration`(application 빈 스캔)과 `InfrastructureConfiguration`(`@EntityScan` domain, 인프라 빈·JPA 저장소 스캔, `JPAQueryFactory`, S3)을 가져온다. 각 스캔 범위는 그 모듈 안에서 선언한다. domain에는 Spring 설정을 두지 않는다. 엔티티 매핑은 영속성 설정이므로 infrastructure가 맡는다.
-- **스키마는 Flyway (결정)**: 테이블은 `infrastructure/src/main/resources/db/migration`의 SQL로 만든다(`V1__init.sql`). Hibernate는 `ddl-auto: validate`로 엔티티와 맞는지만 확인한다. 엔티티를 바꾸면 새 `V{n}__*.sql`을 더한다(이미 적용된 파일은 고치지 않는다). 로컬 개발은 H2 메모리 DB(`MODE=PostgreSQL`)이고 `db/local`의 시드(개발용 사용자)가 같이 돈다(`application-local.yaml`). 운영 DB는 정해지면 드라이버와 `db/migration`을 맞춘다.
+- **스키마는 Flyway (결정)**: 테이블은 `infrastructure/src/main/resources/db/migration`의 SQL로 만든다(`V1__init.sql` ~ `V5__space_open_to_all.sql`). Hibernate는 `ddl-auto: validate`로 엔티티와 맞는지만 확인한다. 엔티티를 바꾸면 새 `V{n}__*.sql`을 더한다(이미 적용된 파일은 고치지 않는다). 로컬 개발은 H2 파일 DB(`MODE=PostgreSQL`)이고 `db/local`의 시드(개발용 사용자)가 같이 돈다(`application-local.yaml`). 운영 DB는 정해지면 드라이버와 `db/migration`을 맞춘다.
 - **유스케이스 모양 (첫 사례: 스페이스)**: `application/space`의 `SpaceCommandService`(쓰기, 트랜잭션)·`SpaceQueryService`(읽기)가 컨트롤러가 부르는 유일한 입구다. 서비스는 ① `SpaceAccess`로 권한(멤버·관리자·전역 관리자)을 확인하고 ② 도메인 메서드를 부르고 ③ 저장한 뒤 ④ 조회 포트로 `actor` 기준 View를 읽어 돌려준다. 다른 컨텍스트에 걸치는 일은 두 가지로 나눈다. 스테이지를 지우면 노드를 옮기는 일은 서비스가 순서를 짠다(옮긴 뒤에 지워야 하고 결과를 응답에 담는다). **스페이스 멤버가 바뀌면 방 멤버를 맞추는 일은 이벤트로 한다 (결정)**: `Space`가 기록한 `SpaceEvent`(`Created`·`MemberAdded`·`MemberRemoved`)를 messaging의 `SpaceChannelListener`(BEFORE_COMMIT)가 받아 `{key}-general` 방을 만들고 스페이스를 따라가는 방에 멤버를 넣고 뺀다. 서비스가 직접 방을 만지지 않으므로 같은 일을 두 곳에서 하지 않는다 (입·퇴장 시스템 메시지는 남기지 않는다). 컨트롤러(`was/web`)는 요청을 도메인 값으로 바꾸고 응답 DTO로 풀어 줄 뿐이다. 도메인 ID(record)를 그대로 내보내면 `{value: ...}`가 되므로 응답은 DTO를 거친다.
 - **실시간은 포트 + 사용자별 큐 하나 + AFTER_COMMIT (결정)**: `application/realtime`의 `RealtimePublisher`(포트)와 `RealtimeEvent`(무엇을 알릴지)만 `application`이 안다. 구현은 `was/websocket`의 `StompRealtimePublisher`이고 사용자마다 `/user/queue/events` 하나로 `{type, payload}`를 보낸다. 방마다 토픽을 두지 않는 이유: `message.created`에 "받는 사람의" unread가 들어가 사람마다 값이 다르고, 방 토픽은 구독 권한 검사(`ChannelInterceptor`)가 따로 필요하며 멤버가 아닌 사람이 구독하면 새기 때문이다. 알림을 보내는 리스너(`MessageRealtimeListener`, `ChannelRealtimeListener`)는 **AFTER_COMMIT**이다 (롤백된 일이 알려지지 않게). BEFORE_COMMIT 리스너(색인·시스템 메시지)와 달리 도메인 일과 같은 트랜잭션이 아니므로 실패해도 되돌리지 않고 로그만 남긴다. 서버가 한 대일 때만 맞는 메모리 브로커이고, 여러 대가 되면 외부 브로커(릴레이)로 바꾼다.
 - **STOMP 인증은 CONNECT에서 (결정)**: 브라우저의 WebSocket은 핸드셰이크에 헤더를 못 붙인다. `StompAuthenticationInterceptor`가 CONNECT에서 사용자를 정해 `Principal`(이름 = 사용자 ID)로 붙인다. 로그인 세션이 있으면 그 사용자, `local` 프로파일은 CONNECT 헤더 `X-User-Id`. 구독은 `/user/queue/events`만 허용한다.
 - **안 읽은 수는 저장 마지막에 올린다**: `incrementUnreadExcept`는 `clearAutomatically`라 영속성 컨텍스트를 비운다. 메시지 서비스는 엔티티를 고치고 저장한 **뒤 마지막에** 이 갱신을 부르고, 그 뒤에는 엔티티를 고치지 않는다.
 - **`application`의 의존**: `domain`, `spring-security-crypto`(`PasswordEncoder`)뿐이다. 웹·Jackson·Validation은 `was`, QueryDSL은 `domain`(생성)과 `infrastructure`(사용)에 둔다.
-- **`infrastructure` 패키지 (결정)**: `repository/{컨텍스트}`(JPA 저장소와 어댑터), `storage/s3`(`S3FileStorage`, `S3StorageProperties`, `S3StorageConfiguration`), `image`(`ThumbnailMakerImpl`, 나중), `mail`(나중), `converter`. `storage`가 역할이고 `s3`가 기술이라 개발용 로컬 디스크 구현(`storage/local`)을 더해도 구조가 안 깨진다. Garage에 붙일 때는 path-style, `endpointOverride`, 임의의 `region`을 쓰고, 체크섬은 `WHEN_REQUIRED`로 낮춘다(최신 SDK의 기본 CRC 체크섬을 S3 호환 저장소가 거부할 수 있다). 버킷은 앱이 만들지 않고 Garage에서 미리 만들어 둔다.
+- **`infrastructure` 패키지 (결정)**: `repository/{컨텍스트}`(JPA 저장소와 어댑터), `storage/s3`(`S3FileStorage`, `S3StorageProperties`, `S3StorageConfiguration`), `image`(`ImageIoThumbnailMaker`), `presence`(`InMemoryPresenceStore`), `mail`(예정), `converter`. `storage`가 역할이고 `s3`가 기술이라 개발용 로컬 디스크 구현(`storage/local`)을 더해도 구조가 안 깨진다. Garage에 붙일 때는 path-style, `endpointOverride`, 임의의 `region`을 쓰고, 체크섬은 `WHEN_REQUIRED`로 낮춘다(최신 SDK의 기본 CRC 체크섬을 S3 호환 저장소가 거부할 수 있다). 버킷은 앱이 만들지 않고 Garage에서 미리 만들어 둔다.
 - **이벤트 리스너**는 받는 쪽 컨텍스트 패키지에 둔다 (예: `application.work.NodeActivityListener`). 컨텍스트끼리는 서비스를 직접 부르지 않고 이벤트로 연결한다.
 
 - **domain 모듈에 Spring·JPA를 넣을지**: 순수 Java로 두고 infrastructure에 JPA 엔티티를 따로 두면 깨끗하지만 매핑 코드가 두 배다. JPA 애노테이션만 domain에 허용하는 절충도 흔하다. 어느 쪽이든 domain이 Spring Bean·웹 타입을 모르게만 하면 된다.
@@ -642,7 +645,7 @@ nexus-canvas-server/             부모 pom (packaging = pom, <modules>)
 | 대화방과 멤버 | `Channel`과 `ChannelMember`를 별도 애그리거트로 둔다 (안 읽은 수는 원자 갱신). `CHANNEL`은 항상 스페이스에 속하고, `#KEY-general`·스레드는 스페이스 멤버를 따라간다(직접 못 나감, 숨기기만). 수동 스레드 종료·열기는 방 멤버 누구나. 이름 변경은 그 방 멤버 | 4.5 |
 | 시스템 메시지 | `Message.kind`(`USER`·`SYSTEM`)와 `systemType`(세부 종류)으로 가린다. 작성자가 null인지로 가리지 않는다: 시스템 메시지의 `authorId`는 그 일을 한 사람이다(V4 이전 것은 null). 문장은 남길 때 서버가 만든다. 안 읽은 수를 올리지 않고, 검색·공유·노드 연결·삭제 대상이 아니다 (V4 마이그레이션) | 4.5 |
 | 메시지 | `Message`는 파일·연결을 자식 엔티티(`MessageFile`, `MessageLink`)로 둔다. 색인(`MessageNodeRef`, `MessageMention`)은 `Posted`·`LinksReplaced`로 통째로 다시 만들고 `BEFORE_COMMIT`으로 같은 트랜잭션에서 갱신. 이벤트를 또 만들어 내는 리스너가 생기면 그것은 동기 `@EventListener`로 둔다 |
-| 파일 | `StoredFile`은 정보만 갖고 내용은 저장소에 둔다. 저장 키(`files/{yyyy}/{MM}/{fileId}`, `thumbs/{fileId}`)는 도메인이 정한다. 100MB 초과는 413. 포트 `FileStorage`·`ThumbnailMaker`는 `application`에 두고 구현은 `infrastructure`. 썸네일 이미지 처리는 나중 | 4.6 |
+| 파일 | `StoredFile`은 정보만 갖고 내용은 저장소에 둔다. 저장 키(`files/{yyyy}/{MM}/{fileId}`, `thumbs/{fileId}`)는 도메인이 정한다. 100MB 초과는 413. 포트 `FileStorage`·`ThumbnailMaker`는 `application`에 두고 구현(`S3FileStorage`, `ImageIoThumbnailMaker`)은 `infrastructure`에 둔다 | 4.6 |
 | 스레드 상태 | 스레드의 `closed`는 스레드 자신의 상태다. 노드 완료·재오픈과 무관하게 열려 있고 방 멤버가 직접 닫고 연다. 삭제된 노드의 스레드는 목록에서 숨기고 쓰기를 막는다 (`ThreadListener`와 노드→스레드 동기화는 두지 않는다) | 4.5 | 4.5, 6 |
 | 노드 첨부 | `NodeAttachment`(직접 올린 파일)와 `NodeFileHidden`(숨긴 대화 파일)을 별도 애그리거트로 둔다. 이벤트는 애그리거트가 기록. 떼기·숨기기는 올린 사람·스페이스 `MANAGER`·전역 `ADMIN`. 숨김 되돌리기는 없다 | 4.3 |
 | 로그인 수단 분리 | `User`(프로필·역할·활성)와 `UserCredential`(비밀번호 해시, 외부 계정, 마지막 로그인)을 나눈다. 로그인 때마다 바뀌는 값과 해시를 사용자 목록 읽기에서 떼기 위해서 | 4.1 |
@@ -665,7 +668,7 @@ nexus-canvas-server/             부모 pom (packaging = pom, <modules>)
 - **스테이지 색 검사(Space)**: 지금 코드는 서버가 `StageColors` 팔레트(10가지)로 거르고 밖의 값은 버린다. 사용자 아바타 색처럼 서버는 `#rrggbb` 형식만 검사하고 팔레트는 웹앱만 알게 하면 팔레트를 바꿀 때 서버 배포가 필요 없다. 어느 쪽으로 할지 `Space`를 정할 때 같이 정한다.
 
 - **보관 스페이스의 나머지**: 웹은 보관 스페이스를 스페이스 화면 아래에 접어 두고, 허브·상단 전환 메뉴에서 뺀다(결정). 보관된 스페이스의 채널·스레드·알림을 어떻게 할지, 영구 삭제를 둘지는 정하지 않았다.
-- **다음에 할 것 (결정)**: 알림 설정 서버 저장(`GET·PUT /me/notification-preferences`), 마감 임박 알림(DUE)·메일(예약 작업 모듈이 생긴 뒤). 접속했을 때의 마감 임박은 웹 허브 카드가 먼저 보여 준다(내 담당, 3일 이내, 지난 것 포함).
+- **다음에 할 것 (결정)**: 알림 설정 서버 저장(`GET·PUT /api/me/notification-preferences`), 마감 임박 알림(`DUE`)·메일(예약 작업 `batch/` 모듈이 생긴 뒤). 접속했을 때의 마감 임박은 웹 허브 카드가 먼저 보여 준다(내 담당, 3일 이내, 지난 것 포함).
 
 ### 참고: 노드 전부 없이 그리기 (나중에 느려지면)
 
@@ -681,16 +684,18 @@ nexus-canvas-server/             부모 pom (packaging = pom, <modules>)
 - 서버의 `NodeGraph`는 어느 쪽이든 그 노드의 상위 체인·형제·하위만 읽으면 되므로 전부를 읽지 않아도 된다(재귀 쿼리로 관련 노드만).
 - 사내 도구에서 한 스페이스 노드가 수천 개 안쪽이면 전부 받는 쪽이 단순하고 빠르다(노드 하나 ≈ 300바이트, 2천 개 ≈ 0.6MB, gzip이면 더 작음). 바꿀 때는 위 표 순서(루트 먼저 → 서버 계산 값 → 서버 필터)로 한다.
 
-### 웹앱·API에 남은 일
+### 웹앱·API 완료 및 남은 일
 
-화면 글자와 주소(`/canvas`)는 바꿨다. 아래는 서버를 붙일 때 같이 한다.
+**완료됨 (`docs/nexus-canvas-web/api-gap.md` 참고)**
+- 경로·타입 통일(`/api/spaces`, `/api/focuses`, `Space`, `Stage`, `Focus`, `features/spaces/`), 노드 내부 ID·표시 키(`key`)·`rank` 순서 키, 본문 참조(`#[NX-104](id)`·`@[이름](id)`), 로그인(가입·처음 실행·외부 로그인·계정 연결), 실시간(STOMP + 노드 이동·편집 접속 표시), 노드 삭제·휴지통, 삭제된 메시지·시스템 메시지(`kind`/`systemType`), 전체 공개 스페이스·여러 완료 스테이지 반영 완료. (웹 일부 화면 폴더 `features/kanban`, `features/calendar`, `features/schedule`, `features/todo`와 `Activity` 타입명만 옛 이름 유지)
 
-- 경로·타입: `/projects` → `/spaces`, `Project` → `Space`, `statuses`·`statusId` → `stages`·`stageId`, `Todo` → `Focus`(`/todos`), `Activity` → `NodeActivity`. 폴더 `features/projects`, `features/kanban` 등 코드 이름도
-- 노드 ID: `Node.id`를 내부 ID로 바꾸고 `key`(`NX-104`)를 추가한다. 화면에 보이는 번호는 `key`, 캐시·주소·연결은 `id`. 주소 `/nodes/NX-104`도 열리게(서버가 키 → ID)
-- 본문 참조: `#[NX-104](id)`·`@[이름](id)`로 저장·렌더 (`mention.ts`, `useMention.ts`, `renderMarkdown.ts`, `nodeIdsInText`)
-- 위 경로·타입·노드 ID·본문 참조, 로그인(가입·처음 실행·외부 로그인·계정 연결), 노드 삭제·휴지통, 삭제된 메시지 표시는 웹에 반영했다 (`docs/nexus-canvas-web/api-gap.md`). 주소 `/nodes/NX-104`(키로 열기)는 아직이다
-- 남은 것: 알림 설정 API 연동
-- 남은 것: **사용자 설정의 로그인 수단 관리** (요청만 받아 둠, 아직 만들지 않았다)
+**남은 일**
+- **알림 설정 API 연동**: `GET/PUT /api/me/notification-preferences` 구현 및 웹 `NotificationPrefs` 연동 (도메인·테이블은 있음)
+- **예약 작업 모듈 (`batch/`)**: 마감 임박 알림(`DUE`), 중요 알림 메일(SMTP), 삭제 후 30일 경과 노드 영구 삭제, 미연결 고아 파일 정리
+- **사용자 설정의 로그인 수단 관리** (요청만 받아 둠, 아직 만들지 않았다)
   - 연결된 외부 계정 목록, 연결 해제, 다른 공급자 연결, 비밀번호 정하기·바꾸기
   - 도메인은 이미 있다: `UserCredential.unlinkIdentity`·`setPassword`·`removePassword`(마지막 로그인 수단은 해제 거부). 필요한 것은 API(`GET/DELETE /api/me/identities`, `PUT /api/me/password` 등)와 웹 설정 화면
   - 예전에 외부 계정으로만 만든 계정(비밀번호 없음)은 여기서 비밀번호를 정해야 아이디로 로그인할 수 있다. 지금 새로 만드는 계정은 비밀번호를 같이 정한다 (`pending/create`)
+- **비밀번호 재설정**: 메일 발송·토큰 검증·재설정 API 및 화면 (`PasswordResetToken` 도메인·테이블은 있음)
+- **노드 표시 키로 열기**: 주소 `/nodes/NX-104`(예전 키 포함)를 서버가 내부 ID로 찾아 여는 지원
+- **추가 개발건 (`nexus-canvas-server/README.md`)**: 스페이스와 캔버스 1:N 분리(캔버스 즐겨찾기), 노드 태그 및 검색, 노드 복제
