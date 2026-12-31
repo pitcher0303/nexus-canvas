@@ -4,6 +4,7 @@ import com.nexus.canvas.domain.identity.UserId;
 import com.nexus.canvas.domain.notification.Notification;
 import com.nexus.canvas.domain.notification.NotificationId;
 import com.nexus.canvas.domain.notification.NotificationRepository;
+import com.nexus.canvas.domain.notification.NotificationTarget;
 import lombok.AllArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
@@ -39,6 +40,11 @@ public class NotificationRepositoryImpl implements NotificationRepository {
     @Override
     public int markAllRead(UserId recipientId) {
         return notificationJpaRepository.markAllRead(recipientId.value());
+    }
+
+    @Override
+    public int markReadByTarget(UserId recipientId, NotificationTarget target) {
+        return notificationJpaRepository.markReadByTarget(recipientId.value(), target.kind(), target.id());
     }
 
     @Override

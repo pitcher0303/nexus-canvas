@@ -148,8 +148,10 @@ public class ChannelService {
 
     /// 읽음 처리: 내 안 읽은 수를 0으로, 읽음 위치를 지금으로.
     public ChannelView markRead(UserId me, ChannelId id) {
-        access.requireMember(id, me);
+        Joined joined = access.requireMember(id, me);
         channelMemberRepository.markRead(id, me, clock.instant());
+        // 이 방(스레드면 그 노드)을 가리키는 안 읽은 알림도 읽음으로 (알림함·벨의 안 읽음 표시)
+        eventPublisher.publishEvent(new ChannelRead(me, id, joined.channel().getNodeId()));
         return view(id, me);
     }
 

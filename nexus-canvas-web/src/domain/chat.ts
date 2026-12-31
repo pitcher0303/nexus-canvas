@@ -66,6 +66,8 @@ export function useChatActions() {
       await qc.cancelQueries({ queryKey: qk.channels, exact: true })
       setChannel({ ...ch, unread: 0 })
       await send('POST', `/channels/${channelId}/read`).catch(() => undefined)
+      // 서버는 이 방(스레드면 그 노드)을 가리키는 안 읽은 알림도 읽음으로 바꾼다 → 벨·알림함을 다시 받는다
+      void qc.invalidateQueries({ queryKey: qk.notifications })
     },
     async setThreadClosed(channelId: string, closed: boolean) {
       const ch = fromChannel(await send<ChannelDto>('POST', `/channels/${channelId}/closed`, { closed }))

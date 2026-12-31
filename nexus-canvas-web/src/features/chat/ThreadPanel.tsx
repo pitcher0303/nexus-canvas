@@ -1,6 +1,6 @@
 // ThreadPanel: 노드 스레드. 채팅 옆 패널(side)과 작은 창(window)이 같은 컴포넌트 (docs/nexus-canvas-web/old/react-spec/06-chat.md)
 import { Check, FileText, Megaphone, MessageCircle, Minus, MessagesSquare, X } from 'lucide-react'
-import { useState, type PointerEventHandler } from 'react'
+import { useEffect, useState, type PointerEventHandler } from 'react'
 import { Button, IconButton } from '@/design/Button'
 import { cx } from '@/design/cx'
 import { Avatar, DueLabel } from '@/design/display'
@@ -33,6 +33,8 @@ export function ThreadPanel({ nodeId, variant, onClose, onMinimize, onHeadPointe
   const [starting, setStarting] = useState(false)
   const start = async () => { setStarting(true); try { await chat.ensureThread(nodeId) } finally { setStarting(false) } }
   const messages = useMessages(channel?.id ?? '').data ?? []
+  // 스레드를 열어 보면 읽음 (대화방·작은 창과 같다). 서버는 이 스레드를 가리키는 안 읽은 알림도 읽음으로 바꾼다
+  useEffect(() => { if (channel) void chat.markRead(channel.id) }, [channel?.id, messages.length]) // eslint-disable-line react-hooks/exhaustive-deps
   const spaceChannel = channels.find((c) => c.type === 'channel' && c.spaceId === info.space?.id)
   const [alsoTo, setAlsoTo] = useState(false)
   // [이 노드만 / 상위·하위 포함]은 다른 노드 스레드로 옮겨 가도 유지

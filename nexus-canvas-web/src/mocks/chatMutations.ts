@@ -52,6 +52,10 @@ export const chatHandlers = [
     const ch = channels.find((c) => c.id === params.cid)
     if (!ch) return HttpResponse.json({ message: '없는 대화방' }, { status: 404 })
     ch.unread = 0
+    // 서버처럼 이 방(스레드면 그 노드)을 가리키는 안 읽은 알림도 읽음
+    for (const n of notifications) {
+      if ((n.target.kind === 'room' && n.target.id === ch.id) || (n.target.kind === 'thread' && n.target.id === ch.nodeId)) n.read = true
+    }
     return HttpResponse.json(toChannelDto(ch))
   }),
   // 스레드 종료 / 다시 열기 (노드 상태와 따로 수동으로)
