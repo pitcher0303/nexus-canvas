@@ -50,12 +50,12 @@ API 모양은 `backend-api.md` 3-1, 결정은 `domain-model.md` 9장 "로그인 
 - 비밀번호 규칙: 명세에 없어서 빈 값과 72바이트 초과만 막는다 (최소 길이 없음)
 - 가입하면 바로 로그인된 상태가 된다
 - 로그인 실패 메시지를 나눴으므로 아이디가 있는지 밖에서 알 수 있다 (결정대로)
-- 외부 로그인 뒤 보낼 웹앱 주소: 성공 `/`, 선택 화면 `/login/select`, 실패 `/login?error=`. 웹앱 화면은 아직 없다
+- 외부 로그인 뒤 보낼 웹앱 주소: 성공 `/`, 선택 화면 `/login/select`, 실패 `/login?error=`. 웹앱 화면(`/login`, `/signup`, `/setup`, `/login/select`)도 구현되어 있다
 - 세션의 권한(`ROLE_*`)은 로그인할 때 값이다. 역할을 바꿔도 이미 있는 세션에는 늦게 반영된다 (컨트롤러는 `NexusUser`의 최신 역할을 쓴다)
 
-## 이번에 하지 않은 것
+## 아직 남은 인증 관련 작업
 
 - 비밀번호 재설정 (요청대로 제외)
-- 설정 화면의 "계정 연결/해제" (로그인한 채 외부 계정을 붙이고 떼는 API)
-- `PATCH /api/me`(태그), `GET /api/users`, 웹앱 로그인 화면
-- Keycloak 클라이언트의 `redirectUris: *` 좁히기
+- 설정 화면의 "계정 연결/해제" 및 비밀번호 설정·변경 (로그인한 채 외부 계정을 붙이고 떼는 API·화면)
+- Keycloak 클라이언트의 `redirectUris: *` 및 `nexus.auth.allowed-redirect-uris` 범위 좁히기
+- (구현 완료됨: `PATCH /api/me` 태그, `GET /api/users`, 웹앱 로그인·가입·처음 실행·외부 계정 선택 화면)
